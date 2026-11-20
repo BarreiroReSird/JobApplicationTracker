@@ -74,14 +74,26 @@ public class JobApplicationService
     {
         var apps = await _repository.GetAllAsync();
         var stats = new ApplicationStatistics();
-        
+
         stats.TotalApplications = apps.Count;
         stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
         stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
         stats.OfferCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Offer);
 
-        // Calculate average response time (from Applied to first status change)
+        stats.StatusCounts = apps
+            .GroupBy(a => a.CurrentStatus)
+            .Select(g => new StatusCount { Status = g.Key, Count = g.Count() })
+            .OrderBy(s => s.Status)
+            .ToList();
+
         var respondedApps = apps.Where(a => a.StatusHistory.Any()).ToList();
+        if (apps.Count > 0)
+        {
+            stats.ResponseRate = Math.Round(respondedApps.Count * 100.0 / apps.Count, 1);
+            stats.InterviewRate = Math.Round(apps.Count(HasReachedInterview) * 100.0 / apps.Count, 1);
+        }
+
+        // Calculate average response time (from Applied to first status change)
         if (respondedApps.Any())
         {
             double totalDays = 0;
@@ -94,6 +106,37 @@ public class JobApplicationService
             stats.AverageResponseDays = Math.Round(totalDays / respondedApps.Count, 1);
         }
 
+        stats.TopSources = apps
+            .Where(a => !string.IsNullOrWhiteSpace(a.Source))
+            .GroupBy(a => a.Source.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(s => s.Count)
+            .ThenBy(s => s.Name)
+            .Take(5)
+            .ToList();
+
+        stats.TopTechTags = apps
+            .SelectMany(a => a.TechStack.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            .Select(t => t.Trim())
+            .Where(t => t.Length > 0)
+            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(t => t.Count)
+            .ThenBy(t => t.Name)
+            .Take(5)
+            .ToList();
+
         return stats;
+    }
+
+    private static bool HasReachedInterview(JobApplication app)
+    {
+        if (app.CurrentStatus is ApplicationStatus.Interview or ApplicationStatus.Offer)
+        {
+            return true;
+        }
+
+        return app.StatusHistory.Any(h =>
+            h.ToStatus is ApplicationStatus.Interview or ApplicationStatus.Offer);
     }
 }
