@@ -1,5 +1,6 @@
-ï»¿using System.Globalization;
+using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     private readonly JobApplicationService _service;
     private List<JobApplication> _allApps = new();
     private List<JobApplication> _filteredApps = new();
+    private const string ColumnOrderFile = "column-order.json";
     private List<GhostItem> _ghosts = new();
     private ApplicationStatistics? _reportStats;
 
@@ -29,14 +31,16 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        StatusFilterBox.Items.Add("All Statuses");
+        StatusFilterBox.Items.Add("Todos os Estados");
         foreach (var status in Enum.GetValues<ApplicationStatus>())
         {
             StatusFilterBox.Items.Add(status);
         }
         StatusFilterBox.SelectedIndex = 0;
 
+        ApplySavedColumnOrder();
         await LoadDataAsync();
+        await LoadDashboardAsync();
     }
 
     private async Task LoadDataAsync()
@@ -49,20 +53,6 @@ public partial class MainWindow : Window
         ResponseRateText.Text = $"{stats.ResponseRate}%";
         InterviewRateText.Text = $"{stats.InterviewRate}%";
         AvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
-
-        var ghosts = await _service.GetPossibleGhostsAsync();
-        _ghosts = ghosts.Select(g => new GhostItem(g)).ToList();
-        GhostsList.ItemsSource = _ghosts;
-
-        if (_ghosts.Count == 0)
-        {
-            GhostPanel.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            GhostPanel.Visibility = Visibility.Visible;
-            GhostCountText.Text = $"{_ghosts.Count} possible ghost{(_ghosts.Count == 1 ? "" : "s")}";
-        }
     }
 
     private void ApplyFilter()
@@ -100,11 +90,11 @@ public partial class MainWindow : Window
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            SelectedAppText.Text = "Select an application";
+            SelectedAppText.Text = "Seleciona uma candidatura";
             return;
         }
 
-        SelectedAppText.Text = $"{app.CompanyName} - {app.RoleTitle} ({app.CurrentStatus})";
+        SelectedAppText.Text = $"{app.CompanyName} - {app.RoleTitle} ({UiText.StatusName(app.CurrentStatus)})";
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -147,24 +137,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void MarkGhosted_Click(object sender, RoutedEventArgs e)
-    {
-        if (GhostsList.SelectedItem is not GhostItem selected)
-        {
-            MessageBox.Show("Select an application in the ghosting list first.", "No Selection");
-            return;
-        }
-
-        await _service.MarkAsGhostedAsync(selected.App.Id, "Marked as ghosted from the dashboard");
-        await LoadDataAsync();
-    }
-
     private async void ImportCsv_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "CSV files (*.csv)|*.csv",
-            Title = "Import applications from CSV"
+            Filter = "Ficheiros CSV (*.csv)|*.csv",
+            Title = "Importar candidaturas de CSV"
         };
 
         if (dialog.ShowDialog() != true)
@@ -176,14 +154,14 @@ public partial class MainWindow : Window
         var items = CareerCsvImporter.Parse(content);
         if (items.Count == 0)
         {
-            MessageBox.Show("No valid applications found in this file.", "Import Failed");
+            MessageBox.Show("Não foram encontradas candidaturas válidas neste ficheiro.", "Falha na Importação");
             return;
         }
 
         var imported = await _service.ImportApplicationsAsync(items);
         MessageBox.Show(
-            $"Imported {imported} application(s). {items.Count - imported} row(s) were skipped as duplicates or invalid.",
-            "Import Complete");
+            $"Importadas {imported} candidatura(s). {items.Count - imported} linha(s) foram ignoradas por serem duplicadas ou inválidas.",
+            "Importação Concluída");
         await LoadDataAsync();
     }
 
@@ -197,9 +175,9 @@ public partial class MainWindow : Window
         ExportList(ExportService.ApplicationsToMarkdown, "md", "JobTracker-Applications");
     }
 
-    private void NavDashboard_Click(object sender, MouseButtonEventArgs e)
+    private async void NavDashboard_Click(object sender, MouseButtonEventArgs e)
     {
-        ShowApplicationsView();
+        await ShowDashboardViewAsync();
     }
 
     private void NavApplications_Click(object sender, MouseButtonEventArgs e)
@@ -214,7 +192,7 @@ public partial class MainWindow : Window
 
     private void NavSettings_Click(object sender, MouseButtonEventArgs e)
     {
-        MessageBox.Show("Settings are not implemented yet.", "Settings");
+        MessageBox.Show("As definições ainda não estão implementadas.", "Definições");
     }
 
     private void BackToApplications_Click(object sender, RoutedEventArgs e)
@@ -226,15 +204,83 @@ public partial class MainWindow : Window
     {
         ApplicationsView.Visibility = Visibility.Visible;
         ReportsView.Visibility = Visibility.Collapsed;
+        DashboardView.Visibility = Visibility.Collapsed;
         SetActiveNav(NavApplications);
+    }
+
+    private async Task ShowDashboardViewAsync()
+    {
+        ApplicationsView.Visibility = Visibility.Collapsed;
+        ReportsView.Visibility = Visibility.Collapsed;
+        DashboardView.Visibility = Visibility.Visible;
+        SetActiveNav(NavDashboard);
+        await LoadDashboardAsync();
     }
 
     private async Task ShowReportsViewAsync()
     {
         ApplicationsView.Visibility = Visibility.Collapsed;
         ReportsView.Visibility = Visibility.Visible;
+        DashboardView.Visibility = Visibility.Collapsed;
         SetActiveNav(NavReports);
         await LoadReportsAsync();
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        var stats = await _service.GetStatisticsAsync();
+
+        DashTotalText.Text = stats.TotalApplications.ToString();
+        DashResponseRateText.Text = $"{stats.ResponseRate}%";
+        DashInterviewRateText.Text = $"{stats.InterviewRate}%";
+        DashGhostRateText.Text = $"{stats.GhostRate}%";
+        DashAvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
+
+        _ghosts = (await _service.GetPossibleGhostsAsync())
+            .Select(g => new GhostItem(g))
+            .ToList();
+        DashGhostsList.ItemsSource = _ghosts;
+
+        var hasGhosts = _ghosts.Count > 0;
+        DashGhostsList.Visibility = hasGhosts ? Visibility.Visible : Visibility.Collapsed;
+        DashGhostEmpty.Visibility = hasGhosts ? Visibility.Collapsed : Visibility.Visible;
+        DashGhostTitle.Text = hasGhosts
+            ? $"{_ghosts.Count} possível(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
+            : "Alertas de Ghosting";
+
+        DashStatusList.ItemsSource = stats.StatusCounts
+            .Select(s => new ReportRow
+            {
+                Label = s.Status.ToString(),
+                CountText = s.Count.ToString(),
+                BarWidth = BarWidth(s.Count, stats.TotalApplications)
+            })
+            .ToList();
+
+        var recent = (await _service.GetApplicationsAsync())
+            .OrderByDescending(a => a.LastUpdatedAt)
+            .Take(8)
+            .ToList();
+        DashRecentList.ItemsSource = recent;
+        DashRecentEmpty.Visibility = recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void DashMarkGhosted_Click(object sender, RoutedEventArgs e)
+    {
+        if (DashGhostsList.SelectedItem is not GhostItem selected)
+        {
+            MessageBox.Show("Seleciona primeiro uma candidatura na lista de ghosting.", "Sem Seleção");
+            return;
+        }
+
+        await _service.MarkAsGhostedAsync(selected.App.Id, "Marcada como ghosted no painel");
+        await LoadDashboardAsync();
+        await LoadDataAsync();
+    }
+
+    private void GoToReports_Click(object sender, RoutedEventArgs e)
+    {
+        _ = ShowReportsViewAsync();
     }
 
     private void SetActiveNav(Border active)
@@ -279,7 +325,7 @@ public partial class MainWindow : Window
         StatusReportList.ItemsSource = stats.StatusCounts
             .Select(s => new ReportRow
             {
-                Label = s.Status.ToString(),
+                Label = UiText.StatusName(s.Status),
                 CountText = s.Count.ToString(),
                 BarWidth = BarWidth(s.Count, stats.TotalApplications)
             })
@@ -290,7 +336,12 @@ public partial class MainWindow : Window
 
         SourcesReportList.ItemsSource = BuildRows(stats.TopSources);
         TechReportList.ItemsSource = BuildRows(stats.TopTechTags);
-        WorkModelReportList.ItemsSource = BuildRows(stats.WorkModelCounts);
+        WorkModelReportList.ItemsSource = BuildRows(stats.WorkModelCounts
+            .Select(m => new NameCount
+            {
+                Name = Enum.TryParse<WorkModel>(m.Name, out var model) ? UiText.WorkModelName(model) : m.Name,
+                Count = m.Count
+            }));
         CompaniesReportList.ItemsSource = BuildRows(stats.TopCompanies);
 
         SourcePerfList.ItemsSource = stats.SourceStats
@@ -305,12 +356,12 @@ public partial class MainWindow : Window
 
         FunnelList.ItemsSource = new[]
             {
-                new ReportRow { Label = "Applied", Count = stats.TotalApplications },
-                new ReportRow { Label = "Responded", Count = stats.RespondedCount },
-                new ReportRow { Label = "Interviewed", Count = stats.InterviewReachedCount },
-                new ReportRow { Label = "Rejected", Count = stats.RejectedCount },
-                new ReportRow { Label = "Ghosted", Count = stats.GhostedCount },
-                new ReportRow { Label = "Hired", Count = stats.HiredCount }
+                new ReportRow { Label = "Candidaturas", Count = stats.TotalApplications },
+                new ReportRow { Label = "Com Resposta", Count = stats.RespondedCount },
+                new ReportRow { Label = "Com Entrevista", Count = stats.InterviewReachedCount },
+                new ReportRow { Label = "Rejeitadas", Count = stats.RejectedCount },
+                new ReportRow { Label = "Sem Resposta", Count = stats.GhostedCount },
+                new ReportRow { Label = "Contratadas", Count = stats.HiredCount }
             }
             .Select(r =>
             {
@@ -361,8 +412,64 @@ public partial class MainWindow : Window
         return DateTime.TryParseExact(
             $"{yearMonth}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var date)
-            ? date.ToString("MMM yyyy", CultureInfo.InvariantCulture)
+            ? date.ToString("MMM yyyy", new CultureInfo("pt-PT"))
             : yearMonth;
+    }
+
+    private void ColumnOrder_Click(object sender, RoutedEventArgs e)
+    {
+        var headers = ApplicationsGrid.Columns
+            .Select(c => c.Header?.ToString() ?? string.Empty)
+            .ToList();
+
+        var window = new ColumnOrderWindow(headers) { Owner = this };
+        if (window.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var ordered = window.GetOrderedHeaders();
+        var columns = ApplicationsGrid.Columns
+            .Cast<DataGridColumn>()
+            .OrderBy(c => ordered.IndexOf(c.Header?.ToString() ?? string.Empty))
+            .ToList();
+
+        ApplicationsGrid.Columns.Clear();
+        foreach (var column in columns)
+        {
+            ApplicationsGrid.Columns.Add(column);
+        }
+
+        File.WriteAllText(ColumnOrderFile, JsonSerializer.Serialize(ordered));
+    }
+
+    private void ApplySavedColumnOrder()
+    {
+        if (!File.Exists(ColumnOrderFile))
+        {
+            return;
+        }
+
+        var headers = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ColumnOrderFile));
+        if (headers == null || headers.Count == 0)
+        {
+            return;
+        }
+
+        var columns = ApplicationsGrid.Columns
+            .Cast<DataGridColumn>()
+            .OrderBy(c =>
+            {
+                var index = headers.IndexOf(c.Header?.ToString() ?? string.Empty);
+                return index < 0 ? int.MaxValue : index;
+            })
+            .ToList();
+
+        ApplicationsGrid.Columns.Clear();
+        foreach (var column in columns)
+        {
+            ApplicationsGrid.Columns.Add(column);
+        }
     }
 
     private void ExportReportSummary_Click(object sender, RoutedEventArgs e)
@@ -385,7 +492,7 @@ public partial class MainWindow : Window
     {
         if (_filteredApps.Count == 0)
         {
-            MessageBox.Show("There are no applications to export.", "Nothing to Export");
+            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
             return;
         }
 
@@ -403,7 +510,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
         {
             File.WriteAllText(dialog.FileName, content);
-            MessageBox.Show($"Exported to {dialog.FileName}", "Export Complete");
+            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
         }
     }
 
@@ -411,13 +518,13 @@ public partial class MainWindow : Window
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            MessageBox.Show("Select an application first.", "No Selection");
+            MessageBox.Show("Seleciona primeiro uma candidatura.", "Sem Seleção");
             return;
         }
 
         var confirm = MessageBox.Show(
-            $"Delete {app.CompanyName} - {app.RoleTitle}?",
-            "Confirm Delete",
+            $"Eliminar {app.CompanyName} - {app.RoleTitle}?",
+            "Confirmar Eliminação",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -432,8 +539,8 @@ public partial class MainWindow : Window
     private async void DeleteAllButton_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(
-            "Delete all applications? This cannot be undone.",
-            "Confirm Delete All",
+            "Eliminar todas as candidaturas? Esta ação não pode ser anulada.",
+            "Confirmar Eliminação Total",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -471,6 +578,6 @@ public partial class MainWindow : Window
         }
 
         public string Display =>
-            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} days inactive)";
+            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualização)";
     }
 }
