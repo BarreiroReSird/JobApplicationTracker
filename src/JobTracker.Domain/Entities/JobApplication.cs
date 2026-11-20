@@ -61,6 +61,10 @@ public class JobApplication
 
     public DateTimeOffset? InterviewDate5 => GetInterviewDate(5);
 
+    public string HiredDisplay => HiredAt.HasValue
+        ? HiredAt.Value.ToString("yyyy-MM-dd")
+        : RejectedAt.HasValue ? "Cancelado" : string.Empty;
+
     private JobApplication()
     {
     }
