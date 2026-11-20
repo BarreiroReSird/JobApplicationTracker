@@ -8,5 +8,6 @@ public interface IJobApplicationRepository
     Task<JobApplication?> GetByIdAsync(int id);
     Task AddAsync(JobApplication application);
     Task UpdateAsync(JobApplication application);
+    Task DeleteAsync(JobApplication application);
     Task SaveChangesAsync();
 }

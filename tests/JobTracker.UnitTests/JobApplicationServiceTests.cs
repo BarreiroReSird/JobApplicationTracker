@@ -1,4 +1,5 @@
 using JobTracker.Application.Interfaces;
+using JobTracker.Application.Models;
 using JobTracker.Application.Services;
 using JobTracker.Domain.Entities;
 using JobTracker.Domain.Enums;
@@ -170,6 +171,74 @@ public class JobApplicationServiceTests
         Assert.Equal(3, stats.TopTechTags.Count);
     }
 
+    [Fact]
+    public async Task ImportApplicationsAsync_SkipsDuplicates_AndAppliesStatus()
+    {
+        var existing = new JobApplication("FC Porto", "Front-end Developer", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "fc porto",
+                RoleTitle = "front-end developer",
+                WorkModel = WorkModel.OnSite,
+                AppliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero),
+                Status = ApplicationStatus.Applied
+            },
+            new()
+            {
+                CompanyName = "Emergn",
+                RoleTitle = "Junior Full Stack Developer",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero),
+                Status = ApplicationStatus.Rejected,
+                StatusChangedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero)
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var imported = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(1, imported);
+        var apps = await repository.GetAllAsync();
+        Assert.Equal(2, apps.Count);
+        var emergn = apps.First(a => a.CompanyName == "Emergn");
+        Assert.Equal(ApplicationStatus.Rejected, emergn.CurrentStatus);
+        Assert.Single(emergn.StatusHistory);
+    }
+
+    [Fact]
+    public async Task DeleteApplicationAsync_ExistingApplication_RemovesIt()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { app });
+        var service = new JobApplicationService(repository);
+
+        await service.DeleteApplicationAsync(0);
+
+        Assert.Empty(await repository.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAllApplicationsAsync_RemovesEverything()
+    {
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[]
+        {
+            new JobApplication("A", "Dev", WorkModel.Remote),
+            new JobApplication("B", "Dev", WorkModel.Hybrid)
+        });
+        var service = new JobApplicationService(repository);
+
+        await service.DeleteAllApplicationsAsync();
+
+        Assert.Empty(await repository.GetAllAsync());
+    }
+
     private static JobApplicationService CreateService(params JobApplication[] apps)
     {
         var repository = new FakeJobApplicationRepository();
@@ -204,6 +273,12 @@ public class JobApplicationServiceTests
 
         public Task UpdateAsync(JobApplication application)
         {
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(JobApplication application)
+        {
+            _apps.Remove(application);
             return Task.CompletedTask;
         }
 

@@ -70,6 +70,73 @@ public class JobApplicationService
             or ApplicationStatus.Interview;
     }
 
+    public async Task DeleteApplicationAsync(int id)
+    {
+        var app = await _repository.GetByIdAsync(id);
+        if (app == null) return;
+
+        await _repository.DeleteAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task DeleteAllApplicationsAsync()
+    {
+        var apps = await _repository.GetAllAsync();
+        foreach (var app in apps)
+        {
+            await _repository.DeleteAsync(app);
+        }
+
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task<int> ImportApplicationsAsync(IEnumerable<ImportedApplication> items)
+    {
+        var existing = await _repository.GetAllAsync();
+        var seen = existing
+            .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .ToHashSet();
+        var imported = 0;
+
+        foreach (var item in items)
+        {
+            var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
+            if (!seen.Add(key))
+            {
+                continue;
+            }
+
+            var app = new JobApplication(
+                item.CompanyName,
+                item.RoleTitle,
+                item.WorkModel,
+                item.Location,
+                item.Source,
+                salaryRange: item.SalaryRange,
+                appliedAt: item.AppliedAt);
+
+            if (item.Status != ApplicationStatus.Applied)
+            {
+                app.UpdateStatus(item.Status, "Imported from CSV", item.StatusChangedAt ?? item.AppliedAt);
+            }
+
+            await _repository.AddAsync(app);
+            imported++;
+        }
+
+        if (imported > 0)
+        {
+            await _repository.SaveChangesAsync();
+        }
+
+        return imported;
+    }
+
+    private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
+    {
+        return $"{company.Trim().ToLowerInvariant()}|{role.Trim().ToLowerInvariant()}|{appliedAt:yyyy-MM-dd}";
+    }
+
     public async Task<ApplicationStatistics> GetStatisticsAsync()
     {
         var apps = await _repository.GetAllAsync();
