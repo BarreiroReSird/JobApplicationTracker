@@ -26,7 +26,7 @@ public class JobApplicationServiceTests
     public async Task GetPossibleGhostsAsync_RecentlyUpdatedApplication_DoesNotReturnIt()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-30));
-        app.UpdateStatus(ApplicationStatus.Screening, changedAt: Now.AddDays(-5));
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-5));
         var service = CreateService(app);
 
         var ghosts = await service.GetPossibleGhostsAsync(now: Now);
@@ -39,9 +39,9 @@ public class JobApplicationServiceTests
     {
         var rejected = new JobApplication("Company A", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-30));
         rejected.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-25));
-        var withdrawn = new JobApplication("Company B", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-30));
-        withdrawn.UpdateStatus(ApplicationStatus.Withdrawn, changedAt: Now.AddDays(-25));
-        var service = CreateService(rejected, withdrawn);
+        var other = new JobApplication("Company B", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-30));
+        other.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-25));
+        var service = CreateService(rejected, other);
 
         var ghosts = await service.GetPossibleGhostsAsync(now: Now);
 
@@ -109,9 +109,8 @@ public class JobApplicationServiceTests
     {
         var silent = new JobApplication("Company A", "Dev", WorkModel.Remote);
         var responded = new JobApplication("Company B", "Dev", WorkModel.Remote);
-        responded.UpdateStatus(ApplicationStatus.Screening, changedAt: Now.AddDays(-10));
+        responded.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-10));
         var interviewed = new JobApplication("Company C", "Dev", WorkModel.Remote);
-        interviewed.UpdateStatus(ApplicationStatus.Screening, changedAt: Now.AddDays(-9));
         interviewed.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-3));
         var service = CreateService(silent, responded, interviewed);
 
@@ -122,7 +121,7 @@ public class JobApplicationServiceTests
         Assert.Equal(33.3, stats.InterviewRate);
         Assert.Equal(1, stats.InterviewCount);
         Assert.Contains(stats.StatusCounts, s => s.Status == ApplicationStatus.Applied && s.Count == 1);
-        Assert.Contains(stats.StatusCounts, s => s.Status == ApplicationStatus.Screening && s.Count == 1);
+        Assert.Contains(stats.StatusCounts, s => s.Status == ApplicationStatus.Rejected && s.Count == 1);
         Assert.Contains(stats.StatusCounts, s => s.Status == ApplicationStatus.Interview && s.Count == 1);
     }
 
