@@ -71,6 +71,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -141,9 +142,38 @@
                 </Grid>
             </Border>
 
+            <!-- Filter and Status Toolbar -->
+            <Border Grid.Row="3" Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Padding="15" Margin="0,0,0,15">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="Search" FontSize="12" Foreground="#6B7280" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="SearchBox" Grid.Column="1" Width="200" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1" Margin="0,0,20,0" TextChanged="SearchBox_TextChanged"/>
+
+                    <TextBlock Grid.Column="2" Text="Status" FontSize="12" Foreground="#6B7280" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="StatusFilterBox" Grid.Column="3" Width="150" Padding="8,4" BorderBrush="#D1D5DB" BorderThickness="1" Margin="0,0,20,0" SelectionChanged="StatusFilterBox_SelectionChanged"/>
+
+                    <Border Grid.Column="4" Background="#F3F4F6" CornerRadius="6" Padding="12,6" Margin="0,0,15,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="SelectedAppText" Text="Select an application to update status" FontSize="12" Foreground="#6B7280"/>
+                    </Border>
+
+                    <ComboBox x:Name="NextStatusBox" Grid.Column="5" Width="150" Padding="8,4" BorderBrush="#D1D5DB" BorderThickness="1" Margin="0,0,10,0" IsEnabled="False"/>
+                    <Button x:Name="UpdateStatusButton" Grid.Column="6" Content="Update Status" Padding="15,8" IsEnabled="False" Click="UpdateStatusButton_Click"/>
+                </Grid>
+            </Border>
+
             <!-- DataGrid -->
-            <Border Grid.Row="3" Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Padding="1">
-                <DataGrid x:Name="ApplicationsGrid" AutoGenerateColumns="False" IsReadOnly="True" 
+            <Border Grid.Row="4" Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Padding="1">
+                <DataGrid x:Name="ApplicationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="ApplicationsGrid_SelectionChanged"
                           Background="White" RowBackground="White" AlternatingRowBackground="White"
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E5E7EB"
                           HeadersVisibility="Column" BorderThickness="0" RowHeight="45">
@@ -235,7 +265,7 @@
             </Border>
 
             <!-- Bottom Action -->
-            <Border Grid.Row="4" Background="#F8F9FA" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,20,0,0" Padding="15">
+            <Border Grid.Row="5" Background="#F8F9FA" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,20,0,0" Padding="15">
                 <Grid>
                     <Button HorizontalAlignment="Right" Click="AddButton_Click">
                         <StackPanel Orientation="Horizontal">

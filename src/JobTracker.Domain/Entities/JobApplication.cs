@@ -112,6 +112,13 @@ public class JobApplication
         LastUpdatedAt = changedAtValue.ToUniversalTime();
     }
 
+    public IReadOnlyCollection<ApplicationStatus> GetAllowedNextStatuses()
+    {
+        return Enum.GetValues<ApplicationStatus>()
+            .Where(s => s != CurrentStatus && IsTransitionAllowed(CurrentStatus, s))
+            .ToList();
+    }
+
     public void UpdateDetails(
         string? location,
         string? source,

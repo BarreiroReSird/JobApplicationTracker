@@ -84,6 +84,28 @@ public class JobApplicationTests
     }
 
     [Fact]
+    public void GetAllowedNextStatuses_FromApplied_ReturnsActiveTransitions()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+
+        var allowed = app.GetAllowedNextStatuses();
+
+        Assert.Contains(ApplicationStatus.Screening, allowed);
+        Assert.Contains(ApplicationStatus.Interview, allowed);
+        Assert.Contains(ApplicationStatus.Ghosted, allowed);
+        Assert.DoesNotContain(ApplicationStatus.Applied, allowed);
+    }
+
+    [Fact]
+    public void GetAllowedNextStatuses_FromTerminalStatus_ReturnsEmpty()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+        app.UpdateStatus(ApplicationStatus.Rejected);
+
+        Assert.Empty(app.GetAllowedNextStatuses());
+    }
+
+    [Fact]
     public void UpdateDetails_UpdatesFields()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Remote);
