@@ -15,7 +15,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
+        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
         Assert.Contains("\"Acme, Inc\"", lines[1]);
         Assert.Contains("Applied", lines[1]);
     }
@@ -59,7 +59,7 @@ public class ExportServiceTests
         Assert.Contains("2026-11-15", row);
 
         var fields = row.TrimEnd().Split(',');
-        Assert.Equal("2", fields[20]);
+        Assert.Equal("2", fields[21]);
     }
 
     [Fact]

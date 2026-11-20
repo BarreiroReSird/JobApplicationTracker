@@ -42,14 +42,14 @@ public class JobApplicationTests
     public void UpdateStatus_WithValidTransition_UpdatesStatusAndAddsHistory()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Remote);
-        app.UpdateStatus(ApplicationStatus.Screening, "Passed resume screen");
+        app.UpdateStatus(ApplicationStatus.Interview, "Passed resume screen");
         
-        Assert.Equal(ApplicationStatus.Screening, app.CurrentStatus);
+        Assert.Equal(ApplicationStatus.Interview, app.CurrentStatus);
         Assert.Single(app.StatusHistory);
         
         var history = app.StatusHistory.First();
         Assert.Equal(ApplicationStatus.Applied, history.FromStatus);
-        Assert.Equal(ApplicationStatus.Screening, history.ToStatus);
+        Assert.Equal(ApplicationStatus.Interview, history.ToStatus);
         Assert.Equal("Passed resume screen", history.Notes);
     }
 
@@ -73,14 +73,14 @@ public class JobApplicationTests
     }
 
     [Fact]
-    public void UpdateStatus_FromGhostedToScreening_IsAllowed()
+    public void UpdateStatus_FromGhostedToInterview_IsAllowed()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Remote);
         app.UpdateStatus(ApplicationStatus.Ghosted);
         
-        app.UpdateStatus(ApplicationStatus.Screening);
+        app.UpdateStatus(ApplicationStatus.Interview);
         
-        Assert.Equal(ApplicationStatus.Screening, app.CurrentStatus);
+        Assert.Equal(ApplicationStatus.Interview, app.CurrentStatus);
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public class JobApplicationTests
 
         var allowed = app.GetAllowedNextStatuses();
 
-        Assert.Contains(ApplicationStatus.Screening, allowed);
         Assert.Contains(ApplicationStatus.Interview, allowed);
+        Assert.Contains(ApplicationStatus.Rejected, allowed);
         Assert.Contains(ApplicationStatus.Ghosted, allowed);
         Assert.DoesNotContain(ApplicationStatus.Applied, allowed);
     }
@@ -143,18 +143,6 @@ public class JobApplicationTests
     }
 
     [Fact]
-    public void UpdateStatus_ToOffer_SetsHiredAt()
-    {
-        var hiredAt = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
-
-        app.UpdateStatus(ApplicationStatus.Offer, changedAt: hiredAt);
-
-        Assert.Equal(hiredAt, app.HiredAt);
-        Assert.Null(app.RejectedAt);
-    }
-
-    [Fact]
     public void AddInterview_ValidRounds_SetsDatesAndCount()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Remote);
@@ -178,6 +166,50 @@ public class JobApplicationTests
 
         Assert.Throws<InvalidOperationException>(() =>
             app.AddInterview(1, new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void Update_WithValidData_UpdatesAllFieldsAndInterviews()
+    {
+        var app = new JobApplication("Old Co", "Dev", WorkModel.Remote);
+        app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
+
+        var appliedAt = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+        var interview2 = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+
+        app.Update(
+            "New Co", "Posting Title", "Senior Dev", WorkModel.OnSite,
+            "Porto", "LinkedIn", "https://example.com/job", "https://example.com",
+            "C#, .NET", "2000€", "2500€", "Notes here", appliedAt,
+            new DateTimeOffset?[] { null, interview2 });
+
+        Assert.Equal("New Co", app.CompanyName);
+        Assert.Equal("Posting Title", app.JobTitle);
+        Assert.Equal("Senior Dev", app.RoleTitle);
+        Assert.Equal(WorkModel.OnSite, app.WorkModel);
+        Assert.Equal("Porto", app.Location);
+        Assert.Equal("LinkedIn", app.Source);
+        Assert.Equal("https://example.com/job", app.PostLink);
+        Assert.Equal("https://example.com", app.CompanyWebsite);
+        Assert.Equal("C#, .NET", app.TechStack);
+        Assert.Equal("2000€", app.SalaryRange);
+        Assert.Equal("2500€", app.AskedSalaryRange);
+        Assert.Equal("Notes here", app.Notes);
+        Assert.Equal(appliedAt, app.AppliedAt);
+
+        Assert.Equal(1, app.InterviewCount);
+        Assert.Null(app.InterviewDate1);
+        Assert.Equal(interview2, app.InterviewDate2);
+    }
+
+    [Fact]
+    public void Update_WithEmptyCompany_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.Update(" ", null, "Dev", WorkModel.Remote, null, null, null, null,
+                null, null, null, null, DateTimeOffset.UtcNow, Array.Empty<DateTimeOffset?>()));
     }
 
     [Fact]

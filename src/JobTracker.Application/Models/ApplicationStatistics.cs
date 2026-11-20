@@ -7,7 +7,6 @@ public class ApplicationStatistics
     public int TotalApplications { get; set; }
     public int RejectedCount { get; set; }
     public int InterviewCount { get; set; }
-    public int OfferCount { get; set; }
     public double AverageResponseDays { get; set; }
     public double ResponseRate { get; set; }
     public double InterviewRate { get; set; }

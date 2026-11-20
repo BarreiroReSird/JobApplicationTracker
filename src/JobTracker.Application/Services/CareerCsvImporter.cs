@@ -116,7 +116,6 @@ public static class CareerCsvImporter
             {
                 ApplicationStatus.Rejected => rejectionDate ?? appliedAt,
                 ApplicationStatus.Interview => firstInterviewDate ?? appliedAt,
-                ApplicationStatus.Offer => ParseDate(GetField(fields, columns, "Data Contratacao")) ?? appliedAt,
                 _ => null
             },
             InterviewDates = interviewDates
@@ -187,7 +186,7 @@ public static class CareerCsvImporter
 
         if (state.Contains("Contrat", StringComparison.OrdinalIgnoreCase))
         {
-            return ApplicationStatus.Offer;
+            return ApplicationStatus.Interview;
         }
 
         return ApplicationStatus.Applied;

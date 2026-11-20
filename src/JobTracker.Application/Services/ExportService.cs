@@ -10,7 +10,7 @@ public static class ExportService
     public static string ApplicationsToCsv(IEnumerable<JobApplication> apps)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt");
+        builder.AppendLine("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt");
 
         foreach (var app in apps)
         {
@@ -27,6 +27,7 @@ public static class ExportService
                 EscapeCsv(app.TechStack),
                 EscapeCsv(app.SalaryRange),
                 EscapeCsv(app.AskedSalaryRange),
+                app.ContractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 app.CurrentStatus.ToString(),
                 FormatDate(app.AppliedAt),
                 FormatDate(app.RejectedAt),
