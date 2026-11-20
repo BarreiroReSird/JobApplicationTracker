@@ -9,13 +9,13 @@
             <Setter Property="Background" Value="#2563EB"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="Padding" Value="25,14"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </ControlTemplate>
@@ -138,7 +138,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="Mark as Ghosted" VerticalAlignment="Top" Margin="15,0,0,0" Padding="15,8" Click="MarkGhosted_Click"/>
+                    <Button Grid.Column="1" Content="Mark as Ghosted" VerticalAlignment="Top" Margin="15,0,0,0" Padding="25,14" Click="MarkGhosted_Click"/>
                 </Grid>
             </Border>
 
@@ -167,7 +167,7 @@
                     </Border>
 
                     <ComboBox x:Name="NextStatusBox" Grid.Column="5" Width="150" Padding="8,4" BorderBrush="#D1D5DB" BorderThickness="1" Margin="0,0,10,0" IsEnabled="False"/>
-                    <Button x:Name="UpdateStatusButton" Grid.Column="6" Content="Update Status" Padding="15,8" IsEnabled="False" Click="UpdateStatusButton_Click"/>
+                    <Button x:Name="UpdateStatusButton" Grid.Column="6" Content="Update Status" Padding="25,14" IsEnabled="False" Click="UpdateStatusButton_Click"/>
                 </Grid>
             </Border>
 
@@ -182,7 +182,7 @@
                             <Setter Property="Background" Value="White"/>
                             <Setter Property="Foreground" Value="#6B7280"/>
                             <Setter Property="FontWeight" Value="Normal"/>
-                            <Setter Property="Padding" Value="15,10"/>
+                            <Setter Property="Padding" Value="25,14"/>
                             <Setter Property="BorderThickness" Value="0,0,0,1"/>
                             <Setter Property="BorderBrush" Value="#E5E7EB"/>
                         </Style>
@@ -267,12 +267,22 @@
             <!-- Bottom Action -->
             <Border Grid.Row="5" Background="#F8F9FA" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,20,0,0" Padding="15">
                 <Grid>
-                    <Button HorizontalAlignment="Right" Click="AddButton_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Add New Application" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button Content="Import CSV" Padding="25,14" Margin="0,0,10,0" Click="ImportCsv_Click"/>
+                        <Button Content="Export CSV" Padding="25,14" Margin="0,0,10,0" Click="ExportCsv_Click"/>
+                        <Button Content="Export Markdown" Padding="25,14" Margin="0,0,10,0" Click="ExportMarkdown_Click"/>
+                        <Button Content="Export Summary" Padding="25,14" Click="ExportSummary_Click"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Delete" Padding="25,14" Margin="0,0,10,0" Click="DeleteButton_Click"/>
+                        <Button Content="Delete All" Padding="25,14" Margin="0,0,10,0" Click="DeleteAllButton_Click"/>
+                        <Button Click="AddButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Add New Application" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>
