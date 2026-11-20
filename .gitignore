@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 *.swp
 
 *.db
+
+# SQLite sidecar/backup files
+*.db.*
