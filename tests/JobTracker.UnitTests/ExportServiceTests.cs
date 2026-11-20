@@ -15,7 +15,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Company,Role,WorkModel,Location,Source,TechStack,SalaryRange,Status,AppliedAt,LastUpdatedAt", lines[0].TrimEnd());
+        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
         Assert.Contains("\"Acme, Inc\"", lines[1]);
         Assert.Contains("Applied", lines[1]);
     }
@@ -37,9 +37,29 @@ public class ExportServiceTests
 
         var md = ExportService.ApplicationsToMarkdown(new[] { app });
 
-        Assert.Contains("| Company | Role |", md);
+        Assert.Contains("| Company | Job Title | Role |", md);
         Assert.Contains("A \\| B", md);
         Assert.Contains("| Applied |", md);
+    }
+
+    [Fact]
+    public void ApplicationsToCsv_IncludesInterviewAndLinkFields()
+    {
+        var app = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            jobTitle: "Backend Developer", postLink: "https://example.com/job", companyWebsite: "https://example.com");
+        app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
+        app.AddInterview(2, new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero));
+
+        var csv = ExportService.ApplicationsToCsv(new[] { app });
+        var row = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1];
+
+        Assert.Contains("Backend Developer", row);
+        Assert.Contains("https://example.com/job", row);
+        Assert.Contains("2026-11-10", row);
+        Assert.Contains("2026-11-15", row);
+
+        var fields = row.TrimEnd().Split(',');
+        Assert.Equal("2", fields[21]);
     }
 
     [Fact]

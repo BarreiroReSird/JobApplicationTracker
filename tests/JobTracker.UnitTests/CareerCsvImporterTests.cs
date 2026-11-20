@@ -54,7 +54,8 @@ public class CareerCsvImporterTests
         Assert.Equal(ApplicationStatus.Rejected, item.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
         Assert.Equal(WorkModel.Remote, item.WorkModel);
-        Assert.Equal("1300€ por mes", item.SalaryRange);
+        Assert.Equal(string.Empty, item.SalaryRange);
+        Assert.Equal("1300€ por mes", item.AskedSalaryRange);
         Assert.Equal(string.Empty, item.Source);
     }
 
@@ -72,6 +73,12 @@ public class CareerCsvImporterTests
         Assert.Equal(ApplicationStatus.Interview, item.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
         Assert.Equal(WorkModel.OnSite, item.WorkModel);
+        Assert.Equal("Junior ERP Consultant", item.JobTitle);
+        Assert.Equal("https://linkedin.com/jobs/y", item.PostLink);
+        Assert.Equal("https://csb.com", item.CompanyWebsite);
+        Assert.Equal(2, item.InterviewDates.Count);
+        Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[1]);
+        Assert.Equal(new DateTimeOffset(2026, 11, 19, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[2]);
     }
 
     [Fact]

@@ -23,6 +23,17 @@ public partial class AddApplicationWindow : Window
             return;
         }
 
+        int? contractMonths = null;
+        if (!string.IsNullOrWhiteSpace(ContractMonthsBox.Text))
+        {
+            if (!int.TryParse(ContractMonthsBox.Text.Trim(), out var months) || months < 0)
+            {
+                MessageBox.Show("Contract Months must be a positive number.", "Validation Error");
+                return;
+            }
+            contractMonths = months;
+        }
+
         if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
         {
             MessageBox.Show("Please select a Work Model.", "Validation Error");
@@ -34,7 +45,13 @@ public partial class AddApplicationWindow : Window
             RoleBox.Text,
             selectedModel,
             LocationBox.Text,
-            SourceBox.Text
+            SourceBox.Text,
+            JobTitleBox.Text,
+            PostLinkBox.Text,
+            CompanyWebsiteBox.Text,
+            SalaryBox.Text,
+            AskedSalaryBox.Text,
+            contractMonths
         );
 
         DialogResult = true;
