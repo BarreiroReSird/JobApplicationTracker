@@ -1,0 +1,59 @@
+﻿using JobTracker.Application.Interfaces;
+using JobTracker.Application.Services;
+using JobTracker.Infrastructure.Data;
+using JobTracker.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.IO;
+using System.Windows;
+
+namespace JobTracker.Desktop;
+
+public partial class App : System.Windows.Application
+{
+    public static IServiceProvider ServiceProvider { get; private set; } = null!;
+
+    public App()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+        {
+            File.WriteAllText("error.log", e.ExceptionObject?.ToString() ?? "Unknown error");
+        };
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        try
+        {
+            var serviceCollection = new ServiceCollection();
+            
+            // Use Transient to avoid Scoped dependency errors in a desktop app
+            serviceCollection.AddDbContext<AppDbContext>(options =>
+                options.UseSqlite("Data Source=jobtracker.db"), ServiceLifetime.Transient);
+
+            serviceCollection.AddTransient<IJobApplicationRepository, JobApplicationRepository>();
+            serviceCollection.AddTransient<JobApplicationService>();
+            serviceCollection.AddTransient<MainWindow>();
+
+            ServiceProvider = serviceCollection.BuildServiceProvider();
+
+            // Ensure database is created
+            using (var scope = ServiceProvider.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                dbContext.Database.EnsureCreated();
+            }
+
+            var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
+            mainWindow.Show();
+
+            base.OnStartup(e);
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText("error.log", ex.ToString());
+            MessageBox.Show($"Startup error: {ex.Message}\nCheck error.log for details.", "Error");
+            Shutdown();
+        }
+    }
+}
