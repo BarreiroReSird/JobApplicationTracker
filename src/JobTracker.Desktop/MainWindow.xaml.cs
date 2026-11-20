@@ -12,8 +12,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _service = service;
-        
-        WorkModelBox.ItemsSource = Enum.GetValues(typeof(WorkModel));
         Loaded += MainWindow_Loaded;
     }
 
@@ -29,38 +27,17 @@ public partial class MainWindow : Window
 
         var stats = await _service.GetStatisticsAsync();
         TotalText.Text = stats.TotalApplications.ToString();
-        RejectedText.Text = stats.RejectedCount.ToString();
-        OfferText.Text = stats.OfferCount.ToString();
-        AvgResponseText.Text = stats.AverageResponseDays.ToString();
+        InterviewText.Text = stats.InterviewCount.ToString();
+        AvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
     }
 
     private async void AddButton_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(CompanyBox.Text) || string.IsNullOrWhiteSpace(RoleBox.Text))
+        var addWindow = new AddApplicationWindow(_service);
+        addWindow.Owner = this;
+        if (addWindow.ShowDialog() == true)
         {
-            MessageBox.Show("Company and Role are required.");
-            return;
+            await LoadDataAsync();
         }
-
-        if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
-        {
-            MessageBox.Show("Please select a Work Model.");
-            return;
-        }
-
-        await _service.AddApplicationAsync(
-            CompanyBox.Text,
-            RoleBox.Text,
-            selectedModel,
-            LocationBox.Text,
-            SourceBox.Text
-        );
-
-        CompanyBox.Text = string.Empty;
-        RoleBox.Text = string.Empty;
-        LocationBox.Text = string.Empty;
-        SourceBox.Text = string.Empty;
-
-        await LoadDataAsync();
     }
 }
