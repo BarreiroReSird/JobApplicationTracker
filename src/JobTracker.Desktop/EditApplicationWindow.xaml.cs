@@ -51,19 +51,19 @@ public partial class EditApplicationWindow : Window
     {
         if (string.IsNullOrWhiteSpace(CompanyBox.Text) || string.IsNullOrWhiteSpace(RoleBox.Text))
         {
-            MessageBox.Show("Company and Role are required.", "Validation Error");
+            MessageBox.Show("Empresa e Cargo são obrigatórios.", "Erro de Validação");
             return;
         }
 
         if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
         {
-            MessageBox.Show("Please select a Work Model.", "Validation Error");
+            MessageBox.Show("Seleciona um Tipo de Presença.", "Erro de Validação");
             return;
         }
 
         if (AppliedAtPicker.SelectedDate is not DateTime appliedDate)
         {
-            MessageBox.Show("Applied At is required.", "Validation Error");
+            MessageBox.Show("A Data de Candidatura é obrigatória.", "Erro de Validação");
             return;
         }
 
@@ -72,7 +72,7 @@ public partial class EditApplicationWindow : Window
         {
             if (!int.TryParse(ContractMonthsBox.Text.Trim(), out var months) || months < 0)
             {
-                MessageBox.Show("Contract Months must be a positive number.", "Validation Error");
+                MessageBox.Show("Meses de Contrato tem de ser um número positivo.", "Erro de Validação");
                 return;
             }
             contractMonths = months;
@@ -110,7 +110,7 @@ public partial class EditApplicationWindow : Window
 
             if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
             {
-                _app.UpdateStatus(newStatus, "Status updated via edit window");
+                _app.UpdateStatus(newStatus, "Estado atualizado na janela de edição");
             }
 
             await _service.UpdateApplicationAsync(_app);
@@ -118,7 +118,7 @@ public partial class EditApplicationWindow : Window
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            MessageBox.Show(ex.Message, "Validation Error");
+            MessageBox.Show(ex.Message, "Erro de Validação");
         }
     }
 

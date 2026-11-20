@@ -52,7 +52,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             File.WriteAllText("error.log", ex.ToString());
-            MessageBox.Show($"Startup error: {ex.Message}\nCheck error.log for details.", "Error");
+            MessageBox.Show($"Erro ao iniciar: {ex.Message}\nVer error.log para detalhes.", "Erro");
             Shutdown();
         }
     }

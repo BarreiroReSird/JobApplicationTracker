@@ -19,7 +19,7 @@ public partial class AddApplicationWindow : Window
     {
         if (string.IsNullOrWhiteSpace(CompanyBox.Text) || string.IsNullOrWhiteSpace(RoleBox.Text))
         {
-            MessageBox.Show("Company and Role are required.", "Validation Error");
+            MessageBox.Show("Empresa e Cargo são obrigatórios.", "Erro de Validação");
             return;
         }
 
@@ -28,7 +28,7 @@ public partial class AddApplicationWindow : Window
         {
             if (!int.TryParse(ContractMonthsBox.Text.Trim(), out var months) || months < 0)
             {
-                MessageBox.Show("Contract Months must be a positive number.", "Validation Error");
+                MessageBox.Show("Meses de Contrato tem de ser um número positivo.", "Erro de Validação");
                 return;
             }
             contractMonths = months;
@@ -36,7 +36,7 @@ public partial class AddApplicationWindow : Window
 
         if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
         {
-            MessageBox.Show("Please select a Work Model.", "Validation Error");
+            MessageBox.Show("Seleciona um Tipo de Presença.", "Erro de Validação");
             return;
         }
 
