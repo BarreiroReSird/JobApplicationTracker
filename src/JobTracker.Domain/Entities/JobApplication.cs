@@ -49,8 +49,7 @@ public class JobApplication
 
     public int InterviewCount => _interviews.Count;
 
-    public int MonthsSinceApplied =>
-        Math.Max(0, (int)((DateTimeOffset.UtcNow - AppliedAt).TotalDays / 30));
+    public int? ContractMonths { get; private set; }
 
     public DateTimeOffset? InterviewDate1 => GetInterviewDate(1);
 
@@ -79,7 +78,8 @@ public class JobApplication
         DateTimeOffset? appliedAt = null,
         string? jobTitle = null,
         string? postLink = null,
-        string? companyWebsite = null)
+        string? companyWebsite = null,
+        int? contractMonths = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -115,6 +115,7 @@ public class JobApplication
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
+        ContractMonths = contractMonths;
         Notes = NormalizeText(notes);
         CurrentStatus = ApplicationStatus.Applied;
         AppliedAt = appliedAtValue.ToUniversalTime();
@@ -153,10 +154,6 @@ public class JobApplication
         {
             RejectedAt = LastUpdatedAt;
         }
-        else if (newStatus == ApplicationStatus.Offer)
-        {
-            HiredAt = LastUpdatedAt;
-        }
     }
 
     public void AddInterview(int round, DateTimeOffset date)
@@ -194,7 +191,8 @@ public class JobApplication
         string? askedSalaryRange = null,
         string? jobTitle = null,
         string? postLink = null,
-        string? companyWebsite = null)
+        string? companyWebsite = null,
+        int? contractMonths = null)
     {
         var updatedAtValue = updatedAt ?? DateTimeOffset.UtcNow;
         if (updatedAtValue == default)
@@ -210,37 +208,96 @@ public class JobApplication
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
+        ContractMonths = contractMonths;
         Notes = NormalizeText(notes);
         LastUpdatedAt = updatedAtValue.ToUniversalTime();
     }
 
+    public void Update(
+        string companyName,
+        string? jobTitle,
+        string roleTitle,
+        WorkModel workModel,
+        string? location,
+        string? source,
+        string? postLink,
+        string? companyWebsite,
+        string? techStack,
+        string? salaryRange,
+        string? askedSalaryRange,
+        string? notes,
+        DateTimeOffset appliedAt,
+        IReadOnlyList<DateTimeOffset?> interviewDates,
+        int? contractMonths = null,
+        DateTimeOffset? rejectedAt = null,
+        DateTimeOffset? hiredAt = null)
+    {
+        var normalizedCompanyName = NormalizeText(companyName);
+        if (string.IsNullOrEmpty(normalizedCompanyName))
+        {
+            throw new ArgumentException("Company name is required.", nameof(companyName));
+        }
+
+        var normalizedRoleTitle = NormalizeText(roleTitle);
+        if (string.IsNullOrEmpty(normalizedRoleTitle))
+        {
+            throw new ArgumentException("Role title is required.", nameof(roleTitle));
+        }
+
+        if (!Enum.IsDefined(typeof(WorkModel), workModel))
+        {
+            throw new ArgumentException("Work model must be a valid work model.", nameof(workModel));
+        }
+
+        if (appliedAt == default)
+        {
+            throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
+        }
+
+        CompanyName = normalizedCompanyName;
+        JobTitle = NormalizeText(jobTitle);
+        RoleTitle = normalizedRoleTitle;
+        WorkModel = workModel;
+        Location = NormalizeText(location);
+        Source = NormalizeText(source);
+        PostLink = NormalizeText(postLink);
+        CompanyWebsite = NormalizeText(companyWebsite);
+        TechStack = NormalizeText(techStack);
+        SalaryRange = NormalizeText(salaryRange);
+        AskedSalaryRange = NormalizeText(askedSalaryRange);
+        Notes = NormalizeText(notes);
+        AppliedAt = appliedAt.ToUniversalTime();
+        ContractMonths = contractMonths;
+        RejectedAt = rejectedAt?.ToUniversalTime();
+        HiredAt = hiredAt?.ToUniversalTime();
+        LastUpdatedAt = DateTimeOffset.UtcNow;
+
+        _interviews.Clear();
+        for (var round = 1; round <= interviewDates.Count && round <= 5; round++)
+        {
+            var date = interviewDates[round - 1];
+            if (date.HasValue)
+            {
+                _interviews.Add(new Interview(Id, round, date.Value));
+            }
+        }
+    }
+
     private static bool IsTransitionAllowed(ApplicationStatus fromStatus, ApplicationStatus toStatus)
     {
-        if (fromStatus is ApplicationStatus.Offer or ApplicationStatus.Rejected or ApplicationStatus.Withdrawn)
+        if (fromStatus == ApplicationStatus.Rejected)
         {
             return false;
         }
 
         if (fromStatus == ApplicationStatus.Ghosted)
         {
-            return toStatus is ApplicationStatus.Screening
-                or ApplicationStatus.TechnicalTest
-                or ApplicationStatus.Interview
-                or ApplicationStatus.Rejected;
+            return toStatus is ApplicationStatus.Interview or ApplicationStatus.Rejected;
         }
 
-        if (fromStatus is ApplicationStatus.Applied or ApplicationStatus.Screening or ApplicationStatus.TechnicalTest or ApplicationStatus.Interview)
-        {
-            return toStatus is ApplicationStatus.Screening
-                or ApplicationStatus.TechnicalTest
-                or ApplicationStatus.Interview
-                or ApplicationStatus.Offer
-                or ApplicationStatus.Rejected
-                or ApplicationStatus.Ghosted
-                or ApplicationStatus.Withdrawn;
-        }
-
-        return false;
+        return toStatus is ApplicationStatus.Interview
+            or ApplicationStatus.Rejected
+            or ApplicationStatus.Ghosted;
     }
 
     private static string NormalizeText(string? value)
