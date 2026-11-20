@@ -1,0 +1,209 @@
+﻿using JobTracker.Application.Interfaces;
+using JobTracker.Application.Models;
+using JobTracker.Domain.Entities;
+using JobTracker.Domain.Enums;
+
+namespace JobTracker.Application.Services;
+
+public class JobApplicationService
+{
+    private readonly IJobApplicationRepository _repository;
+
+    public JobApplicationService(IJobApplicationRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<List<JobApplication>> GetApplicationsAsync()
+    {
+        return await _repository.GetAllAsync();
+    }
+
+    public async Task AddApplicationAsync(string company, string role, WorkModel workModel, string location, string source)
+    {
+        var app = new JobApplication(company, role, workModel, location, source);
+        await _repository.AddAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task UpdateStatusAsync(int id, ApplicationStatus newStatus, string notes)
+    {
+        var app = await _repository.GetByIdAsync(id);
+        if (app == null) return;
+
+        app.UpdateStatus(newStatus, notes);
+        await _repository.UpdateAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 21, DateTimeOffset? now = null)
+    {
+        if (inactiveDays <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(inactiveDays), "Inactive days must be greater than zero.");
+        }
+
+        var nowValue = now ?? DateTimeOffset.UtcNow;
+        var cutoff = nowValue - TimeSpan.FromDays(inactiveDays);
+        var apps = await _repository.GetAllAsync();
+
+        return apps
+            .Where(a => IsActiveStatus(a.CurrentStatus) && a.LastUpdatedAt < cutoff)
+            .ToList();
+    }
+
+    public async Task MarkAsGhostedAsync(int id, string? notes = null, DateTimeOffset? changedAt = null)
+    {
+        var app = await _repository.GetByIdAsync(id);
+        if (app == null) return;
+
+        app.UpdateStatus(ApplicationStatus.Ghosted, notes, changedAt);
+        await _repository.UpdateAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    private static bool IsActiveStatus(ApplicationStatus status)
+    {
+        return status is ApplicationStatus.Applied
+            or ApplicationStatus.Screening
+            or ApplicationStatus.TechnicalTest
+            or ApplicationStatus.Interview;
+    }
+
+    public async Task DeleteApplicationAsync(int id)
+    {
+        var app = await _repository.GetByIdAsync(id);
+        if (app == null) return;
+
+        await _repository.DeleteAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task DeleteAllApplicationsAsync()
+    {
+        var apps = await _repository.GetAllAsync();
+        foreach (var app in apps)
+        {
+            await _repository.DeleteAsync(app);
+        }
+
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task<int> ImportApplicationsAsync(IEnumerable<ImportedApplication> items)
+    {
+        var existing = await _repository.GetAllAsync();
+        var seen = existing
+            .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .ToHashSet();
+        var imported = 0;
+
+        foreach (var item in items)
+        {
+            var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
+            if (!seen.Add(key))
+            {
+                continue;
+            }
+
+            var app = new JobApplication(
+                item.CompanyName,
+                item.RoleTitle,
+                item.WorkModel,
+                item.Location,
+                item.Source,
+                salaryRange: item.SalaryRange,
+                appliedAt: item.AppliedAt);
+
+            if (item.Status != ApplicationStatus.Applied)
+            {
+                app.UpdateStatus(item.Status, "Imported from CSV", item.StatusChangedAt ?? item.AppliedAt);
+            }
+
+            await _repository.AddAsync(app);
+            imported++;
+        }
+
+        if (imported > 0)
+        {
+            await _repository.SaveChangesAsync();
+        }
+
+        return imported;
+    }
+
+    private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
+    {
+        return $"{company.Trim().ToLowerInvariant()}|{role.Trim().ToLowerInvariant()}|{appliedAt:yyyy-MM-dd}";
+    }
+
+    public async Task<ApplicationStatistics> GetStatisticsAsync()
+    {
+        var apps = await _repository.GetAllAsync();
+        var stats = new ApplicationStatistics();
+
+        stats.TotalApplications = apps.Count;
+        stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
+        stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
+        stats.OfferCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Offer);
+
+        stats.StatusCounts = apps
+            .GroupBy(a => a.CurrentStatus)
+            .Select(g => new StatusCount { Status = g.Key, Count = g.Count() })
+            .OrderBy(s => s.Status)
+            .ToList();
+
+        var respondedApps = apps.Where(a => a.StatusHistory.Any()).ToList();
+        if (apps.Count > 0)
+        {
+            stats.ResponseRate = Math.Round(respondedApps.Count * 100.0 / apps.Count, 1);
+            stats.InterviewRate = Math.Round(apps.Count(HasReachedInterview) * 100.0 / apps.Count, 1);
+        }
+
+        // Calculate average response time (from Applied to first status change)
+        if (respondedApps.Any())
+        {
+            double totalDays = 0;
+            foreach (var app in respondedApps)
+            {
+                var firstChange = app.StatusHistory.OrderBy(h => h.ChangedAt).First();
+                var days = (firstChange.ChangedAt - app.AppliedAt).TotalDays;
+                totalDays += days;
+            }
+            stats.AverageResponseDays = Math.Round(totalDays / respondedApps.Count, 1);
+        }
+
+        stats.TopSources = apps
+            .Where(a => !string.IsNullOrWhiteSpace(a.Source))
+            .GroupBy(a => a.Source.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(s => s.Count)
+            .ThenBy(s => s.Name)
+            .Take(5)
+            .ToList();
+
+        stats.TopTechTags = apps
+            .SelectMany(a => a.TechStack.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            .Select(t => t.Trim())
+            .Where(t => t.Length > 0)
+            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(t => t.Count)
+            .ThenBy(t => t.Name)
+            .Take(5)
+            .ToList();
+
+        return stats;
+    }
+
+    private static bool HasReachedInterview(JobApplication app)
+    {
+        if (app.CurrentStatus is ApplicationStatus.Interview or ApplicationStatus.Offer)
+        {
+            return true;
+        }
+
+        return app.StatusHistory.Any(h =>
+            h.ToStatus is ApplicationStatus.Interview or ApplicationStatus.Offer);
+    }
+}
