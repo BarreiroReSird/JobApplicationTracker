@@ -29,12 +29,20 @@ public class JobApplicationService
         string? postLink = null,
         string? companyWebsite = null,
         string? salaryRange = null,
-        string? askedSalaryRange = null)
+        string? askedSalaryRange = null,
+        int? contractMonths = null)
     {
         var app = new JobApplication(company, role, workModel, location, source,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
-            jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite);
+            jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
+            contractMonths: contractMonths);
         await _repository.AddAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task UpdateApplicationAsync(JobApplication application)
+    {
+        await _repository.UpdateAsync(application);
         await _repository.SaveChangesAsync();
     }
 
@@ -76,10 +84,7 @@ public class JobApplicationService
 
     private static bool IsActiveStatus(ApplicationStatus status)
     {
-        return status is ApplicationStatus.Applied
-            or ApplicationStatus.Screening
-            or ApplicationStatus.TechnicalTest
-            or ApplicationStatus.Interview;
+        return status is ApplicationStatus.Applied or ApplicationStatus.Interview;
     }
 
     public async Task DeleteApplicationAsync(int id)
@@ -166,7 +171,6 @@ public class JobApplicationService
         stats.TotalApplications = apps.Count;
         stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
         stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
-        stats.OfferCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Offer);
 
         stats.StatusCounts = apps
             .GroupBy(a => a.CurrentStatus)
@@ -219,12 +223,11 @@ public class JobApplicationService
 
     private static bool HasReachedInterview(JobApplication app)
     {
-        if (app.CurrentStatus is ApplicationStatus.Interview or ApplicationStatus.Offer)
+        if (app.CurrentStatus == ApplicationStatus.Interview)
         {
             return true;
         }
 
-        return app.StatusHistory.Any(h =>
-            h.ToStatus is ApplicationStatus.Interview or ApplicationStatus.Offer);
+        return app.StatusHistory.Any(h => h.ToStatus == ApplicationStatus.Interview);
     }
 }
