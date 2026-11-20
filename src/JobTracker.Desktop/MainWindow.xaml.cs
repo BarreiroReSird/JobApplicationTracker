@@ -1,10 +1,14 @@
-﻿using JobTracker.Application.Services;
-using JobTracker.Domain.Entities;
-using JobTracker.Domain.Enums;
-using Microsoft.Win32;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using JobTracker.Application.Models;
+using JobTracker.Application.Services;
+using JobTracker.Domain.Entities;
+using JobTracker.Domain.Enums;
+using Microsoft.Win32;
 
 namespace JobTracker.Desktop;
 
@@ -14,6 +18,7 @@ public partial class MainWindow : Window
     private List<JobApplication> _allApps = new();
     private List<JobApplication> _filteredApps = new();
     private List<GhostItem> _ghosts = new();
+    private ApplicationStatistics? _reportStats;
 
     public MainWindow(JobApplicationService service)
     {
@@ -192,6 +197,184 @@ public partial class MainWindow : Window
         ExportList(ExportService.ApplicationsToMarkdown, "md", "JobTracker-Applications");
     }
 
+    private void NavDashboard_Click(object sender, MouseButtonEventArgs e)
+    {
+        ShowApplicationsView();
+    }
+
+    private void NavApplications_Click(object sender, MouseButtonEventArgs e)
+    {
+        ShowApplicationsView();
+    }
+
+    private async void NavReports_Click(object sender, MouseButtonEventArgs e)
+    {
+        await ShowReportsViewAsync();
+    }
+
+    private void NavSettings_Click(object sender, MouseButtonEventArgs e)
+    {
+        MessageBox.Show("Settings are not implemented yet.", "Settings");
+    }
+
+    private void BackToApplications_Click(object sender, RoutedEventArgs e)
+    {
+        ShowApplicationsView();
+    }
+
+    private void ShowApplicationsView()
+    {
+        ApplicationsView.Visibility = Visibility.Visible;
+        ReportsView.Visibility = Visibility.Collapsed;
+        SetActiveNav(NavApplications);
+    }
+
+    private async Task ShowReportsViewAsync()
+    {
+        ApplicationsView.Visibility = Visibility.Collapsed;
+        ReportsView.Visibility = Visibility.Visible;
+        SetActiveNav(NavReports);
+        await LoadReportsAsync();
+    }
+
+    private void SetActiveNav(Border active)
+    {
+        var inactiveText = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
+        var inactiveIcon = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+        var activeBrush = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27));
+        var activeBackground = new SolidColorBrush(Color.FromRgb(0xE5, 0xE7, 0xEB));
+
+        foreach (var nav in new[] { NavDashboard, NavApplications, NavReports, NavSettings })
+        {
+            var isActive = nav == active;
+            nav.Background = isActive ? activeBackground : Brushes.Transparent;
+
+            if (nav.Child is StackPanel panel)
+            {
+                var index = 0;
+                foreach (var textBlock in panel.Children.OfType<TextBlock>())
+                {
+                    textBlock.Foreground = isActive
+                        ? activeBrush
+                        : (index++ == 0 ? inactiveIcon : inactiveText);
+                }
+            }
+        }
+    }
+
+    private async Task LoadReportsAsync()
+    {
+        _reportStats = await _service.GetStatisticsAsync();
+        var stats = _reportStats;
+
+        ReportTotalText.Text = stats.TotalApplications.ToString();
+        ReportResponseRateText.Text = $"{stats.ResponseRate}%";
+        ReportInterviewRateText.Text = $"{stats.InterviewRate}%";
+        ReportGhostRateText.Text = $"{stats.GhostRate}%";
+        ReportHiredText.Text = stats.HiredCount.ToString();
+        ReportAvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
+        ReportAvgInterviewText.Text = stats.AverageInterviewDays.ToString("0.0");
+        ReportAvgRejectionText.Text = stats.AverageRejectionDays.ToString("0.0");
+
+        StatusReportList.ItemsSource = stats.StatusCounts
+            .Select(s => new ReportRow
+            {
+                Label = s.Status.ToString(),
+                CountText = s.Count.ToString(),
+                BarWidth = BarWidth(s.Count, stats.TotalApplications)
+            })
+            .ToList();
+
+        MonthlyReportList.ItemsSource = BuildBarRows(
+            stats.MonthlyCounts.Select(m => new NameCount { Name = FormatMonth(m.Name), Count = m.Count }));
+
+        SourcesReportList.ItemsSource = BuildRows(stats.TopSources);
+        TechReportList.ItemsSource = BuildRows(stats.TopTechTags);
+        WorkModelReportList.ItemsSource = BuildRows(stats.WorkModelCounts);
+        CompaniesReportList.ItemsSource = BuildRows(stats.TopCompanies);
+
+        SourcePerfList.ItemsSource = stats.SourceStats
+            .Select(s => new SourcePerfRow
+            {
+                Label = s.Name,
+                TotalText = s.Total.ToString(),
+                ResponseText = $"{s.ResponseRate}%",
+                InterviewText = $"{s.InterviewRate}%"
+            })
+            .ToList();
+
+        FunnelList.ItemsSource = new[]
+            {
+                new ReportRow { Label = "Applied", Count = stats.TotalApplications },
+                new ReportRow { Label = "Responded", Count = stats.RespondedCount },
+                new ReportRow { Label = "Interviewed", Count = stats.InterviewReachedCount },
+                new ReportRow { Label = "Rejected", Count = stats.RejectedCount },
+                new ReportRow { Label = "Ghosted", Count = stats.GhostedCount },
+                new ReportRow { Label = "Hired", Count = stats.HiredCount }
+            }
+            .Select(r =>
+            {
+                r.CountText = $"{r.Count} ({PercentText(r.Count, stats.TotalApplications)})";
+                r.BarWidth = BarWidth(r.Count, stats.TotalApplications);
+                return r;
+            })
+            .ToList();
+    }
+
+    private static List<ReportRow> BuildBarRows(IEnumerable<NameCount> items)
+    {
+        var list = items.ToList();
+        var max = list.Count == 0 ? 0 : list.Max(i => i.Count);
+        return list
+            .Select(i => new ReportRow
+            {
+                Label = i.Name,
+                CountText = i.Count.ToString(),
+                BarWidth = max == 0 ? 0 : 200.0 * i.Count / max
+            })
+            .ToList();
+    }
+
+    private static List<ReportRow> BuildRows(IEnumerable<NameCount> items)
+    {
+        return items
+            .Select(i => new ReportRow
+            {
+                Label = i.Name,
+                CountText = i.Count.ToString()
+            })
+            .ToList();
+    }
+
+    private static double BarWidth(int count, int total)
+    {
+        return total == 0 ? 0 : 200.0 * count / total;
+    }
+
+    private static string PercentText(int count, int total)
+    {
+        return total == 0 ? "0%" : $"{Math.Round(count * 100.0 / total, 1)}%";
+    }
+
+    private static string FormatMonth(string yearMonth)
+    {
+        return DateTime.TryParseExact(
+            $"{yearMonth}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var date)
+            ? date.ToString("MMM yyyy", CultureInfo.InvariantCulture)
+            : yearMonth;
+    }
+
+    private void ExportReportSummary_Click(object sender, RoutedEventArgs e)
+    {
+        if (_reportStats == null)
+        {
+            return;
+        }
+
+        SaveExport(ExportService.StatisticsToMarkdown(_reportStats), "md", "JobTracker-Report");
+    }
+
     private async void ExportSummary_Click(object sender, RoutedEventArgs e)
     {
         var stats = await _service.GetStatisticsAsync();
@@ -260,6 +443,22 @@ public partial class MainWindow : Window
 
         await _service.DeleteAllApplicationsAsync();
         await LoadDataAsync();
+    }
+
+    private class ReportRow
+    {
+        public string Label { get; set; } = string.Empty;
+        public string CountText { get; set; } = string.Empty;
+        public int Count { get; set; }
+        public double BarWidth { get; set; }
+    }
+
+    private class SourcePerfRow
+    {
+        public string Label { get; set; } = string.Empty;
+        public string TotalText { get; set; } = string.Empty;
+        public string ResponseText { get; set; } = string.Empty;
+        public string InterviewText { get; set; } = string.Empty;
     }
 
     private class GhostItem

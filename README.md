@@ -32,6 +32,7 @@ The SQLite database (`jobtracker.db`) is created automatically next to the app o
 - Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, cited and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
 - Import applications from a career-tracking CSV (Portuguese headers, `dd/MM/yyyy` dates). Rows are deduplicated by company, role, and applied date.
 - Export the list to CSV or Markdown, and export statistics to Markdown.
+- Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
 - Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
 - Ghosting alerts for active applications with no status change in 21+ days.
 - Search across all text fields.

@@ -171,6 +171,93 @@ public class JobApplicationServiceTests
     }
 
     [Fact]
+    public async Task GetStatisticsAsync_GroupsMonthlyAndWorkModelCounts()
+    {
+        var app1 = new JobApplication("A", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 10, 5, 0, 0, 0, TimeSpan.Zero));
+        var app2 = new JobApplication("B", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 3, 0, 0, 0, TimeSpan.Zero));
+        var app3 = new JobApplication("C", "Dev", WorkModel.Hybrid,
+            appliedAt: new DateTimeOffset(2026, 11, 9, 0, 0, 0, TimeSpan.Zero));
+        var service = CreateService(app1, app2, app3);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal(2, stats.MonthlyCounts.Count);
+        Assert.Equal("2026-10", stats.MonthlyCounts[0].Name);
+        Assert.Equal(1, stats.MonthlyCounts[0].Count);
+        Assert.Equal("2026-11", stats.MonthlyCounts[1].Name);
+        Assert.Equal(2, stats.MonthlyCounts[1].Count);
+
+        Assert.Equal(2, stats.WorkModelCounts.Count);
+        Assert.Equal("Remote", stats.WorkModelCounts[0].Name);
+        Assert.Equal(2, stats.WorkModelCounts[0].Count);
+        Assert.Equal("Hybrid", stats.WorkModelCounts[1].Name);
+        Assert.Equal(1, stats.WorkModelCounts[1].Count);
+    }
+
+    [Fact]
+    public async Task GetStatisticsAsync_CalculatesFunnelCountsAndAverages()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: new DateTimeOffset(2026, 11, 6, 0, 0, 0, TimeSpan.Zero));
+        app.UpdateStatus(ApplicationStatus.Rejected, changedAt: new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero));
+        var ghost = new JobApplication("Other", "Dev", WorkModel.Remote);
+        ghost.UpdateStatus(ApplicationStatus.Ghosted, changedAt: Now.AddDays(-2));
+        var service = CreateService(app, ghost);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal(2, stats.TotalApplications);
+        Assert.Equal(2, stats.RespondedCount);
+        Assert.Equal(1, stats.InterviewReachedCount);
+        Assert.Equal(1, stats.GhostedCount);
+        Assert.Equal(50, stats.GhostRate);
+        Assert.Equal(5, stats.AverageInterviewDays);
+        Assert.Equal(15, stats.AverageRejectionDays);
+    }
+
+    [Fact]
+    public async Task GetStatisticsAsync_GroupsSourcePerformance()
+    {
+        var linkedin1 = new JobApplication("A", "Dev", WorkModel.Remote, source: "LinkedIn");
+        linkedin1.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-5));
+        var linkedin2 = new JobApplication("B", "Dev", WorkModel.Remote, source: "linkedin");
+        var indeed = new JobApplication("C", "Dev", WorkModel.Remote, source: "Indeed");
+        indeed.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-3));
+        var service = CreateService(linkedin1, linkedin2, indeed);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal(2, stats.SourceStats.Count);
+        var linkedin = stats.SourceStats[0];
+        Assert.Equal("LinkedIn", linkedin.Name);
+        Assert.Equal(2, linkedin.Total);
+        Assert.Equal(50, linkedin.ResponseRate);
+        Assert.Equal(50, linkedin.InterviewRate);
+        var indeedStat = stats.SourceStats[1];
+        Assert.Equal("Indeed", indeedStat.Name);
+        Assert.Equal(100, indeedStat.ResponseRate);
+        Assert.Equal(0, indeedStat.InterviewRate);
+    }
+
+    [Fact]
+    public async Task GetStatisticsAsync_GroupsTopCompanies()
+    {
+        var app1 = new JobApplication("Acme", "Dev", WorkModel.Remote);
+        var app2 = new JobApplication("acme ", "QA", WorkModel.Remote);
+        var app3 = new JobApplication("Beta", "Dev", WorkModel.Remote);
+        var service = CreateService(app1, app2, app3);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal("Acme", stats.TopCompanies[0].Name);
+        Assert.Equal(2, stats.TopCompanies[0].Count);
+        Assert.Equal(2, stats.TopCompanies.Count);
+    }
+
+    [Fact]
     public async Task ImportApplicationsAsync_SkipsDuplicates_AndAppliesStatus()
     {
         var existing = new JobApplication("FC Porto", "Front-end Developer", WorkModel.Remote,
