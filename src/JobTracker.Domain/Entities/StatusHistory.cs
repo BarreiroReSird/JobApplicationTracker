@@ -27,9 +27,9 @@ public class StatusHistory
         string? notes = null,
         DateTimeOffset? changedAt = null)
     {
-        if (jobApplicationId <= 0)
+        if (jobApplicationId < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(jobApplicationId), "Job application id must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(jobApplicationId), "Job application id cannot be negative.");
         }
 
         if (!Enum.IsDefined(typeof(ApplicationStatus), fromStatus))
