@@ -34,7 +34,12 @@ public partial class AddApplicationWindow : Window
             RoleBox.Text,
             selectedModel,
             LocationBox.Text,
-            SourceBox.Text
+            SourceBox.Text,
+            JobTitleBox.Text,
+            PostLinkBox.Text,
+            CompanyWebsiteBox.Text,
+            SalaryBox.Text,
+            AskedSalaryBox.Text
         );
 
         DialogResult = true;

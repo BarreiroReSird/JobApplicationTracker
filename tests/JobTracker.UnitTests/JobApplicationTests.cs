@@ -117,4 +117,75 @@ public class JobApplicationTests
         Assert.Equal("$100k", app.SalaryRange);
         Assert.Equal("Some notes", app.Notes);
     }
+
+    [Fact]
+    public void Constructor_WithJobDetails_SetsNewFields()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Hybrid,
+            jobTitle: "Backend Developer", postLink: "https://example.com/job",
+            companyWebsite: "https://example.com");
+
+        Assert.Equal("Backend Developer", app.JobTitle);
+        Assert.Equal("https://example.com/job", app.PostLink);
+        Assert.Equal("https://example.com", app.CompanyWebsite);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToRejected_SetsRejectedAt()
+    {
+        var rejectedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+
+        app.UpdateStatus(ApplicationStatus.Rejected, changedAt: rejectedAt);
+
+        Assert.Equal(rejectedAt, app.RejectedAt);
+        Assert.Null(app.HiredAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToOffer_SetsHiredAt()
+    {
+        var hiredAt = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+
+        app.UpdateStatus(ApplicationStatus.Offer, changedAt: hiredAt);
+
+        Assert.Equal(hiredAt, app.HiredAt);
+        Assert.Null(app.RejectedAt);
+    }
+
+    [Fact]
+    public void AddInterview_ValidRounds_SetsDatesAndCount()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+        var first = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var second = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+
+        app.AddInterview(1, first);
+        app.AddInterview(2, second);
+
+        Assert.Equal(2, app.InterviewCount);
+        Assert.Equal(first, app.InterviewDate1);
+        Assert.Equal(second, app.InterviewDate2);
+        Assert.Null(app.InterviewDate3);
+    }
+
+    [Fact]
+    public void AddInterview_DuplicateRound_ThrowsInvalidOperationException()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+        app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            app.AddInterview(1, new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void AddInterview_InvalidRound_ThrowsArgumentOutOfRangeException()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            app.AddInterview(6, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero)));
+    }
 }

@@ -18,6 +18,7 @@ public class JobApplicationRepository : IJobApplicationRepository
     {
         return await _context.JobApplications
             .Include(a => a.StatusHistory)
+            .Include(a => a.Interviews)
             .ToListAsync();
     }
 
@@ -25,6 +26,7 @@ public class JobApplicationRepository : IJobApplicationRepository
     {
         return await _context.JobApplications
             .Include(a => a.StatusHistory)
+            .Include(a => a.Interviews)
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
