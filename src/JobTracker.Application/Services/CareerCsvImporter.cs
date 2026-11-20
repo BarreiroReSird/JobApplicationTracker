@@ -61,10 +61,11 @@ public static class CareerCsvImporter
     private static ImportedApplication? MapRow(List<string> fields, Dictionary<string, int> columns)
     {
         var company = CleanValue(GetField(fields, columns, "Empresa"));
+        var jobTitle = CleanValue(GetField(fields, columns, "Vaga"));
         var role = CleanValue(GetField(fields, columns, "Cargo"));
         if (role.Length == 0)
         {
-            role = CleanValue(GetField(fields, columns, "Vaga"));
+            role = jobTitle;
         }
 
         if (company.Length == 0 || role.Length == 0)
@@ -79,11 +80,19 @@ public static class CareerCsvImporter
         }
 
         var rejectionDate = ParseDate(GetField(fields, columns, "Data Rejeicao"));
-        var firstInterviewDate = ParseDate(GetField(fields, columns, "Data Entrevista 1"))
-            ?? ParseDate(GetField(fields, columns, "Data Entrevista 2"))
-            ?? ParseDate(GetField(fields, columns, "Data Entrevista 3"))
-            ?? ParseDate(GetField(fields, columns, "Data Entrevista 4"))
-            ?? ParseDate(GetField(fields, columns, "Data Entrevista 5"));
+        var interviewDates = new Dictionary<int, DateTimeOffset>();
+        for (var round = 1; round <= 5; round++)
+        {
+            var interviewDate = ParseDate(GetField(fields, columns, $"Data Entrevista {round}"));
+            if (interviewDate.HasValue)
+            {
+                interviewDates[round] = interviewDate.Value;
+            }
+        }
+
+        var firstInterviewDate = interviewDates.Count > 0
+            ? interviewDates.OrderBy(kv => kv.Key).First().Value
+            : (DateTimeOffset?)null;
 
         var linkPost = GetField(fields, columns, "Link Post");
         var state = GetField(fields, columns, "Estado Atual");
@@ -92,22 +101,24 @@ public static class CareerCsvImporter
         var item = new ImportedApplication
         {
             CompanyName = company,
+            JobTitle = jobTitle,
             RoleTitle = role,
             WorkModel = MapWorkModel(GetField(fields, columns, "Tipo Presenca")),
             Location = CleanValue(GetField(fields, columns, "Localizacao")),
             Source = linkPost.Contains("linkedin.com", StringComparison.OrdinalIgnoreCase) ? "LinkedIn" : string.Empty,
-            SalaryRange = ResolveSalary(
-                GetField(fields, columns, "Salario"),
-                GetField(fields, columns, "Salario pedido")),
+            PostLink = CleanValue(linkPost),
+            CompanyWebsite = CleanValue(GetField(fields, columns, "Link Empresa")),
+            SalaryRange = CleanValue(GetField(fields, columns, "Salario")),
+            AskedSalaryRange = CleanValue(GetField(fields, columns, "Salario pedido")),
             AppliedAt = appliedAt.Value,
             Status = status,
             StatusChangedAt = status switch
             {
                 ApplicationStatus.Rejected => rejectionDate ?? appliedAt,
                 ApplicationStatus.Interview => firstInterviewDate ?? appliedAt,
-                ApplicationStatus.Offer => ParseDate(GetField(fields, columns, "Data Contratacao")) ?? appliedAt,
                 _ => null
-            }
+            },
+            InterviewDates = interviewDates
         };
 
         return item;
@@ -175,7 +186,7 @@ public static class CareerCsvImporter
 
         if (state.Contains("Contrat", StringComparison.OrdinalIgnoreCase))
         {
-            return ApplicationStatus.Offer;
+            return ApplicationStatus.Interview;
         }
 
         return ApplicationStatus.Applied;
@@ -186,19 +197,9 @@ public static class CareerCsvImporter
         return IsInformative(value.Trim()) ? value.Trim() : string.Empty;
     }
 
-    private static string ResolveSalary(string salary, string askedSalary)
-    {
-        if (IsInformative(salary))
-        {
-            return salary;
-        }
-
-        return IsInformative(askedSalary) ? askedSalary : string.Empty;
-    }
-
     private static readonly string[] EmptyMarkers =
     {
-        "Nao divulgado", "Nao perguntado", "Sem resposta", "Nao ocorreu"
+        "Nao divulgado", "Nao perguntado", "Sem resposta", "Nao ocorreu", "Nao guardado"
     };
 
     private static bool IsInformative(string value)

@@ -74,7 +74,17 @@ public partial class MainWindow : Window
         {
             result = result.Where(a =>
                 a.CompanyName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.RoleTitle.Contains(term, StringComparison.OrdinalIgnoreCase));
+                a.JobTitle.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.RoleTitle.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.Location.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.Source.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.PostLink.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.CompanyWebsite.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.TechStack.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.SalaryRange.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.AskedSalaryRange.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.Notes.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.CurrentStatus.ToString().Contains(term, StringComparison.OrdinalIgnoreCase));
         }
 
         _filteredApps = result.ToList();
@@ -85,18 +95,11 @@ public partial class MainWindow : Window
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            SelectedAppText.Text = "Select an application to update status";
-            NextStatusBox.ItemsSource = null;
-            NextStatusBox.IsEnabled = false;
-            UpdateStatusButton.IsEnabled = false;
+            SelectedAppText.Text = "Select an application";
             return;
         }
 
-        var allowed = app.GetAllowedNextStatuses();
         SelectedAppText.Text = $"{app.CompanyName} - {app.RoleTitle} ({app.CurrentStatus})";
-        NextStatusBox.ItemsSource = allowed;
-        NextStatusBox.IsEnabled = allowed.Count > 0;
-        UpdateStatusButton.IsEnabled = allowed.Count > 0;
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -112,6 +115,21 @@ public partial class MainWindow : Window
     private void ApplicationsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateStatusControls();
+    }
+
+    private async void ApplicationsGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ApplicationsGrid.SelectedItem is not JobApplication app)
+        {
+            return;
+        }
+
+        var editWindow = new EditApplicationWindow(_service, app);
+        editWindow.Owner = this;
+        if (editWindow.ShowDialog() == true)
+        {
+            await LoadDataAsync();
+        }
     }
 
     private async void AddButton_Click(object sender, RoutedEventArgs e)
@@ -134,31 +152,6 @@ public partial class MainWindow : Window
 
         await _service.MarkAsGhostedAsync(selected.App.Id, "Marked as ghosted from the dashboard");
         await LoadDataAsync();
-    }
-
-    private async void UpdateStatusButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ApplicationsGrid.SelectedItem is not JobApplication app)
-        {
-            MessageBox.Show("Select an application first.", "No Selection");
-            return;
-        }
-
-        if (NextStatusBox.SelectedItem is not ApplicationStatus newStatus)
-        {
-            MessageBox.Show("Select a new status first.", "No Status");
-            return;
-        }
-
-        try
-        {
-            await _service.UpdateStatusAsync(app.Id, newStatus, string.Empty);
-            await LoadDataAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            MessageBox.Show(ex.Message, "Invalid Transition");
-        }
     }
 
     private async void ImportCsv_Click(object sender, RoutedEventArgs e)

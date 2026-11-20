@@ -19,10 +19,30 @@ public class JobApplicationService
         return await _repository.GetAllAsync();
     }
 
-    public async Task AddApplicationAsync(string company, string role, WorkModel workModel, string location, string source)
+    public async Task AddApplicationAsync(
+        string company,
+        string role,
+        WorkModel workModel,
+        string location,
+        string source,
+        string? jobTitle = null,
+        string? postLink = null,
+        string? companyWebsite = null,
+        string? salaryRange = null,
+        string? askedSalaryRange = null,
+        int? contractMonths = null)
     {
-        var app = new JobApplication(company, role, workModel, location, source);
+        var app = new JobApplication(company, role, workModel, location, source,
+            salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
+            jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
+            contractMonths: contractMonths);
         await _repository.AddAsync(app);
+        await _repository.SaveChangesAsync();
+    }
+
+    public async Task UpdateApplicationAsync(JobApplication application)
+    {
+        await _repository.UpdateAsync(application);
         await _repository.SaveChangesAsync();
     }
 
@@ -64,10 +84,7 @@ public class JobApplicationService
 
     private static bool IsActiveStatus(ApplicationStatus status)
     {
-        return status is ApplicationStatus.Applied
-            or ApplicationStatus.Screening
-            or ApplicationStatus.TechnicalTest
-            or ApplicationStatus.Interview;
+        return status is ApplicationStatus.Applied or ApplicationStatus.Interview;
     }
 
     public async Task DeleteApplicationAsync(int id)
@@ -113,7 +130,16 @@ public class JobApplicationService
                 item.Location,
                 item.Source,
                 salaryRange: item.SalaryRange,
-                appliedAt: item.AppliedAt);
+                askedSalaryRange: item.AskedSalaryRange,
+                appliedAt: item.AppliedAt,
+                jobTitle: item.JobTitle,
+                postLink: item.PostLink,
+                companyWebsite: item.CompanyWebsite);
+
+            foreach (var (round, date) in item.InterviewDates)
+            {
+                app.AddInterview(round, date);
+            }
 
             if (item.Status != ApplicationStatus.Applied)
             {
@@ -145,7 +171,6 @@ public class JobApplicationService
         stats.TotalApplications = apps.Count;
         stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
         stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
-        stats.OfferCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Offer);
 
         stats.StatusCounts = apps
             .GroupBy(a => a.CurrentStatus)
@@ -198,12 +223,11 @@ public class JobApplicationService
 
     private static bool HasReachedInterview(JobApplication app)
     {
-        if (app.CurrentStatus is ApplicationStatus.Interview or ApplicationStatus.Offer)
+        if (app.CurrentStatus == ApplicationStatus.Interview)
         {
             return true;
         }
 
-        return app.StatusHistory.Any(h =>
-            h.ToStatus is ApplicationStatus.Interview or ApplicationStatus.Offer);
+        return app.StatusHistory.Any(h => h.ToStatus == ApplicationStatus.Interview);
     }
 }
