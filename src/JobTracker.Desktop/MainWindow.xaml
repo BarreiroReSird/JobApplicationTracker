@@ -1,12 +1,69 @@
 ﻿<Window x:Class="JobTracker.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:JobTracker.Desktop"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Job Application Tracker" Height="600" Width="900" WindowStartupLocation="CenterScreen">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <!-- Stats -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Total: " FontWeight="Bold"/>
+            <TextBlock x:Name="TotalText" Margin="0,0,15,0"/>
+            <TextBlock Text="Rejected: " FontWeight="Bold"/>
+            <TextBlock x:Name="RejectedText" Margin="0,0,15,0"/>
+            <TextBlock Text="Offers: " FontWeight="Bold"/>
+            <TextBlock x:Name="OfferText" Margin="0,0,15,0"/>
+            <TextBlock Text="Avg Response (days): " FontWeight="Bold"/>
+            <TextBlock x:Name="AvgResponseText"/>
+        </StackPanel>
+
+        <!-- DataGrid -->
+        <DataGrid Grid.Row="1" x:Name="ApplicationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="150"/>
+                <DataGridTextColumn Header="Role" Binding="{Binding RoleTitle}" Width="150"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding CurrentStatus}" Width="100"/>
+                <DataGridTextColumn Header="Applied At" Binding="{Binding AppliedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Add Form -->
+        <GroupBox Grid.Row="2" Header="Add New Application" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="5">
+                    <TextBlock Text="Company"/>
+                    <TextBox x:Name="CompanyBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="5">
+                    <TextBlock Text="Role"/>
+                    <TextBox x:Name="RoleBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="5">
+                    <TextBlock Text="Work Model"/>
+                    <ComboBox x:Name="WorkModelBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="3" Margin="5">
+                    <TextBlock Text="Location"/>
+                    <TextBox x:Name="LocationBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4" Margin="5">
+                    <TextBlock Text="Source"/>
+                    <TextBox x:Name="SourceBox"/>
+                </StackPanel>
+                <Button Grid.Column="5" Content="Add" Width="80" Margin="5,20,5,5" Click="AddButton_Click"/>
+            </Grid>
+        </GroupBox>
     </Grid>
 </Window>
