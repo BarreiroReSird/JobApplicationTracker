@@ -7,6 +7,7 @@ public class AppDbContext : DbContext
 {
     public DbSet<JobApplication> JobApplications { get; set; }
     public DbSet<StatusHistory> StatusHistories { get; set; }
+    public DbSet<Interview> Interviews { get; set; }
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
@@ -27,9 +28,20 @@ public class AppDbContext : DbContext
                   .WithOne()
                   .HasForeignKey(h => h.JobApplicationId)
                   .OnDelete(DeleteBehavior.Cascade);
+
+            // One-to-many: A JobApplication has many Interviews
+            entity.HasMany(e => e.Interviews)
+                  .WithOne()
+                  .HasForeignKey(i => i.JobApplicationId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<StatusHistory>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+        });
+
+        modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.Id);
         });

@@ -19,9 +19,21 @@ public class JobApplicationService
         return await _repository.GetAllAsync();
     }
 
-    public async Task AddApplicationAsync(string company, string role, WorkModel workModel, string location, string source)
+    public async Task AddApplicationAsync(
+        string company,
+        string role,
+        WorkModel workModel,
+        string location,
+        string source,
+        string? jobTitle = null,
+        string? postLink = null,
+        string? companyWebsite = null,
+        string? salaryRange = null,
+        string? askedSalaryRange = null)
     {
-        var app = new JobApplication(company, role, workModel, location, source);
+        var app = new JobApplication(company, role, workModel, location, source,
+            salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
+            jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite);
         await _repository.AddAsync(app);
         await _repository.SaveChangesAsync();
     }
@@ -113,7 +125,16 @@ public class JobApplicationService
                 item.Location,
                 item.Source,
                 salaryRange: item.SalaryRange,
-                appliedAt: item.AppliedAt);
+                askedSalaryRange: item.AskedSalaryRange,
+                appliedAt: item.AppliedAt,
+                jobTitle: item.JobTitle,
+                postLink: item.PostLink,
+                companyWebsite: item.CompanyWebsite);
+
+            foreach (var (round, date) in item.InterviewDates)
+            {
+                app.AddInterview(round, date);
+            }
 
             if (item.Status != ApplicationStatus.Applied)
             {

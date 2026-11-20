@@ -5,10 +5,13 @@ namespace JobTracker.Domain.Entities;
 public class JobApplication
 {
     private readonly List<StatusHistory> _statusHistory = new();
+    private readonly List<Interview> _interviews = new();
 
     public int Id { get; private set; }
 
     public string CompanyName { get; private set; } = string.Empty;
+
+    public string JobTitle { get; private set; } = string.Empty;
 
     public string RoleTitle { get; private set; } = string.Empty;
 
@@ -18,19 +21,46 @@ public class JobApplication
 
     public string Source { get; private set; } = string.Empty;
 
+    public string PostLink { get; private set; } = string.Empty;
+
+    public string CompanyWebsite { get; private set; } = string.Empty;
+
     public string TechStack { get; private set; } = string.Empty;
 
     public string SalaryRange { get; private set; } = string.Empty;
 
+    public string AskedSalaryRange { get; private set; } = string.Empty;
+
     public ApplicationStatus CurrentStatus { get; private set; }
 
     public DateTimeOffset AppliedAt { get; private set; }
+
+    public DateTimeOffset? RejectedAt { get; private set; }
+
+    public DateTimeOffset? HiredAt { get; private set; }
 
     public DateTimeOffset LastUpdatedAt { get; private set; }
 
     public string Notes { get; private set; } = string.Empty;
 
     public IReadOnlyCollection<StatusHistory> StatusHistory => _statusHistory.AsReadOnly();
+
+    public IReadOnlyCollection<Interview> Interviews => _interviews.AsReadOnly();
+
+    public int InterviewCount => _interviews.Count;
+
+    public int MonthsSinceApplied =>
+        Math.Max(0, (int)((DateTimeOffset.UtcNow - AppliedAt).TotalDays / 30));
+
+    public DateTimeOffset? InterviewDate1 => GetInterviewDate(1);
+
+    public DateTimeOffset? InterviewDate2 => GetInterviewDate(2);
+
+    public DateTimeOffset? InterviewDate3 => GetInterviewDate(3);
+
+    public DateTimeOffset? InterviewDate4 => GetInterviewDate(4);
+
+    public DateTimeOffset? InterviewDate5 => GetInterviewDate(5);
 
     private JobApplication()
     {
@@ -44,8 +74,12 @@ public class JobApplication
         string? source = null,
         string? techStack = null,
         string? salaryRange = null,
+        string? askedSalaryRange = null,
         string? notes = null,
-        DateTimeOffset? appliedAt = null)
+        DateTimeOffset? appliedAt = null,
+        string? jobTitle = null,
+        string? postLink = null,
+        string? companyWebsite = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -71,12 +105,16 @@ public class JobApplication
         }
 
         CompanyName = normalizedCompanyName;
+        JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
         WorkModel = workModel;
         Location = NormalizeText(location);
         Source = NormalizeText(source);
+        PostLink = NormalizeText(postLink);
+        CompanyWebsite = NormalizeText(companyWebsite);
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
+        AskedSalaryRange = NormalizeText(askedSalaryRange);
         Notes = NormalizeText(notes);
         CurrentStatus = ApplicationStatus.Applied;
         AppliedAt = appliedAtValue.ToUniversalTime();
@@ -110,6 +148,33 @@ public class JobApplication
         _statusHistory.Add(history);
         CurrentStatus = newStatus;
         LastUpdatedAt = changedAtValue.ToUniversalTime();
+
+        if (newStatus == ApplicationStatus.Rejected)
+        {
+            RejectedAt = LastUpdatedAt;
+        }
+        else if (newStatus == ApplicationStatus.Offer)
+        {
+            HiredAt = LastUpdatedAt;
+        }
+    }
+
+    public void AddInterview(int round, DateTimeOffset date)
+    {
+        if (_interviews.Any(i => i.Round == round))
+        {
+            throw new InvalidOperationException($"Interview round {round} already exists.");
+        }
+
+        _interviews.Add(new Interview(Id, round, date));
+    }
+
+    private DateTimeOffset? GetInterviewDate(int round)
+    {
+        return _interviews
+            .Where(i => i.Round == round)
+            .Select(i => (DateTimeOffset?)i.Date)
+            .FirstOrDefault();
     }
 
     public IReadOnlyCollection<ApplicationStatus> GetAllowedNextStatuses()
@@ -125,7 +190,11 @@ public class JobApplication
         string? techStack,
         string? salaryRange,
         string? notes = null,
-        DateTimeOffset? updatedAt = null)
+        DateTimeOffset? updatedAt = null,
+        string? askedSalaryRange = null,
+        string? jobTitle = null,
+        string? postLink = null,
+        string? companyWebsite = null)
     {
         var updatedAtValue = updatedAt ?? DateTimeOffset.UtcNow;
         if (updatedAtValue == default)
@@ -135,8 +204,12 @@ public class JobApplication
 
         Location = NormalizeText(location);
         Source = NormalizeText(source);
+        JobTitle = NormalizeText(jobTitle);
+        PostLink = NormalizeText(postLink);
+        CompanyWebsite = NormalizeText(companyWebsite);
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
+        AskedSalaryRange = NormalizeText(askedSalaryRange);
         Notes = NormalizeText(notes);
         LastUpdatedAt = updatedAtValue.ToUniversalTime();
     }

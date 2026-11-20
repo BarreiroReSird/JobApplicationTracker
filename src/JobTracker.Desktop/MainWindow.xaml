@@ -1,4 +1,4 @@
-﻿<Window x:Class="JobTracker.Desktop.MainWindow"
+<Window x:Class="JobTracker.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Job Application Tracker" WindowState="Maximized"
@@ -173,7 +173,7 @@
 
             <!-- DataGrid -->
             <Border Grid.Row="4" Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" Padding="1">
-                <DataGrid x:Name="ApplicationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="ApplicationsGrid_SelectionChanged"
+                <DataGrid x:Name="ApplicationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="ApplicationsGrid_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Visible"
                           Background="White" RowBackground="White" AlternatingRowBackground="White"
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E5E7EB"
                           HeadersVisibility="Column" BorderThickness="0" RowHeight="45">
@@ -203,10 +203,27 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="2*"/>
-                        <DataGridTextColumn Header="Role" Binding="{Binding RoleTitle}" Width="2*"/>
-                        
-                        <DataGridTemplateColumn Header="Status" Width="1.5*">
+                        <DataGridTextColumn Header="Company" Binding="{Binding CompanyName}" Width="160"/>
+                        <DataGridTextColumn Header="Job Title" Binding="{Binding JobTitle}" Width="200"/>
+                        <DataGridTextColumn Header="Role" Binding="{Binding RoleTitle}" Width="200"/>
+                        <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="140"/>
+                        <DataGridTextColumn Header="Work Model" Binding="{Binding WorkModel}" Width="100"/>
+                        <DataGridTextColumn Header="Salary" Binding="{Binding SalaryRange}" Width="160"/>
+                        <DataGridTextColumn Header="Asked Salary" Binding="{Binding AskedSalaryRange}" Width="160"/>
+                        <DataGridTextColumn Header="Applied" Binding="{Binding AppliedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Meses" Binding="{Binding MonthsSinceApplied}" Width="80"/>
+                        <DataGridTextColumn Header="Rejected" Binding="{Binding RejectedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Interview 1" Binding="{Binding InterviewDate1, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Interview 2" Binding="{Binding InterviewDate2, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Interview 3" Binding="{Binding InterviewDate3, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Interview 4" Binding="{Binding InterviewDate4, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Interview 5" Binding="{Binding InterviewDate5, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="Hired" Binding="{Binding HiredAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="100"/>
+                        <DataGridTextColumn Header="# Interviews" Binding="{Binding InterviewCount}" Width="120"/>
+                        <DataGridTextColumn Header="Post Link" Binding="{Binding PostLink}" Width="220"/>
+                        <DataGridTextColumn Header="Company Site" Binding="{Binding CompanyWebsite}" Width="180"/>
+
+                        <DataGridTemplateColumn Header="Status" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border CornerRadius="12" Padding="10,4" HorizontalAlignment="Left">
@@ -258,8 +275,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Applied At" Binding="{Binding AppliedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="1.2*"/>
-                        <DataGridTextColumn Header="Last Updated" Binding="{Binding LastUpdatedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="1.2*"/>
+                        <DataGridTextColumn Header="Last Updated" Binding="{Binding LastUpdatedAt, StringFormat=\{0:yyyy-MM-dd\}}" Width="130"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
