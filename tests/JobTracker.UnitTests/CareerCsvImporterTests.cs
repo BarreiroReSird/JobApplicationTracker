@@ -1,0 +1,101 @@
+using JobTracker.Application.Services;
+using JobTracker.Domain.Enums;
+
+namespace JobTracker.UnitTests;
+
+public class CareerCsvImporterTests
+{
+    private const string Header =
+        ",,Empresa,Vaga,Cargo,Data Submissao,Data Rejeicao,Data Entrevista 1,Data Entrevista 2," +
+        "Data Entrevista 3,Data Entrevista 4,Data Entrevista 5,Data Contratacao,Salario,Salario pedido," +
+        "Localizacao,Tipo Presenca,Link Post,Link Empresa,Nº de Entrevistas,Estado Atual";
+
+    [Fact]
+    public void Parse_FindsHeaderAfterEmptyRows_AndImportsItems()
+    {
+        var csv = "\n\n" + Header + "\n" + DataRow("FC Porto", "Front-end Developer", "17/11/2026", "No Vácuo") + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal("FC Porto", item.CompanyName);
+        Assert.Equal("Front-end Developer", item.RoleTitle);
+        Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.AppliedAt);
+        Assert.Equal(ApplicationStatus.Applied, item.Status);
+    }
+
+    [Fact]
+    public void Parse_QuotedFieldWithComma_KeepsFullValue()
+    {
+        var row = ",,Hays,\"Backend, Frontend & Fullstack Developers\",\"Backend, Frontend & Fullstack Developers\"," +
+                  "30/10/2026,Sem resposta,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
+                  "Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido,https://linkedin.com/jobs/x,https://hays.com,0,No Vácuo";
+        var csv = Header + "\n" + row + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal("Backend, Frontend & Fullstack Developers", item.RoleTitle);
+        Assert.Equal(WorkModel.Hybrid, item.WorkModel);
+        Assert.Equal("LinkedIn", item.Source);
+    }
+
+    [Fact]
+    public void Parse_RejectedRow_MapsStatusAndChangedAt()
+    {
+        var row = ",,Emergn,Junior Full Stack Developer,Junior Full Stack Developer," +
+                  "12/11/2026,17/11/2026,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
+                  "Nao ocorreu,Nao divulgado,1300€ por mes,Portugal,Remoto,https://emergn.com/job,https://emergn.com,0,Rejeitado";
+        var csv = Header + "\n" + row + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal(ApplicationStatus.Rejected, item.Status);
+        Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
+        Assert.Equal(WorkModel.Remote, item.WorkModel);
+        Assert.Equal("1300€ por mes", item.SalaryRange);
+        Assert.Equal(string.Empty, item.Source);
+    }
+
+    [Fact]
+    public void Parse_InterviewRow_UsesFirstInterviewDate()
+    {
+        var row = ",,CSB,Junior ERP Consultant,Junior ERP Consultant," +
+                  "30/10/2026,Sem resposta,11/11/2026,19/11/2026,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
+                  "Nao ocorreu,Nao divulgado,1300€ por mes,Vila Nova de Famalicão,Presencial,https://linkedin.com/jobs/y,https://csb.com,2,Em Entrevistas";
+        var csv = Header + "\n" + row + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal(ApplicationStatus.Interview, item.Status);
+        Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
+        Assert.Equal(WorkModel.OnSite, item.WorkModel);
+    }
+
+    [Fact]
+    public void Parse_RowWithInvalidDate_IsSkipped()
+    {
+        var row = ",,Company,Dev,Dev,not-a-date,Sem resposta,,,,,,,,,,,,,,No Vácuo";
+        var csv = Header + "\n" + row + "\n" + DataRow("Valid", "Dev", "01/11/2026", "No Vácuo") + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        Assert.Single(items);
+        Assert.Equal("Valid", items[0].CompanyName);
+    }
+
+    [Fact]
+    public void Parse_MissingHeader_ReturnsEmpty()
+    {
+        Assert.Empty(CareerCsvImporter.Parse("a,b,c\n1,2,3\n"));
+    }
+
+    private static string DataRow(string company, string role, string date, string state)
+    {
+        return $",,{company},{role},{role},{date},Sem resposta,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
+               $"Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido," +
+               $"https://linkedin.com/jobs/z,https://example.com,0,{state}";
+    }
+}
