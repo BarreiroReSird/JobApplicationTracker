@@ -1,7 +1,7 @@
 ﻿<Window x:Class="JobTracker.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Job Application Tracker" Height="700" Width="1050" WindowStartupLocation="CenterScreen"
+        Title="Job Application Tracker" WindowState="Maximized"
         Background="#F3F4F6" FontFamily="Segoe UI">
     
     <Window.Resources>
