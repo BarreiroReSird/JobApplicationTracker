@@ -10,22 +10,34 @@ public static class ExportService
     public static string ApplicationsToCsv(IEnumerable<JobApplication> apps)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Company,Role,WorkModel,Location,Source,TechStack,SalaryRange,Status,AppliedAt,LastUpdatedAt");
+        builder.AppendLine("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt");
 
         foreach (var app in apps)
         {
             builder.AppendLine(string.Join(",", new[]
             {
                 EscapeCsv(app.CompanyName),
+                EscapeCsv(app.JobTitle),
                 EscapeCsv(app.RoleTitle),
                 app.WorkModel.ToString(),
                 EscapeCsv(app.Location),
                 EscapeCsv(app.Source),
+                EscapeCsv(app.PostLink),
+                EscapeCsv(app.CompanyWebsite),
                 EscapeCsv(app.TechStack),
                 EscapeCsv(app.SalaryRange),
+                EscapeCsv(app.AskedSalaryRange),
                 app.CurrentStatus.ToString(),
-                app.AppliedAt.ToString("yyyy-MM-dd"),
-                app.LastUpdatedAt.ToString("yyyy-MM-dd")
+                FormatDate(app.AppliedAt),
+                FormatDate(app.RejectedAt),
+                FormatDate(app.InterviewDate1),
+                FormatDate(app.InterviewDate2),
+                FormatDate(app.InterviewDate3),
+                FormatDate(app.InterviewDate4),
+                FormatDate(app.InterviewDate5),
+                FormatDate(app.HiredAt),
+                app.InterviewCount.ToString(CultureInfo.InvariantCulture),
+                FormatDate(app.LastUpdatedAt)
             }));
         }
 
@@ -35,20 +47,28 @@ public static class ExportService
     public static string ApplicationsToMarkdown(IEnumerable<JobApplication> apps)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("| Company | Role | Work Model | Location | Source | Status | Applied At |");
-        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- |");
+        builder.AppendLine("| Company | Job Title | Role | Work Model | Location | Source | Status | Applied At | Rejected At | Interview Dates | Hired At |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 
         foreach (var app in apps)
         {
+            var interviewDates = string.Join(", ", app.Interviews
+                .OrderBy(i => i.Round)
+                .Select(i => $"#{i.Round} {i.Date:yyyy-MM-dd}"));
+
             var row = string.Join(" | ", new[]
             {
                 EscapeMarkdown(app.CompanyName),
+                EscapeMarkdown(app.JobTitle),
                 EscapeMarkdown(app.RoleTitle),
                 app.WorkModel.ToString(),
                 EscapeMarkdown(app.Location),
                 EscapeMarkdown(app.Source),
                 app.CurrentStatus.ToString(),
-                app.AppliedAt.ToString("yyyy-MM-dd")
+                FormatDate(app.AppliedAt),
+                FormatDate(app.RejectedAt),
+                EscapeMarkdown(interviewDates),
+                FormatDate(app.HiredAt)
             });
             builder.AppendLine($"| {row} |");
         }
@@ -102,6 +122,11 @@ public static class ExportService
     private static string FormatNumber(double value)
     {
         return value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatDate(DateTimeOffset? value)
+    {
+        return value?.ToString("yyyy-MM-dd") ?? string.Empty;
     }
 
     private static string EscapeCsv(string? value)
