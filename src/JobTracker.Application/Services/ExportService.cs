@@ -85,7 +85,11 @@ public static class ExportService
         builder.AppendLine($"- Total applications: {stats.TotalApplications}");
         builder.AppendLine($"- Response rate: {FormatNumber(stats.ResponseRate)}%");
         builder.AppendLine($"- Interview rate: {FormatNumber(stats.InterviewRate)}%");
+        builder.AppendLine($"- Ghost rate: {FormatNumber(stats.GhostRate)}%");
+        builder.AppendLine($"- Hired: {stats.HiredCount}");
         builder.AppendLine($"- Average response days: {FormatNumber(stats.AverageResponseDays)}");
+        builder.AppendLine($"- Average interview days: {FormatNumber(stats.AverageInterviewDays)}");
+        builder.AppendLine($"- Average rejection days: {FormatNumber(stats.AverageRejectionDays)}");
         builder.AppendLine();
 
         builder.AppendLine("## Status counts");
@@ -113,6 +117,46 @@ public static class ExportService
         builder.AppendLine("| Tag | Count |");
         builder.AppendLine("| --- | --- |");
         foreach (var item in stats.TopTechTags)
+        {
+            builder.AppendLine($"| {item.Name} | {item.Count} |");
+        }
+        builder.AppendLine();
+
+        builder.AppendLine("## Applications per month");
+        builder.AppendLine();
+        builder.AppendLine("| Month | Count |");
+        builder.AppendLine("| --- | --- |");
+        foreach (var item in stats.MonthlyCounts)
+        {
+            builder.AppendLine($"| {item.Name} | {item.Count} |");
+        }
+        builder.AppendLine();
+
+        builder.AppendLine("## Work models");
+        builder.AppendLine();
+        builder.AppendLine("| Work model | Count |");
+        builder.AppendLine("| --- | --- |");
+        foreach (var item in stats.WorkModelCounts)
+        {
+            builder.AppendLine($"| {item.Name} | {item.Count} |");
+        }
+        builder.AppendLine();
+
+        builder.AppendLine("## Source performance");
+        builder.AppendLine();
+        builder.AppendLine("| Source | Applied | Response rate | Interview rate |");
+        builder.AppendLine("| --- | --- | --- | --- |");
+        foreach (var item in stats.SourceStats)
+        {
+            builder.AppendLine($"| {item.Name} | {item.Total} | {FormatNumber(item.ResponseRate)}% | {FormatNumber(item.InterviewRate)}% |");
+        }
+        builder.AppendLine();
+
+        builder.AppendLine("## Top companies");
+        builder.AppendLine();
+        builder.AppendLine("| Company | Count |");
+        builder.AppendLine("| --- | --- |");
+        foreach (var item in stats.TopCompanies)
         {
             builder.AppendLine($"| {item.Name} | {item.Count} |");
         }

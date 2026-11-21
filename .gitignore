@@ -482,3 +482,11 @@ $RECYCLE.BIN/
 *.swp
 
 *.db
+
+# SQLite sidecar/backup files
+*.db.*
+
+# Desktop UI state
+column-order.json
+
+settings.json
