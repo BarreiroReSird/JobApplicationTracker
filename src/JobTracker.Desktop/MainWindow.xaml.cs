@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -19,6 +20,8 @@ public partial class MainWindow : Window
     private List<JobApplication> _allApps = new();
     private List<JobApplication> _filteredApps = new();
     private const string ColumnOrderFile = "column-order.json";
+    private readonly AppSettings _settings = AppSettings.Load();
+    private List<string> _defaultColumnOrder = new();
     private List<GhostItem> _ghosts = new();
     private ApplicationStatistics? _reportStats;
 
@@ -38,7 +41,11 @@ public partial class MainWindow : Window
         }
         StatusFilterBox.SelectedIndex = 0;
 
+        _defaultColumnOrder = ApplicationsGrid.Columns
+            .Select(c => c.Header?.ToString() ?? string.Empty)
+            .ToList();
         ApplySavedColumnOrder();
+        GhostDaysBox.Text = _settings.GhostInactiveDays.ToString();
         await LoadDataAsync();
         await LoadDashboardAsync();
     }
@@ -154,14 +161,14 @@ public partial class MainWindow : Window
         var items = CareerCsvImporter.Parse(content);
         if (items.Count == 0)
         {
-            MessageBox.Show("Não foram encontradas candidaturas válidas neste ficheiro.", "Falha na Importação");
+            MessageBox.Show("NÃ£o foram encontradas candidaturas vÃ¡lidas neste ficheiro.", "Falha na ImportaÃ§Ã£o");
             return;
         }
 
         var imported = await _service.ImportApplicationsAsync(items);
         MessageBox.Show(
-            $"Importadas {imported} candidatura(s). {items.Count - imported} linha(s) foram ignoradas por serem duplicadas ou inválidas.",
-            "Importação Concluída");
+            $"Importadas {imported} candidatura(s). {items.Count - imported} linha(s) foram ignoradas por serem duplicadas ou invÃ¡lidas.",
+            "ImportaÃ§Ã£o ConcluÃ­da");
         await LoadDataAsync();
     }
 
@@ -190,9 +197,61 @@ public partial class MainWindow : Window
         await ShowReportsViewAsync();
     }
 
-    private void NavSettings_Click(object sender, MouseButtonEventArgs e)
+    private async void NavSettings_Click(object sender, MouseButtonEventArgs e)
     {
-        MessageBox.Show("As definições ainda não estão implementadas.", "Definições");
+        await ShowSettingsViewAsync();
+    }
+
+    private Task ShowSettingsViewAsync()
+    {
+        SaveColumnOrder();
+        ApplicationsView.Visibility = Visibility.Collapsed;
+        ReportsView.Visibility = Visibility.Collapsed;
+        DashboardView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Visible;
+        SetActiveNav(NavSettings);
+        return Task.CompletedTask;
+    }
+
+    private void SaveSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(GhostDaysBox.Text.Trim(), out var days) || days <= 0)
+        {
+            MessageBox.Show("Os dias sem resposta tÃªm de ser um nÃºmero positivo.", "Erro de ValidaÃ§Ã£o");
+            return;
+        }
+
+        _settings.GhostInactiveDays = days;
+        _settings.Save();
+        MessageBox.Show("DefiniÃ§Ãµes guardadas.", "DefiniÃ§Ãµes");
+    }
+
+    private void ResetColumns_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "Repor a ordem original das colunas?",
+            "Confirmar",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        if (File.Exists(ColumnOrderFile))
+        {
+            File.Delete(ColumnOrderFile);
+        }
+
+        var columns = ApplicationsGrid.Columns
+            .Cast<DataGridColumn>()
+            .OrderBy(c => _defaultColumnOrder.IndexOf(c.Header?.ToString() ?? string.Empty))
+            .ToList();
+        ApplicationsGrid.Columns.Clear();
+        foreach (var column in columns)
+        {
+            ApplicationsGrid.Columns.Add(column);
+        }
     }
 
     private void BackToApplications_Click(object sender, RoutedEventArgs e)
@@ -205,23 +264,28 @@ public partial class MainWindow : Window
         ApplicationsView.Visibility = Visibility.Visible;
         ReportsView.Visibility = Visibility.Collapsed;
         DashboardView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
         SetActiveNav(NavApplications);
     }
 
     private async Task ShowDashboardViewAsync()
     {
+        SaveColumnOrder();
         ApplicationsView.Visibility = Visibility.Collapsed;
         ReportsView.Visibility = Visibility.Collapsed;
         DashboardView.Visibility = Visibility.Visible;
+        SettingsView.Visibility = Visibility.Collapsed;
         SetActiveNav(NavDashboard);
         await LoadDashboardAsync();
     }
 
     private async Task ShowReportsViewAsync()
     {
+        SaveColumnOrder();
         ApplicationsView.Visibility = Visibility.Collapsed;
         ReportsView.Visibility = Visibility.Visible;
         DashboardView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
         SetActiveNav(NavReports);
         await LoadReportsAsync();
     }
@@ -236,7 +300,7 @@ public partial class MainWindow : Window
         DashGhostRateText.Text = $"{stats.GhostRate}%";
         DashAvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
 
-        _ghosts = (await _service.GetPossibleGhostsAsync())
+        _ghosts = (await _service.GetPossibleGhostsAsync(_settings.GhostInactiveDays))
             .Select(g => new GhostItem(g))
             .ToList();
         DashGhostsList.ItemsSource = _ghosts;
@@ -245,7 +309,7 @@ public partial class MainWindow : Window
         DashGhostsList.Visibility = hasGhosts ? Visibility.Visible : Visibility.Collapsed;
         DashGhostEmpty.Visibility = hasGhosts ? Visibility.Collapsed : Visibility.Visible;
         DashGhostTitle.Text = hasGhosts
-            ? $"{_ghosts.Count} possível(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
+            ? $"{_ghosts.Count} possÃ­vel(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
             : "Alertas de Ghosting";
 
         DashStatusList.ItemsSource = stats.StatusCounts
@@ -269,7 +333,7 @@ public partial class MainWindow : Window
     {
         if (DashGhostsList.SelectedItem is not GhostItem selected)
         {
-            MessageBox.Show("Seleciona primeiro uma candidatura na lista de ghosting.", "Sem Seleção");
+            MessageBox.Show("Seleciona primeiro uma candidatura na lista de ghosting.", "Sem SeleÃ§Ã£o");
             return;
         }
 
@@ -440,7 +504,21 @@ public partial class MainWindow : Window
             ApplicationsGrid.Columns.Add(column);
         }
 
-        File.WriteAllText(ColumnOrderFile, JsonSerializer.Serialize(ordered));
+        SaveColumnOrder();
+    }
+
+    private void SaveColumnOrder()
+    {
+        var headers = ApplicationsGrid.Columns
+            .Select(c => c.Header?.ToString() ?? string.Empty)
+            .ToList();
+        File.WriteAllText(ColumnOrderFile, JsonSerializer.Serialize(headers));
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        SaveColumnOrder();
+        base.OnClosing(e);
     }
 
     private void ApplySavedColumnOrder()
@@ -492,7 +570,7 @@ public partial class MainWindow : Window
     {
         if (_filteredApps.Count == 0)
         {
-            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
+            MessageBox.Show("NÃ£o hÃ¡ candidaturas para exportar.", "Nada para Exportar");
             return;
         }
 
@@ -510,7 +588,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
         {
             File.WriteAllText(dialog.FileName, content);
-            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
+            MessageBox.Show($"Exportado para {dialog.FileName}", "ExportaÃ§Ã£o ConcluÃ­da");
         }
     }
 
@@ -518,13 +596,13 @@ public partial class MainWindow : Window
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            MessageBox.Show("Seleciona primeiro uma candidatura.", "Sem Seleção");
+            MessageBox.Show("Seleciona primeiro uma candidatura.", "Sem SeleÃ§Ã£o");
             return;
         }
 
         var confirm = MessageBox.Show(
             $"Eliminar {app.CompanyName} - {app.RoleTitle}?",
-            "Confirmar Eliminação",
+            "Confirmar EliminaÃ§Ã£o",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -539,8 +617,8 @@ public partial class MainWindow : Window
     private async void DeleteAllButton_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(
-            "Eliminar todas as candidaturas? Esta ação não pode ser anulada.",
-            "Confirmar Eliminação Total",
+            "Eliminar todas as candidaturas? Esta aÃ§Ã£o nÃ£o pode ser anulada.",
+            "Confirmar EliminaÃ§Ã£o Total",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -578,6 +656,6 @@ public partial class MainWindow : Window
         }
 
         public string Display =>
-            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualização)";
+            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualizaÃ§Ã£o)";
     }
 }

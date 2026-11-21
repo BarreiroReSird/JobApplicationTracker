@@ -9,7 +9,7 @@ public static class UiText
         return status switch
         {
             ApplicationStatus.Applied => "Enviada",
-            ApplicationStatus.Interview => "Entrevista",
+            ApplicationStatus.Interview => "Em Entrevistas",
             ApplicationStatus.Rejected => "Rejeitado",
             ApplicationStatus.Ghosted => "Sem Resposta",
             _ => status.ToString()
