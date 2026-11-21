@@ -1,4 +1,5 @@
-﻿using JobTracker.Application.Interfaces;
+﻿using System.Globalization;
+using JobTracker.Application.Interfaces;
 using JobTracker.Application.Models;
 using JobTracker.Domain.Entities;
 using JobTracker.Domain.Enums;
@@ -171,6 +172,9 @@ public class JobApplicationService
         stats.TotalApplications = apps.Count;
         stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
         stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
+        stats.GhostedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Ghosted);
+        stats.HiredCount = apps.Count(a => a.HiredAt.HasValue);
+        stats.InterviewReachedCount = apps.Count(HasReachedInterview);
 
         stats.StatusCounts = apps
             .GroupBy(a => a.CurrentStatus)
@@ -179,10 +183,12 @@ public class JobApplicationService
             .ToList();
 
         var respondedApps = apps.Where(a => a.StatusHistory.Any()).ToList();
+        stats.RespondedCount = respondedApps.Count;
         if (apps.Count > 0)
         {
             stats.ResponseRate = Math.Round(respondedApps.Count * 100.0 / apps.Count, 1);
-            stats.InterviewRate = Math.Round(apps.Count(HasReachedInterview) * 100.0 / apps.Count, 1);
+            stats.InterviewRate = Math.Round(stats.InterviewReachedCount * 100.0 / apps.Count, 1);
+            stats.GhostRate = Math.Round(stats.GhostedCount * 100.0 / apps.Count, 1);
         }
 
         // Calculate average response time (from Applied to first status change)
@@ -197,6 +203,9 @@ public class JobApplicationService
             }
             stats.AverageResponseDays = Math.Round(totalDays / respondedApps.Count, 1);
         }
+
+        stats.AverageInterviewDays = AverageDaysToStatus(apps, ApplicationStatus.Interview);
+        stats.AverageRejectionDays = AverageDaysToStatus(apps, ApplicationStatus.Rejected);
 
         stats.TopSources = apps
             .Where(a => !string.IsNullOrWhiteSpace(a.Source))
@@ -218,7 +227,74 @@ public class JobApplicationService
             .Take(5)
             .ToList();
 
+        stats.MonthlyCounts = apps
+            .GroupBy(a => a.AppliedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderBy(m => m.Name)
+            .TakeLast(12)
+            .ToList();
+
+        stats.WorkModelCounts = apps
+            .GroupBy(a => a.WorkModel.ToString())
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(m => m.Count)
+            .ThenBy(m => m.Name)
+            .ToList();
+
+        stats.TopCompanies = apps
+            .GroupBy(a => a.CompanyName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(c => c.Count)
+            .ThenBy(c => c.Name)
+            .Take(5)
+            .ToList();
+
+        stats.SourceStats = apps
+            .Where(a => !string.IsNullOrWhiteSpace(a.Source))
+            .GroupBy(a => a.Source.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var group = g.ToList();
+                var total = group.Count;
+                var responded = group.Count(a => a.StatusHistory.Any());
+                var interviewed = group.Count(HasReachedInterview);
+                return new SourceStat
+                {
+                    Name = g.Key,
+                    Total = total,
+                    ResponseRate = total == 0 ? 0 : Math.Round(responded * 100.0 / total, 1),
+                    InterviewRate = total == 0 ? 0 : Math.Round(interviewed * 100.0 / total, 1)
+                };
+            })
+            .OrderByDescending(s => s.Total)
+            .ThenBy(s => s.Name)
+            .Take(8)
+            .ToList();
+
         return stats;
+    }
+
+    private static double AverageDaysToStatus(List<JobApplication> apps, ApplicationStatus status)
+    {
+        double totalDays = 0;
+        var count = 0;
+
+        foreach (var app in apps)
+        {
+            var firstChange = app.StatusHistory
+                .Where(h => h.ToStatus == status)
+                .OrderBy(h => h.ChangedAt)
+                .FirstOrDefault();
+            if (firstChange == null)
+            {
+                continue;
+            }
+
+            totalDays += (firstChange.ChangedAt - app.AppliedAt).TotalDays;
+            count++;
+        }
+
+        return count == 0 ? 0 : Math.Round(totalDays / count, 1);
     }
 
     private static bool HasReachedInterview(JobApplication app)

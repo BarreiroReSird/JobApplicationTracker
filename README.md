@@ -1,8 +1,8 @@
 # JobApplicationTracker
 
-A simple .NET desktop app to track job applications, status changes, and basic response metrics.
+A simple .NET desktop app to track job applications, status changes, interview dates, and basic response metrics.
 
-The main app is a WPF window in `src/JobTracker.Desktop`. The business rules stay in `src/JobTracker.Domain` so the window code remains simple.
+The main app is a WPF window in `src/JobTracker.Desktop`. Business rules stay in `src/JobTracker.Domain`, use cases in `src/JobTracker.Application`, and SQLite access in `src/JobTracker.Infrastructure`.
 
 ## Why this project exists
 
@@ -12,28 +12,30 @@ I apply to jobs often and I used a spreadsheet to track applications, but it was
 
 - Windows 10 or Windows 11
 - .NET 10 SDK or newer
-- Visual Studio Community or Visual Studio Code
 
-## Run in Visual Studio Community
+## Run the app
 
-1. Install Visual Studio Community with the ".NET desktop development" workload.
-2. Open `JobTracker.sln`.
-3. In Solution Explorer, right-click `JobTracker.Desktop` and choose "Set as Startup Project".
-4. Press `F5` to run with debugging, or `Ctrl+F5` to run without debugging.
-
-## Run in Visual Studio Code
-
-1. Install Visual Studio Code.
-2. Install the "C# Dev Kit" extension from Microsoft.
-3. Open this folder in VS Code.
-4. Wait for the project restore to finish.
-5. Open the Solution Explorer, select `JobTracker.Desktop`, and press `F5`.
-
-If the WPF debugger does not start correctly, you can also run the app from the terminal:
+From the terminal:
 
 ```powershell
 dotnet run --project src/JobTracker.Desktop
 ```
+
+Or open `JobTracker.sln` in Visual Studio Community or VS Code, set `JobTracker.Desktop` as the startup project, and press `F5`.
+
+The SQLite database (`jobtracker.db`) is created automatically next to the app on first run. No setup or config file is needed.
+
+## Features
+
+- Add, edit (double-click a row), filter, search, and delete applications.
+- Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
+- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, cited and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
+- Import applications from a career-tracking CSV (Portuguese headers, `dd/MM/yyyy` dates). Rows are deduplicated by company, role, and applied date.
+- Export the list to CSV or Markdown, and export statistics to Markdown.
+- Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
+- Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
+- Ghosting alerts for active applications with no status change in 21+ days.
+- Search across all text fields.
 
 ## Useful commands
 
@@ -44,11 +46,30 @@ dotnet test JobTracker.sln
 dotnet run --project src/JobTracker.Desktop
 ```
 
+To build, test, and run the app in one step:
+
+```powershell
+dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
+```
+
 ## Project layout
 
-- `src/JobTracker.Domain`: entities, enums, and business rules.
-- `src/JobTracker.Application`: use cases and calculations.
-- `src/JobTracker.Infrastructure`: SQLite data access.
-- `src/JobTracker.Desktop`: WPF window and user interface.
+- `src/JobTracker.Domain`: entities (`JobApplication`, `StatusHistory`, `Interview`), enums, and business rules.
+- `src/JobTracker.Application`: use cases, CSV import, export, ghosting check, and statistics.
+- `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
+- `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
 - `src/JobTracker.CLI`: console project.
 - `tests/JobTracker.UnitTests`: xUnit tests.
+- `csv-files/`: sample CSV files for import/export.
+
+## Architecture choices
+
+- Clean layering: the UI never touches the database directly. The window calls `JobApplicationService`, which uses `IJobApplicationRepository`.
+- Status transitions live in the domain entity, so invalid moves are rejected in one place and recorded in `StatusHistory`.
+- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations.
+
+## Limits
+
+- Local single-user app. No login, sync, or cloud.
+- The database schema is created once by `EnsureCreated`. If the model changes, delete `jobtracker.db` and re-import your CSV.
+- No scraping of job boards. Import is manual via CSV.

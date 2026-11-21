@@ -203,6 +203,31 @@ public class JobApplicationTests
     }
 
     [Fact]
+    public void HiredDisplay_RejectedWithoutHired_ShowsCancelado()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Equal(string.Empty, app.HiredDisplay);
+
+        app.UpdateStatus(ApplicationStatus.Rejected, changedAt: new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal("Cancelado", app.HiredDisplay);
+    }
+
+    [Fact]
+    public void HiredDisplay_WithHiredAt_ShowsDate()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+        app.Update(
+            "Company", null, "Dev", WorkModel.Remote,
+            null, null, null, null, null, null, null, null,
+            app.AppliedAt, new DateTimeOffset?[] { },
+            hiredAt: new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal("2026-11-20", app.HiredDisplay);
+    }
+
+    [Fact]
     public void Update_WithEmptyCompany_ThrowsArgumentException()
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
