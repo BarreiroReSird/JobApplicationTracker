@@ -206,41 +206,9 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Empresa" Binding="{Binding CompanyName}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Vaga" Binding="{Binding JobTitle}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Cargo" Binding="{Binding RoleTitle}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Localização" Binding="{Binding Location}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Modelo" Binding="{Binding WorkModel, Converter={StaticResource WorkModelText}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Salário" Binding="{Binding SalaryRange}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Salário Pedido" Binding="{Binding AskedSalaryRange}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Última Atualização" Binding="{Binding LastUpdatedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
                         <DataGridTextColumn Header="Candidatura" Binding="{Binding AppliedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Meses" Binding="{Binding ContractMonths}" Width="Auto"/>
                         <DataGridTextColumn Header="Rejeição" Binding="{Binding RejectedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Entrevista 1" Binding="{Binding InterviewDate1, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Entrevista 2" Binding="{Binding InterviewDate2, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Entrevista 3" Binding="{Binding InterviewDate3, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Entrevista 4" Binding="{Binding InterviewDate4, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Entrevista 5" Binding="{Binding InterviewDate5, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
-                        <DataGridTextColumn Header="Contratação" Binding="{Binding HiredDisplay}" Width="Auto"/>
-                        <DataGridTextColumn Header="Nº Entrevistas" Binding="{Binding InterviewCount}" Width="Auto"/>
-                        <DataGridTextColumn Header="Link da Vaga" Binding="{Binding PostLink}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Site da Empresa" Binding="{Binding CompanyWebsite}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
 
                         <DataGridTemplateColumn Header="Estado" Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
@@ -288,7 +256,40 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Última Atualização" Binding="{Binding LastUpdatedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Dias" Binding="{Binding DaysElapsed}" Width="Auto"/>
+                        <DataGridTextColumn Header="Empresa" Binding="{Binding CompanyName}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Vaga" Binding="{Binding JobTitle}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Cargo" Binding="{Binding RoleTitle}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Localização" Binding="{Binding Location}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Modelo" Binding="{Binding WorkModel, Converter={StaticResource WorkModelText}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Meses" Binding="{Binding ContractMonths}" Width="Auto"/>
+                        <DataGridTextColumn Header="Salário" Binding="{Binding SalaryRange}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Salário Pedido" Binding="{Binding AskedSalaryRange}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Entrevista 1" Binding="{Binding InterviewDate1, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Entrevista 2" Binding="{Binding InterviewDate2, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Entrevista 3" Binding="{Binding InterviewDate3, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Entrevista 4" Binding="{Binding InterviewDate4, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Entrevista 5" Binding="{Binding InterviewDate5, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Contratação" Binding="{Binding HiredDisplay}" Width="Auto"/>
+                        <DataGridTextColumn Header="Nº Entrevistas" Binding="{Binding InterviewCount}" Width="Auto"/>
+                        <DataGridTextColumn Header="Link da Vaga" Binding="{Binding PostLink}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Site da Empresa" Binding="{Binding CompanyWebsite}" Width="Auto">
+                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
