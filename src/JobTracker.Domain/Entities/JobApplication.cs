@@ -65,6 +65,16 @@ public class JobApplication
         ? HiredAt.Value.ToString("yyyy-MM-dd")
         : RejectedAt.HasValue ? "Cancelado" : string.Empty;
 
+    public int DaysElapsed
+    {
+        get
+        {
+            var end = RejectedAt ?? DateTimeOffset.UtcNow;
+            var days = (int)(end.Date - AppliedAt.Date).TotalDays;
+            return days < 0 ? 0 : days;
+        }
+    }
+
     private JobApplication()
     {
     }
