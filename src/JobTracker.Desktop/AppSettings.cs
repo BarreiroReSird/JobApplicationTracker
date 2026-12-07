@@ -7,7 +7,7 @@ public class AppSettings
 {
     private const string SettingsFile = "settings.json";
 
-    public int GhostInactiveDays { get; set; } = 21;
+    public int GhostInactiveDays { get; set; } = 60;
 
     public static AppSettings Load()
     {

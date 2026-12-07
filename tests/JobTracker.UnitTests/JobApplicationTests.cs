@@ -245,4 +245,22 @@ public class JobApplicationTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             app.AddInterview(6, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero)));
     }
+
+    [Fact]
+    public void DaysElapsed_ActiveApplication_CountsDaysUntilToday()
+    {
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote, appliedAt: DateTimeOffset.UtcNow);
+
+        Assert.Equal(0, app.DaysElapsed);
+    }
+
+    [Fact]
+    public void DaysElapsed_RejectedApplication_CountsDaysUntilRejection()
+    {
+        var now = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Developer", WorkModel.Remote, appliedAt: now.AddDays(-10));
+        app.UpdateStatus(ApplicationStatus.Rejected, changedAt: now.AddDays(-4));
+
+        Assert.Equal(6, app.DaysElapsed);
+    }
 }
