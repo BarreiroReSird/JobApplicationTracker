@@ -82,15 +82,32 @@ public class CareerCsvImporterTests
     }
 
     [Fact]
-    public void Parse_RowWithInvalidDate_IsSkipped()
+    public void Parse_RowWithInvalidDate_UsesFallbackDate()
     {
         var row = ",,Company,Dev,Dev,not-a-date,Sem resposta,,,,,,,,,,,,,,No Vácuo";
         var csv = Header + "\n" + row + "\n" + DataRow("Valid", "Dev", "01/11/2026", "No Vácuo") + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
 
-        Assert.Single(items);
-        Assert.Equal("Valid", items[0].CompanyName);
+        Assert.Equal(2, items.Count);
+        var fallback = items.Single(item => item.CompanyName == "Company");
+        Assert.True(fallback.AppliedAt > DateTimeOffset.UtcNow.AddMinutes(-1));
+    }
+
+    [Fact]
+    public void Parse_RowWithoutRole_UsesPlaceholder()
+    {
+        var row = ",,SEG Automotive,Nao divulgado,Nao divulgado,17/11/2026,Sem resposta," +
+                  "Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
+                  "Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido," +
+                  "https://linkedin.com/jobs/x,https://seg.com,0,No Vácuo";
+        var csv = Header + "\n" + row + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal("SEG Automotive", item.CompanyName);
+        Assert.Equal("Nao especificado", item.RoleTitle);
     }
 
     [Fact]
