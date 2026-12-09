@@ -144,7 +144,7 @@ public class JobApplicationService
 
             if (item.Status != ApplicationStatus.Applied)
             {
-                app.UpdateStatus(item.Status, "Imported from CSV", item.StatusChangedAt ?? item.AppliedAt);
+                app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
             }
 
             await _repository.AddAsync(app);
