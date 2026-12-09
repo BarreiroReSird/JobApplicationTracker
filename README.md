@@ -30,12 +30,15 @@ The SQLite database (`jobtracker.db`) is created automatically next to the app o
 - Add, edit (double-click a row), filter, search, and delete applications.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
 - Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, cited and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Rows are deduplicated by company, role, and applied date. PDF import is best-effort and works better with column-based layouts.
-- Export the list to CSV or Markdown, and export statistics to Markdown.
+- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
+- Export the list to CSV or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
 - Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
-- Ghosting alerts for active applications with no status change in 21+ days.
+- Ghosting alerts for active applications with no status change for a configurable number of days.
 - Accent and whitespace-insensitive search across all text fields.
+- Grid extras: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment, and compact density.
+- Five color palettes plus grid and backup settings in the settings page.
+- Automatic backups on startup, close, and after data changes. Each backup keeps a SQLite copy for recovery and a CSV copy for people, with a configurable limit.
 
 ## Useful commands
 
@@ -58,7 +61,7 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 - `src/JobTracker.Application`: use cases, CSV import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console project.
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import/export.
 
@@ -72,4 +75,5 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 
 - Local single-user app. No login, sync, or cloud.
 - The database schema is created once by `EnsureCreated`. If the model changes, delete `jobtracker.db` and re-import your CSV.
-- No scraping of job boards. Import is manual via CSV.
+- CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
+- No scraping of job boards. Import is manual via file.
