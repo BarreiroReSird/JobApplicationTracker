@@ -1,0 +1,115 @@
+﻿# LOG.md
+
+## [2026-12-09] - feat: import applications from multiple file formats
+
+- **Done:** Added shared tabular readers for CSV, TSV, Excel, OpenDocument, HTML and PDF. Routed career CSV import through the shared table importer, updated the desktop import dialog and README, and added importer tests.
+- **Files touched:** src/JobTracker.Application/Import/, src/JobTracker.Application/Services/CareerCsvImporter.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, README.md, tests/JobTracker.UnitTests/ApplicationFileImporterTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs
+- **Next step:** Pick the first quick win, likely stable app data paths.
+
+## [2026-12-09] - docs: add public changelog
+
+- **Done:** Created docs/CHANGELOG.md with unreleased multi-format import notes and dated project history.
+- **Files touched:** docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the first quick win, likely stable app data paths.
+
+## [2026-12-09] - docs: move work log to docs and add task backlog
+
+- **Done:** Moved the work log to docs/LOG.md so it can stay with public project docs. Added a prioritized task backlog for future improvements and updated workflow docs to point to the new log location.
+- **Files touched:** docs/LOG.md, workflow planning docs
+- **Next step:** Pick the first quick win, likely stable app data paths.
+
+## [2026-11-20] - docs: complete phase 5 tests review and README
+
+- **Done:** Verified xUnit coverage for status transitions, ghosting rule, and statistics (52 tests passing). Rewrote README with current features, setup steps, architecture choices, and limits. Marked phase 5 items done in the roadmap.
+- **Files touched:** README.md, workflow roadmap
+- **Next step:** Optional seed data option from phase 2.
+
+## [2026-11-20] - feat: add delete and delete all to main window
+
+- **Done:** Added DeleteAsync to IJobApplicationRepository and JobApplicationRepository (EF cascade removes status history). Added DeleteApplicationAsync and DeleteAllApplicationsAsync to JobApplicationService. Main window bottom bar now has Delete (selected row, with confirm dialog) and Delete All (with stronger confirm). Added two service tests and updated the fake repository.
+- **Files touched:** src/JobTracker.Application/Interfaces/IJobApplicationRepository.cs, src/JobTracker.Infrastructure/Repositories/JobApplicationRepository.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
+- **Next step:** Phase 5, xUnit tests review and README.
+
+## [2026-11-20] - feat: add CSV import for career spreadsheet
+
+- **Done:** Added CareerCsvImporter that parses the Portuguese career spreadsheet format (quoted fields, dd/MM/yyyy dates, Estado Atual mapping to Applied/Rejected/Interview/Offer, Tipo Presenca to WorkModel, LinkedIn source detection). Added ImportedApplication model and JobApplicationService.ImportApplicationsAsync with dedup by company, role and applied date. Added Import CSV button with OpenFileDialog in the main window. Verified against the real file: 47 of 48 rows parsed.
+- **Files touched:** src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Services/CareerCsvImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
+- **Next step:** Phase 5, xUnit tests review and README.
+
+## [2026-11-20] - fix: make button padding actually apply in custom template
+
+- **Done:** The custom Button ControlTemplate ignored the Padding property because the inner Border did not bind it, so text sat against the edges. Added Padding="{TemplateBinding Padding}" to the Border in both windows and raised padding to 25,14 (MainWindow) and 20,10 (AddApplicationWindow).
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml
+- **Next step:** Phase 5, xUnit tests review and README.
+
+## [2026-11-20] - feat: add CSV and Markdown export to main window
+
+- **Done:** Added ExportService with ApplicationsToCsv, ApplicationsToMarkdown and StatisticsToMarkdown (numbers formatted with invariant culture). Main window bottom bar now has Export CSV, Export Markdown (exports the filtered list) and Export Summary buttons using SaveFileDialog. Added four unit tests.
+- **Files touched:** src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs
+- **Next step:** Phase 5, xUnit tests review and README.
+
+## [2026-11-20] - feat: add filter and status update to main window
+
+- **Done:** Added a toolbar with text search (company or role) and a status filter combo above the grid. Selecting a row shows its allowed next statuses via the new JobApplication.GetAllowedNextStatuses and an Update Status button calls UpdateStatusAsync. Added two domain tests for the new method.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs
+- **Next step:** Export summary or list to CSV or Markdown (Phase 4).
+
+## [2026-11-20] - feat: show statistics and ghosting alerts in main window
+
+- **Done:** Reworked the stats cards to show total applications, response rate, interview rate and average response days. Added a ghosting alerts panel that lists possible ghosts with days inactive and a Mark as Ghosted button wired to MarkAsGhostedAsync.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs
+- **Next step:** Add filter and status update in the window, then CSV/Markdown export (Phase 4).
+
+## [2026-11-20] - feat: complete application statistics
+
+- **Done:** Extended ApplicationStatistics with response rate, interview rate, per-status funnel counts, top sources and top tech tags. GetStatisticsAsync now computes all metrics, including apps that reached interview even if later rejected. Added five unit tests.
+- **Files touched:** src/JobTracker.Application/Models/ApplicationStatistics.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
+- **Next step:** Phase 4, show statistics and ghosting alerts in the window and add status update UI.
+
+## [2026-11-20] - feat: add ghosting detection to application service
+
+- **Done:** Added GetPossibleGhostsAsync (default 21 inactive days, active statuses only) and MarkAsGhostedAsync to JobApplicationService, with unit tests using a fake repository.
+- **Files touched:** src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
+- **Next step:** Complete statistics (funnel, rates, top sources and tags) in Phase 3.
+
+## [2026-11-20] - docs: sync roadmap with implemented phases
+
+- **Done:** Marked SQLite setup and ghosting detection as done in the roadmap. Noted that seed data is still pending in Phase 2.
+- **Files touched:** workflow roadmap, work log
+- **Next step:** Complete statistics in Phase 3.
+
+## [2026-11-19] - feat: add JobApplication entity with status transition rules
+
+- **Done:** Created JobApplication entity with status transition rules, status history, and automatic update timestamps. StatusHistory entity validation is complete.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Domain/Entities/StatusHistory.cs
+- **Next step:** Set up SQLite storage in Phase 2.
+
+## [2026-11-19] - feat: add StatusHistory entity
+
+- **Done:** Created StatusHistory entity in JobTracker.Domain with basic status and timestamp validation.
+- **Files touched:** src/JobTracker.Domain/Entities/StatusHistory.cs
+- **Next step:** Create JobApplication entity with status transition rules.
+
+## [2026-11-19] - feat: add JobTracker.Desktop WPF window project
+
+- **Done:** Removed samples/HelloWindow and created JobTracker.Desktop WPF project linked to JobTracker.sln and JobTracker.Domain.
+- **Files touched:** JobTracker.sln, samples/HelloWindow/, src/JobTracker.Desktop/
+- **Next step:** Create StatusHistory entity in JobTracker.Domain.
+
+## [2026-11-19] - docs: align workflow docs and window-first roadmap
+
+- **Done:** Updated workflow guides for a desktop window from the start, B1 English, no em-dashes, and pre-commit doc updates.
+- **Files touched:** workflow docs
+- **Next step:** Decide whether to keep or remove samples/HelloWindow and create the StatusHistory entity.
+
+## [2026-11-19] - feat: add ApplicationStatus and WorkModel enums
+
+- **Done:** Added ApplicationStatus and WorkModel enums in JobTracker.Domain.
+- **Files touched:** src/JobTracker.Domain/Enums/ApplicationStatus.cs, src/JobTracker.Domain/Enums/WorkModel.cs
+- **Next step:** Create StatusHistory entity.
+
+## [2026-11-19] - chore: scaffold .NET solution structure for JobTracker
+
+- **Done:** Created the initial .NET solution and project folders.
+- **Files touched:** JobTracker.sln, .gitignore, src/, tests/
+- **Next step:** Add ApplicationStatus and WorkModel enums.
