@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-09] - feat: stabilize data paths, harden CSV export and improve search
+
+- **Done:** Added AppPaths so the database, settings, column order and error log stay next to the exe. Added CSV formula-injection protection and accent/whitespace-insensitive search with unit tests.
+- **Files touched:** src/JobTracker.Desktop/AppPaths.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.Desktop/AppSettings.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Application/Services/SearchNormalizer.cs, README.md, tests/JobTracker.UnitTests/ExportServiceTests.cs, tests/JobTracker.UnitTests/SearchNormalizerTests.cs, docs/LOG.md
+- **Next step:** Pick the next quick win, likely detailed import result or hide empty columns.
+
 ## [2026-12-09] - feat: import applications from multiple file formats
 
 - **Done:** Added shared tabular readers for CSV, TSV, Excel, OpenDocument, HTML and PDF. Routed career CSV import through the shared table importer, updated the desktop import dialog and README, and added importer tests.

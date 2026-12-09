@@ -5,7 +5,7 @@ namespace JobTracker.Desktop;
 
 public class AppSettings
 {
-    private const string SettingsFile = "settings.json";
+    private static string SettingsFile => AppPaths.DataFile("settings.json");
 
     public int GhostInactiveDays { get; set; } = 60;
 

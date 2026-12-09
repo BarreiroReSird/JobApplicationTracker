@@ -177,6 +177,11 @@ public static class ExportService
     private static string EscapeCsv(string? value)
     {
         var text = value ?? string.Empty;
+        if (text.Length > 0 && text[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+        {
+            text = "'" + text;
+        }
+
         if (text.Contains(',') || text.Contains('"') || text.Contains('\n'))
         {
             return $"\"{text.Replace("\"", "\"\"")}\"";
