@@ -3,7 +3,42 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Ordem das Colunas" Width="320" Height="480"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        Background="#F3F4F6" FontFamily="Segoe UI">
+        Background="{DynamicResource WindowBackground}" FontFamily="Segoe UI"
+        TextElement.Foreground="{DynamicResource TextPrimary}">
+    <Window.Resources>
+        <Style x:Key="BaseButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="20,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
+        <Style x:Key="CancelButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource CancelBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CancelForeground}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CancelHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -12,10 +47,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Usa os botões para mover a coluna selecionada. A ordem fica guardada." FontSize="12" Foreground="#6B7280" Margin="0,0,0,10" TextWrapping="Wrap"/>
+        <TextBlock Grid.Row="0" Text="Usa os botões para mover a coluna selecionada. A ordem fica guardada." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10" TextWrapping="Wrap"/>
 
-        <Border Grid.Row="1" Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1">
-            <ListBox x:Name="HeaderList" BorderThickness="0" Background="Transparent"/>
+        <Border Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+            <ListBox x:Name="HeaderList" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextPrimary}"/>
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,15,0,0">
@@ -24,7 +59,7 @@
         </StackPanel>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
-            <Button Content="Cancelar" Padding="25,10" Margin="0,0,10,0" Click="Cancel_Click"/>
+            <Button Content="Cancelar" Padding="25,10" Margin="0,0,10,0" Style="{StaticResource CancelButtonStyle}" Click="Cancel_Click"/>
             <Button Content="OK" Padding="25,10" Click="Ok_Click"/>
         </StackPanel>
     </Grid>
