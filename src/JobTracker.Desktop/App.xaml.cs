@@ -16,9 +16,19 @@ public partial class App : System.Windows.Application
     public App()
     {
         AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            WriteErrorLog(e.ExceptionObject?.ToString() ?? "Unknown error");
+    }
+
+    private static void WriteErrorLog(string content)
+    {
+        try
         {
-            File.WriteAllText("error.log", e.ExceptionObject?.ToString() ?? "Unknown error");
-        };
+            File.WriteAllText(AppPaths.DataFile("error.log"), content);
+        }
+        catch
+        {
+            // Logging must never crash the app.
+        }
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -26,10 +36,10 @@ public partial class App : System.Windows.Application
         try
         {
             var serviceCollection = new ServiceCollection();
-            
+
             // Use Transient to avoid Scoped dependency errors in a desktop app
             serviceCollection.AddDbContext<AppDbContext>(options =>
-                options.UseSqlite("Data Source=jobtracker.db"), ServiceLifetime.Transient);
+                options.UseSqlite($"Data Source={AppPaths.DataFile("jobtracker.db")}"), ServiceLifetime.Transient);
 
             serviceCollection.AddTransient<IJobApplicationRepository, JobApplicationRepository>();
             serviceCollection.AddTransient<JobApplicationService>();
@@ -51,7 +61,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            File.WriteAllText("error.log", ex.ToString());
+            WriteErrorLog(ex.ToString());
             MessageBox.Show($"Erro ao iniciar: {ex.Message}\nVer error.log para detalhes.", "Erro");
             Shutdown();
         }

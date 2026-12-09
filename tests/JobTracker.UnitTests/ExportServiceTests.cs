@@ -31,6 +31,23 @@ public class ExportServiceTests
     }
 
     [Fact]
+    public void ApplicationsToCsv_PrefixesFormulaTriggers()
+    {
+        var apps = new[]
+        {
+            new JobApplication("=1+1", "Dev", WorkModel.Remote),
+            new JobApplication("+cmd", "Dev", WorkModel.Remote),
+            new JobApplication("@SUM(A1)", "Dev", WorkModel.Remote)
+        };
+
+        var csv = ExportService.ApplicationsToCsv(apps);
+
+        Assert.Contains("'=1+1", csv);
+        Assert.Contains("'+cmd", csv);
+        Assert.Contains("'@SUM(A1)", csv);
+    }
+
+    [Fact]
     public void ApplicationsToMarkdown_WritesTableAndEscapesPipes()
     {
         var app = new JobApplication("A | B", "Dev", WorkModel.OnSite);
