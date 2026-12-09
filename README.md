@@ -35,7 +35,7 @@ The SQLite database (`jobtracker.db`) is created automatically next to the app o
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
 - Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
 - Ghosting alerts for active applications with no status change in 21+ days.
-- Search across all text fields.
+- Accent and whitespace-insensitive search across all text fields.
 
 ## Useful commands
 
