@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-09] - feat: add import result, backups, grid tools, themes and CLI
+
+- **Done:** Import now returns detailed counts for imported, duplicate and invalid rows. Text imports decode UTF-8, UTF-16, UTF-32 and Latin-1 style files. Added automatic SQLite and CSV backups with a configurable limit and an open-folder button. Added grid column hiding, manual sorting, alignment, density and default sort. Ported five color palettes and applied them to the main and secondary windows. Reorganized settings and added working CLI commands.
+- **Files touched:** src/JobTracker.Application/Import/, src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/, tests/JobTracker.UnitTests/, README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
+
 ## [2026-12-09] - feat: stabilize data paths, harden CSV export and improve search
 
 - **Done:** Added AppPaths so the database, settings, column order and error log stay next to the exe. Added CSV formula-injection protection and accent/whitespace-insensitive search with unit tests.
