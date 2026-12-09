@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace JobTracker.Application.Import;
 
 public static class TabularFileReader
@@ -38,13 +36,8 @@ public static class TabularFileReader
 
     private static string ReadText(Stream stream)
     {
-        using var reader = new StreamReader(
-            stream,
-            Encoding.UTF8,
-            detectEncodingFromByteOrderMarks: true,
-            bufferSize: 4096,
-            leaveOpen: true);
-
-        return reader.ReadToEnd();
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return TextFileDecoder.Decode(memory.ToArray());
     }
 }
