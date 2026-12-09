@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using JobTracker.Application.Import;
 using JobTracker.Application.Models;
 using JobTracker.Application.Services;
 using JobTracker.Domain.Entities;
@@ -144,12 +145,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ImportCsv_Click(object sender, RoutedEventArgs e)
+    private async void ImportFile_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Ficheiros CSV (*.csv)|*.csv",
-            Title = "Importar candidaturas de CSV"
+            Filter = "Ficheiros suportados (*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf)|*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf|" +
+                     "CSV (*.csv)|*.csv|TSV (*.tsv)|*.tsv|Excel (*.xlsx)|*.xlsx|OpenDocument (*.ods)|*.ods|" +
+                     "HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|Todos os ficheiros (*.*)|*.*",
+            Title = "Importar candidaturas"
         };
 
         if (dialog.ShowDialog() != true)
@@ -157,8 +160,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        var content = await File.ReadAllTextAsync(dialog.FileName);
-        var items = CareerCsvImporter.Parse(content);
+        List<ImportedApplication> items;
+        try
+        {
+            items = ApplicationFileImporter.Import(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Não foi possível ler o ficheiro selecionado.\n\n{ex.Message}",
+                "Falha na Importação");
+            return;
+        }
+
         if (items.Count == 0)
         {
             MessageBox.Show("Não foram encontradas candidaturas válidas neste ficheiro.", "Falha na Importação");
