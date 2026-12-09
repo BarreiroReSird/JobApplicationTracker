@@ -47,6 +47,8 @@ public partial class App : System.Windows.Application
 
             ServiceProvider = serviceCollection.BuildServiceProvider();
 
+            ThemePalette.Apply(AppSettings.Load().ColorPalette);
+
             // Ensure database is created
             using (var scope = ServiceProvider.CreateScope())
             {
