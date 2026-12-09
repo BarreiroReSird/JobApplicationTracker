@@ -72,22 +72,22 @@ public partial class MainWindow : Window
             result = result.Where(a => a.CurrentStatus == status);
         }
 
-        var term = SearchBox.Text?.Trim();
-        if (!string.IsNullOrEmpty(term))
+        var term = SearchNormalizer.Normalize(SearchBox.Text);
+        if (term.Length > 0)
         {
             result = result.Where(a =>
-                a.CompanyName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.JobTitle.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.RoleTitle.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.Location.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.Source.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.PostLink.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.CompanyWebsite.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.TechStack.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.SalaryRange.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.AskedSalaryRange.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.Notes.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                a.CurrentStatus.ToString().Contains(term, StringComparison.OrdinalIgnoreCase));
+                SearchNormalizer.Normalize(a.CompanyName).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.JobTitle).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.RoleTitle).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.Location).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.Source).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.PostLink).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.CompanyWebsite).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.TechStack).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.SalaryRange).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.AskedSalaryRange).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.Notes).Contains(term, StringComparison.Ordinal) ||
+                SearchNormalizer.Normalize(a.CurrentStatus.ToString()).Contains(term, StringComparison.Ordinal));
         }
 
         _filteredApps = result.ToList();
