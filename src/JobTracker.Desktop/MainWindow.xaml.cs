@@ -352,6 +352,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
+        var preview = new ImportPreviewWindow(items, Path.GetFileName(dialog.FileName)) { Owner = this };
+        if (preview.ShowDialog() != true)
+        {
+            return;
+        }
+
         var result = await _service.ImportApplicationsAsync(items);
         MessageBox.Show(
             $"Importadas {result.Imported} candidatura(s). {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).",

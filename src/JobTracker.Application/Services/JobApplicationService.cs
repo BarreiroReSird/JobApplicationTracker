@@ -31,12 +31,29 @@ public class JobApplicationService
         string? companyWebsite = null,
         string? salaryRange = null,
         string? askedSalaryRange = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        string? techStack = null,
+        string? notes = null,
+        DateTimeOffset? appliedAt = null,
+        IReadOnlyList<DateTimeOffset?>? interviewDates = null)
     {
         var app = new JobApplication(company, role, workModel, location, source,
+            techStack: techStack, notes: notes, appliedAt: appliedAt,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
             jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
             contractMonths: contractMonths);
+
+        if (interviewDates != null)
+        {
+            for (var round = 1; round <= interviewDates.Count && round <= 5; round++)
+            {
+                if (interviewDates[round - 1] is { } date)
+                {
+                    app.AddInterview(round, date);
+                }
+            }
+        }
+
         await _repository.AddAsync(app);
         await _repository.SaveChangesAsync();
     }
@@ -136,6 +153,9 @@ public class JobApplicationService
                     item.Source,
                     salaryRange: item.SalaryRange,
                     askedSalaryRange: item.AskedSalaryRange,
+                    techStack: item.TechStack,
+                    notes: item.Notes,
+                    contractMonths: item.ContractMonths,
                     appliedAt: item.AppliedAt,
                     jobTitle: item.JobTitle,
                     postLink: item.PostLink,
@@ -167,6 +187,16 @@ public class JobApplicationService
         }
 
         return result;
+    }
+
+    public async Task<JobApplication?> FindDuplicateAsync(string company, string role, DateTimeOffset appliedAt, int? excludeId = null)
+    {
+        var key = GetDedupKey(company, role, appliedAt);
+        var apps = await _repository.GetAllAsync();
+
+        return apps.FirstOrDefault(a =>
+            a.Id != excludeId &&
+            GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt) == key);
     }
 
     private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
