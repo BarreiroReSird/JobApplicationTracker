@@ -10,7 +10,7 @@ The main app is a WPF window in `src/JobTracker.Desktop`. Business rules stay in
 
 ## Why this project exists
 
-I apply to jobs often and I used a spreadsheet to track applications, but it was hard to see status changes, response times, and which sources worked best. This app keeps the same data in a small Windows desktop program with clear status rules and simple statistics.
+I am going through a phase with many job applications, and I used a spreadsheet to track them, but it was hard to see status changes, response times, and which sources worked best. This app keeps the same data in a small Windows desktop program with clear status rules and simple statistics.
 
 ## Requirements
 
@@ -28,6 +28,8 @@ dotnet run --project src/JobTracker.Desktop
 Or open `JobTracker.sln` in Visual Studio Community or VS Code, set `JobTracker.Desktop` as the startup project, and press `F5`.
 
 The SQLite database (`jobtracker.db`) is created automatically in `local/private-data` on first run. No setup or config file is needed.
+
+The desktop interface is in European Portuguese (pt-PT). The code, README and tests are in English.
 
 ## Features
 
@@ -51,7 +53,7 @@ The SQLite database (`jobtracker.db`) is created automatically in `local/private
 
 ## Useful commands
 
-Restore, build, test and run the app in one line:
+Restore, build, test (97 xUnit tests) and run the app in one line:
 
 ```powershell
 dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
@@ -80,6 +82,12 @@ dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --proj
 - `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import/export.
+
+## Data model
+
+The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round).
+
+The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected` is terminal. `Ghosted` can move back to `Interview` or `Rejected` if the company replies. Date rules are enforced in the entity: `AppliedAt` cannot be in the future, `RejectedAt`/`HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 
 ## Architecture choices
 

@@ -1,5 +1,41 @@
 ﻿# LOG.md
 
+## [2026-12-11] - docs: make README commands single-line and document data model
+
+- **Done:** Rewrote the README command blocks as single lines like the publish command, noted that the desktop interface is in pt-PT, mentioned the 97 xUnit tests, and added a short data model section with the status cycle and date rules.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Sync CHANGELOG and LOG after each change and pick the next backlog item.
+
+## [2026-12-11] - docs: explain architecture choices in README
+
+- **Done:** Expanded the architecture section to cover domain rules, the EnsureCreated schema approach, the private data folder resolution and how the CLI shares the database and settings.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - feat: validate application dates in the domain
+
+- **Done:** Added date rules to JobApplication: AppliedAt cannot be in the future, RejectedAt and HiredAt cannot be before AppliedAt, and interview dates cannot be before AppliedAt. The add application window now shows validation errors instead of failing. Added unit tests and adjusted fixtures that used inconsistent dates.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item, like URL validation or the Needs Attention dashboard section.
+
+## [2026-12-11] - fix: align ghost threshold between app and CLI
+
+- **Done:** The CLI ghosts command now reads GhostInactiveDays from settings.json and the service default matches the app setting, so both entry points use the same threshold instead of a hardcoded 21 days.
+- **Files touched:** src/JobTracker.CLI/Program.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - feat: store app data in a private folder outside the build
+
+- **Done:** Added DataPaths in Infrastructure, which walks up from the exe until it finds a local folder and uses local/private-data for the database, settings, column order, backups and error log. The CLI resolves the same database path, and old snapshots were moved out of the project root and publish folder.
+- **Files touched:** src/JobTracker.Infrastructure/DataPaths.cs, src/JobTracker.Desktop/AppPaths.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - fix: highlight Inicio nav item on startup
+
+- **Done:** The palette settings handler ran during window load and marked Candidaturas as active while the dashboard was visible. The startup code now sets the Inicio nav item explicitly after the theme is applied.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
 ## [2026-12-11] - feat: complete optional release features
 
 - **Done:** Added status row colors, follow-up dates with overdue Dashboard reminders and import/export support, CLI status and ghost list commands, optional sample data and a splash screen with assembly branding. Existing databases get the new FollowUpAt column on startup. Added tests for follow-up filtering, seed data and the new export columns. Build passes with 0 warnings and all 90 tests pass.

@@ -23,7 +23,8 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Five color palettes and appearance settings applied to the main and secondary windows.
 - Settings reorganization with grouped cards for ghosting, appearance, grid defaults, backups and general info.
 - Working CLI commands: `list`, `add`, `import`, `export` and `stats`.
-- Stable app data files next to the executable for the database, settings, column order, error log and backups.
+- App data files for the database, settings, column order, error log and backups, resolved to `local/private-data` outside the build output.
+- Date validation rules in the domain: `AppliedAt` cannot be in the future, `RejectedAt` and `HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 - Accent and whitespace-insensitive search.
 - Import preview window that shows the parsed rows before committing an import.
 - Duplicate warning when adding or editing an application with the same company, role and applied date as an existing one.
@@ -43,13 +44,15 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Imported status notes now say "Imported from file" instead of "Imported from CSV".
 - CSV export escapes cells that start with formula-like characters.
 - Appearance and grid settings apply immediately.
-- The CLI uses `JOBTRACKER_DB` or a `jobtracker.db` file next to the executable.
+- The CLI uses `JOBTRACKER_DB` or `local/private-data/jobtracker.db`, and its `ghosts` command defaults to `GhostInactiveDays` from `settings.json`, the same threshold the app uses.
 
 ### Fixed
 
 - Dashboard layout: the status distribution card no longer overlaps the ghosting alerts panel.
 - Add application window: the save and cancel buttons were unreachable because the form had no scroll area.
 - File import now keeps the tech stack, contract months and notes columns instead of dropping them.
+- Startup now highlights the Inicio nav item to match the visible dashboard.
+- The add application window shows validation errors in a message box instead of failing on invalid dates.
 
 ### Notes
 
