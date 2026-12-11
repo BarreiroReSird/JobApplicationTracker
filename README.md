@@ -92,13 +92,15 @@ dotnet run --project src/JobTracker.CLI -- ghosts 30
 ## Architecture choices
 
 - Clean layering: the UI never touches the database directly. The window calls `JobApplicationService`, which uses `IJobApplicationRepository`.
-- Status transitions live in the domain entity, so invalid moves are rejected in one place and recorded in `StatusHistory`.
-- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. The `FollowUpAt` column is added automatically to existing databases on startup.
+- Status transitions and date rules live in the domain entity, so invalid moves and impossible dates are rejected in one place and recorded in `StatusHistory`. Both the desktop app and the CLI go through the same rules.
+- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. New columns are added by `DatabaseSchema.EnsureCurrentColumns` on startup, which keeps the schema upgrade path small and explicit for a single-user local app.
+- App data lives outside the build output. `DataPaths` walks up from the exe until it finds a `local/` folder and uses `local/private-data`, so the database, settings, backups and error log stay private, out of git, and survive republishing. If the app runs outside the project folder, it falls back to files next to the exe.
+- The CLI shares the same database and rules as the desktop app. It resolves `local/private-data/jobtracker.db` the same way, honors `JOBTRACKER_DB` as an override, and reads `GhostInactiveDays` from `settings.json` so both entry points agree on the ghosting threshold.
 
 ## Limits
 
 - Local single-user app. No login, sync, or cloud.
-- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `jobtracker.db` and re-import your CSV.
+- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
 - CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
 
