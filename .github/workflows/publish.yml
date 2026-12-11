@@ -1,0 +1,48 @@
+name: Publish
+
+# Builds the desktop app in Release mode and uploads it as a workflow
+# artifact on every run. When the workflow is triggered by a version tag
+# (v*), it also creates a GitHub Release with the zip attached, so a
+# tagged commit becomes a downloadable build.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+
+      - name: Publish desktop app
+        run: dotnet publish src/JobTracker.Desktop -c Release
+
+      # Zip the publish folder so it can be attached to a release or
+      # downloaded as a workflow artifact in one file.
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path "src/JobTracker.Desktop/bin/Release/net10.0-windows/publish/*" -DestinationPath "JobTracker.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JobTracker-windows
+          path: JobTracker.zip
+          retention-days: 30
+
+      # Only runs on tag pushes (v1.0.0, v1.1.0, ...), not on manual runs.
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: JobTracker.zip
