@@ -13,6 +13,7 @@ public partial class AddApplicationWindow : Window
         InitializeComponent();
         _service = service;
         WorkModelBox.ItemsSource = Enum.GetValues(typeof(WorkModel));
+        AppliedAtPicker.SelectedDate = DateTime.Today;
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -40,6 +41,29 @@ public partial class AddApplicationWindow : Window
             return;
         }
 
+        var appliedAt = new DateTimeOffset(AppliedAtPicker.SelectedDate ?? DateTime.Today, TimeSpan.Zero);
+        var duplicate = await _service.FindDuplicateAsync(
+            CompanyBox.Text, RoleBox.Text, appliedAt);
+        if (duplicate != null)
+        {
+            var answer = MessageBox.Show(
+                $"Já existe uma candidatura para {duplicate.CompanyName} - {duplicate.RoleTitle} na mesma data.\n\nPode ser a mesma vaga ou uma oportunidade diferente. Queres adicionar mesmo assim?",
+                "Possível Duplicado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        var interviewDates = new List<DateTimeOffset?>
+        {
+            ToUtcDate(Interview1Picker.SelectedDate),
+            ToUtcDate(Interview2Picker.SelectedDate),
+            ToUtcDate(Interview3Picker.SelectedDate),
+            ToUtcDate(Interview4Picker.SelectedDate),
+            ToUtcDate(Interview5Picker.SelectedDate)
+        };
+
         await _service.AddApplicationAsync(
             CompanyBox.Text,
             RoleBox.Text,
@@ -51,11 +75,20 @@ public partial class AddApplicationWindow : Window
             CompanyWebsiteBox.Text,
             SalaryBox.Text,
             AskedSalaryBox.Text,
-            contractMonths
+            contractMonths,
+            TechStackBox.Text,
+            NotesBox.Text,
+            appliedAt,
+            interviewDates
         );
 
         DialogResult = true;
         Close();
+    }
+
+    private static DateTimeOffset? ToUtcDate(DateTime? date)
+    {
+        return date.HasValue ? new DateTimeOffset(date.Value, TimeSpan.Zero) : null;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

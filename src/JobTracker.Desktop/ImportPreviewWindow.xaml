@@ -1,0 +1,76 @@
+<Window x:Class="JobTracker.Desktop.ImportPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:JobTracker.Desktop"
+        Title="Pré-visualização da Importação" Height="600" Width="760" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBackground}" FontFamily="Segoe UI"
+        TextElement.Foreground="{DynamicResource TextPrimary}">
+
+    <Window.Resources>
+        <local:WorkModelTextConverter x:Key="WorkModelText"/>
+        <local:StatusTextConverter x:Key="StatusText"/>
+        <Style x:Key="BaseButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="20,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
+        <Style x:Key="CancelButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background" Value="{DynamicResource CancelBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CancelForeground}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CancelHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="25">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Pré-visualização da Importação" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
+        <TextBlock x:Name="SummaryText" Grid.Row="1" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+
+        <DataGrid x:Name="PreviewGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserReorderColumns="True" CanUserSortColumns="True" HeadersVisibility="Column"
+                  BorderThickness="1" BorderBrush="{DynamicResource InputBorder}"
+                  Background="{DynamicResource Surface}" Foreground="{DynamicResource TextPrimary}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Empresa" Binding="{Binding CompanyName}" Width="2*"/>
+                <DataGridTextColumn Header="Cargo" Binding="{Binding RoleTitle}" Width="2*"/>
+                <DataGridTextColumn Header="Vaga" Binding="{Binding JobTitle}" Width="*"/>
+                <DataGridTextColumn Header="Presença" Binding="{Binding WorkModel, Converter={StaticResource WorkModelText}}" Width="Auto"/>
+                <DataGridTextColumn Header="Estado" Binding="{Binding Status, Converter={StaticResource StatusText}}" Width="Auto"/>
+                <DataGridTextColumn Header="Candidatura" Binding="{Binding AppliedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+            <Button Content="Cancelar" Width="90" Margin="0,0,10,0" Style="{StaticResource CancelButtonStyle}" Click="Cancel_Click"/>
+            <Button Content="Importar" Width="90" Click="Import_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
