@@ -83,6 +83,7 @@ public static class ApplicationTableImporter
         var appliedAt = ParseDate(Get("applied"));
         var rejectionDate = ParseDate(Get("rejected"));
         var hiredDate = ParseDate(Get("hired"));
+        var followUpAt = ParseDate(Get("followup"));
 
         var interviewDates = new Dictionary<int, DateTimeOffset>();
         for (var round = 1; round <= 5; round++)
@@ -113,6 +114,7 @@ public static class ApplicationTableImporter
             appliedAt.HasValue ||
             rejectionDate.HasValue ||
             hiredDate.HasValue ||
+            followUpAt.HasValue ||
             interviewDates.Count > 0;
 
         if (!hasAnyData)
@@ -159,6 +161,7 @@ public static class ApplicationTableImporter
             AskedSalaryRange = CleanValue(Get("askedsalary")),
             TechStack = CleanValue(Get("techstack")),
             ContractMonths = ParseContractMonths(Get("contractmonths")),
+            FollowUpAt = followUpAt,
             Notes = CleanValue(Get("notes")),
             AppliedAt = appliedAtValue,
             Status = status,
@@ -375,6 +378,10 @@ public static class ApplicationTableImporter
         ["datacontratacao"] = "hired",
         ["contratacao"] = "hired",
         ["hiredat"] = "hired",
+        ["datafollowup"] = "followup",
+        ["datadefollowup"] = "followup",
+        ["followup"] = "followup",
+        ["followupat"] = "followup",
         ["ndeentrevistas"] = "interviewcount",
         ["nodeentrevistas"] = "interviewcount",
         ["ndentrevistas"] = "interviewcount",

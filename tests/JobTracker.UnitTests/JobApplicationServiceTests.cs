@@ -381,6 +381,65 @@ public class JobApplicationServiceTests
     }
 
     [Fact]
+    public async Task GetDueFollowUpsAsync_ReturnsOnlyActiveAppsDueNow()
+    {
+        var due = new JobApplication("A", "Dev", WorkModel.Remote, followUpAt: Now.AddDays(-1));
+        var dueToday = new JobApplication("B", "Dev", WorkModel.Remote, followUpAt: Now);
+        var future = new JobApplication("C", "Dev", WorkModel.Remote, followUpAt: Now.AddDays(2));
+        var noDate = new JobApplication("D", "Dev", WorkModel.Remote);
+        var rejected = new JobApplication("E", "Dev", WorkModel.Remote, followUpAt: Now.AddDays(-3));
+        rejected.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-2));
+        var service = CreateService(due, dueToday, future, noDate, rejected);
+
+        var followUps = await service.GetDueFollowUpsAsync(now: Now);
+
+        Assert.Equal(2, followUps.Count);
+        Assert.Contains(due, followUps);
+        Assert.Contains(dueToday, followUps);
+    }
+
+    [Fact]
+    public async Task AddApplicationAsync_WithFollowUpAt_StoresDate()
+    {
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+        var followUpAt = Now.AddDays(4);
+
+        await service.AddApplicationAsync(
+            "Company", "Developer", WorkModel.Remote, "Lisboa", "LinkedIn", followUpAt: followUpAt);
+
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal(followUpAt, app.FollowUpAt);
+    }
+
+    [Fact]
+    public async Task SeedExampleApplicationsAsync_EmptyRepository_AddsSamples()
+    {
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var count = await service.SeedExampleApplicationsAsync();
+
+        var apps = await repository.GetAllAsync();
+        Assert.Equal(5, count);
+        Assert.Equal(5, apps.Count);
+        Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Interview);
+        Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Ghosted);
+        Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Rejected);
+    }
+
+    [Fact]
+    public async Task SeedExampleApplicationsAsync_ExistingData_AddsNothing()
+    {
+        var existing = new JobApplication("Company", "Developer", WorkModel.Remote);
+        var service = CreateService(existing);
+
+        var count = await service.SeedExampleApplicationsAsync();
+
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
     public async Task DeleteApplicationAsync_ExistingApplication_RemovesIt()
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);

@@ -51,6 +51,8 @@ public class JobApplication
 
     public int? ContractMonths { get; private set; }
 
+    public DateTimeOffset? FollowUpAt { get; private set; }
+
     public DateTimeOffset? InterviewDate1 => GetInterviewDate(1);
 
     public DateTimeOffset? InterviewDate2 => GetInterviewDate(2);
@@ -93,7 +95,8 @@ public class JobApplication
         string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        DateTimeOffset? followUpAt = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -130,6 +133,7 @@ public class JobApplication
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         Notes = NormalizeText(notes);
         CurrentStatus = ApplicationStatus.Applied;
         AppliedAt = appliedAtValue.ToUniversalTime();
@@ -206,7 +210,8 @@ public class JobApplication
         string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        DateTimeOffset? followUpAt = null)
     {
         var updatedAtValue = updatedAt ?? DateTimeOffset.UtcNow;
         if (updatedAtValue == default)
@@ -223,6 +228,7 @@ public class JobApplication
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         Notes = NormalizeText(notes);
         LastUpdatedAt = updatedAtValue.ToUniversalTime();
     }
@@ -244,7 +250,8 @@ public class JobApplication
         IReadOnlyList<DateTimeOffset?> interviewDates,
         int? contractMonths = null,
         DateTimeOffset? rejectedAt = null,
-        DateTimeOffset? hiredAt = null)
+        DateTimeOffset? hiredAt = null,
+        DateTimeOffset? followUpAt = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -282,6 +289,7 @@ public class JobApplication
         Notes = NormalizeText(notes);
         AppliedAt = appliedAt.ToUniversalTime();
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         RejectedAt = rejectedAt?.ToUniversalTime();
         HiredAt = hiredAt?.ToUniversalTime();
         LastUpdatedAt = DateTimeOffset.UtcNow;
