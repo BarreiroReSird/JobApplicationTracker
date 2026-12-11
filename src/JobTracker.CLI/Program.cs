@@ -5,6 +5,7 @@ using JobTracker.Infrastructure;
 using JobTracker.Infrastructure.Data;
 using JobTracker.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 var dbPath = Environment.GetEnvironmentVariable("JOBTRACKER_DB")
     ?? DataPaths.File("jobtracker.db");
@@ -63,12 +64,12 @@ static void PrintUsage()
     Console.WriteLine("  list                                    List all applications");
     Console.WriteLine("  add <company> <role> [workmodel] [location] [source]");
     Console.WriteLine("  status <id> <status>                     Update the status of an application");
-    Console.WriteLine("  ghosts [days]                            List possible ghosts, default 21 days");
+    Console.WriteLine("  ghosts [days]                            List possible ghosts (default: GhostInactiveDays from settings)");
     Console.WriteLine("  import <file>                            Import applications from a file");
     Console.WriteLine("  export <file>                            Export applications to CSV");
     Console.WriteLine("  stats                                   Show application statistics");
     Console.WriteLine();
-    Console.WriteLine("Database path: set JOBTRACKER_DB or use the default jobtracker.db next to the exe.");
+    Console.WriteLine("Database path: set JOBTRACKER_DB or use local/private-data/jobtracker.db.");
     Console.WriteLine("Work models: Remote, OnSite, Hybrid");
     Console.WriteLine("Statuses: Applied, Interview, Rejected, Ghosted");
 }
@@ -194,7 +195,7 @@ static async Task UpdateStatus(JobApplicationService service, string[] args)
 
 static async Task ListGhosts(JobApplicationService service, string[] args)
 {
-    var days = 21;
+    var days = DefaultGhostDays();
     if (args.Length > 0 && (!int.TryParse(args[0], out days) || days <= 0))
     {
         Console.WriteLine("Usage: ghosts [days]");
@@ -215,6 +216,33 @@ static async Task ListGhosts(JobApplicationService service, string[] args)
     }
 
     Console.WriteLine($"\n{ghosts.Count} possible ghost(s).");
+}
+
+static int DefaultGhostDays()
+{
+    const int fallback = 60;
+    try
+    {
+        var path = DataPaths.File("settings.json");
+        if (!File.Exists(path))
+        {
+            return fallback;
+        }
+
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        if (doc.RootElement.TryGetProperty("GhostInactiveDays", out var days)
+            && days.TryGetInt32(out var value)
+            && value > 0)
+        {
+            return value;
+        }
+    }
+    catch
+    {
+        // A missing or broken settings file must not break the CLI.
+    }
+
+    return fallback;
 }
 
 static async Task ShowStats(JobApplicationService service)

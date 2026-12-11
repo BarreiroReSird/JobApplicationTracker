@@ -75,7 +75,7 @@ public class JobApplicationService
         await _repository.SaveChangesAsync();
     }
 
-    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 21, DateTimeOffset? now = null)
+    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 60, DateTimeOffset? now = null)
     {
         if (inactiveDays <= 0)
         {

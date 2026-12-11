@@ -13,7 +13,7 @@ public class JobApplicationServiceTests
     [Fact]
     public async Task GetPossibleGhostsAsync_InactiveActiveApplication_ReturnsIt()
     {
-        var oldApp = new JobApplication("Company", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-30));
+        var oldApp = new JobApplication("Company", "Developer", WorkModel.Remote, appliedAt: Now.AddDays(-70));
         var service = CreateService(oldApp);
 
         var ghosts = await service.GetPossibleGhostsAsync(now: Now);
