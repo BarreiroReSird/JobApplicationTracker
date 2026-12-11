@@ -15,7 +15,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
+        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,FollowUpAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
         Assert.Contains("\"Acme, Inc\"", lines[1]);
         Assert.Contains("Applied", lines[1]);
     }
@@ -76,7 +76,39 @@ public class ExportServiceTests
         Assert.Contains("2026-11-15", row);
 
         var fields = row.TrimEnd().Split(',');
-        Assert.Equal("2", fields[21]);
+        Assert.Equal("2", fields[22]);
+    }
+
+    [Fact]
+    public void ApplicationsToExcelCsv_UsesSemicolonAndEscapesDelimiter()
+    {
+        var app = new JobApplication("Acme; Inc", "Developer", WorkModel.Remote, source: "LinkedIn");
+
+        var csv = ExportService.ApplicationsToExcelCsv(new[] { app });
+        var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.StartsWith("Company;JobTitle;Role;WorkModel;", lines[0]);
+        Assert.Contains("\"Acme; Inc\"", lines[1]);
+        Assert.DoesNotContain("Company,", lines[0]);
+    }
+
+    [Fact]
+    public void ApplicationsToBackupCsv_IncludesNotesAndStatusHistory()
+    {
+        var app = new JobApplication("Acme", "Developer", WorkModel.Remote, notes: "Follow up next week");
+        app.UpdateStatus(
+            ApplicationStatus.Interview,
+            "Phone screen passed",
+            new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
+
+        var csv = ExportService.ApplicationsToBackupCsv(new[] { app });
+        var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.EndsWith(",Notes,StatusHistory", lines[0].TrimEnd());
+        Assert.Contains("Follow up next week", lines[1]);
+        Assert.Contains("Phone screen passed", lines[1]);
+        Assert.Contains("Applied", lines[1]);
+        Assert.Contains("Interview", lines[1]);
     }
 
     [Fact]
