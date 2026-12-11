@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - feat: add shared custom styles for common controls
+
+- **Done:** Created a shared ControlStyles dictionary merged in App.xaml with custom templates for Button, TextBox, ComboBox, ListBoxItem and ToolTip, all driven by the color palettes. Removed the duplicated button styles from the dialog windows, fixed the ComboBox template so the drop-down arrow no longer overlaps the selected text, and gave the settings drop-downs a minimum width.
+- **Files touched:** src/JobTracker.Desktop/Themes/ControlStyles.xaml, src/JobTracker.Desktop/App.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/EditApplicationWindow.xaml, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/ColumnOrderWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Commit the new CSV sample files and continue with the backlog.
+
 ## [2026-12-11] - ci: simplify workflows for a stable first run
 
 - **Done:** Removed the NuGet cache option from setup-dotnet because the repo has no packages.lock.json, and removed the CodeQL workflow until code scanning is enabled in the repository settings. Kept the test workflow and the publish workflow.
