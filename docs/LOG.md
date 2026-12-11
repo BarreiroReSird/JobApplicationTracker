@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - test: use neutral sample data in unit tests
+
+- **Done:** Replaced test fixture values that came from real applications with neutral placeholders, including company names, locations and links.
+- **Files touched:** tests/JobTracker.UnitTests/ApplicationFileImporterTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/LOG.md
+- **Next step:** Continue with the next item in the backlog.
+
 ## [2026-12-11] - docs: neutralize early project history wording
 
 - **Done:** Reworded a few early history lines and a gitignore comment so the story reads as one continuous project with neutral wording.

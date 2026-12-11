@@ -19,12 +19,12 @@ public class ApplicationFileImporterTests
     {
         const string csv =
             "Empresa,Vaga,Cargo,Data Submissao,Estado Atual\n" +
-            "FC Porto,Front-end Developer,Front-end Developer,17/11/2026,No Vácuo\n";
+            "Acme,Front-end Developer,Front-end Developer,17/11/2026,No Vácuo\n";
 
         var items = ImportFromText(csv, "apps.csv");
 
         var item = Assert.Single(items);
-        Assert.Equal("FC Porto", item.CompanyName);
+        Assert.Equal("Acme", item.CompanyName);
         Assert.Equal(ExpectedApplied, item.AppliedAt);
     }
 
@@ -33,14 +33,14 @@ public class ApplicationFileImporterTests
     {
         const string csv =
             "Empresa,Vaga,Cargo,Data Submissao,Stack,Meses,Notas\n" +
-            "Acme,Dev,Dev,17/11/2026,C#;.NET,12,Referrer Ana\n";
+            "Acme,Dev,Dev,17/11/2026,C#;.NET,12,Referred by a friend\n";
 
         var items = ImportFromText(csv, "apps.csv");
 
         var item = Assert.Single(items);
         Assert.Equal("C#;.NET", item.TechStack);
         Assert.Equal(12, item.ContractMonths.GetValueOrDefault());
-        Assert.Equal("Referrer Ana", item.Notes);
+        Assert.Equal("Referred by a friend", item.Notes);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class ApplicationFileImporterTests
         vagas.Cell(3, 5).Value = "Cargo";
         vagas.Cell(3, 6).Value = "Data Submissao";
         vagas.Cell(3, 7).Value = "Estado Atual";
-        vagas.Cell(4, 3).Value = "Decskill";
+        vagas.Cell(4, 3).Value = "Adatum";
         vagas.Cell(4, 4).Value = ".NET Developer";
         vagas.Cell(4, 5).Value = ".NET Developer";
         vagas.Cell(4, 6).Value = new DateTime(2026, 12, 7);
@@ -144,7 +144,7 @@ public class ApplicationFileImporterTests
         var items = ApplicationFileImporter.Import(stream, "Carreira.xlsx");
 
         var item = Assert.Single(items);
-        Assert.Equal("Decskill", item.CompanyName);
+        Assert.Equal("Adatum", item.CompanyName);
     }
 
     [Fact]

@@ -13,12 +13,12 @@ public class CareerCsvImporterTests
     [Fact]
     public void Parse_FindsHeaderAfterEmptyRows_AndImportsItems()
     {
-        var csv = "\n\n" + Header + "\n" + DataRow("FC Porto", "Front-end Developer", "17/11/2026", "No Vácuo") + "\n";
+        var csv = "\n\n" + Header + "\n" + DataRow("Acme", "Front-end Developer", "17/11/2026", "No Vácuo") + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
 
         var item = Assert.Single(items);
-        Assert.Equal("FC Porto", item.CompanyName);
+        Assert.Equal("Acme", item.CompanyName);
         Assert.Equal("Front-end Developer", item.RoleTitle);
         Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.AppliedAt);
         Assert.Equal(ApplicationStatus.Applied, item.Status);
@@ -27,9 +27,9 @@ public class CareerCsvImporterTests
     [Fact]
     public void Parse_QuotedFieldWithComma_KeepsFullValue()
     {
-        var row = ",,Hays,\"Backend, Frontend & Fullstack Developers\",\"Backend, Frontend & Fullstack Developers\"," +
+        var row = ",,Contoso,\"Backend, Frontend & Fullstack Developers\",\"Backend, Frontend & Fullstack Developers\"," +
                   "30/10/2026,Sem resposta,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
-                  "Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido,https://linkedin.com/jobs/x,https://hays.com,0,No Vácuo";
+                  "Nao ocorreu,Nao divulgado,Nao perguntado,Lisbon,Híbrido,https://example.com/jobs/x,https://example.com,0,No Vácuo";
         var csv = Header + "\n" + row + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
@@ -37,15 +37,15 @@ public class CareerCsvImporterTests
         var item = Assert.Single(items);
         Assert.Equal("Backend, Frontend & Fullstack Developers", item.RoleTitle);
         Assert.Equal(WorkModel.Hybrid, item.WorkModel);
-        Assert.Equal("LinkedIn", item.Source);
+        Assert.Equal(string.Empty, item.Source);
     }
 
     [Fact]
     public void Parse_RejectedRow_MapsStatusAndChangedAt()
     {
-        var row = ",,Emergn,Junior Full Stack Developer,Junior Full Stack Developer," +
+        var row = ",,Fabrikam,Junior Full Stack Developer,Junior Full Stack Developer," +
                   "12/11/2026,17/11/2026,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
-                  "Nao ocorreu,Nao divulgado,1300€ por mes,Portugal,Remoto,https://emergn.com/job,https://emergn.com,0,Rejeitado";
+                  "Nao ocorreu,Nao divulgado,1300€ por mes,Portugal,Remoto,https://example.com/job,https://example.com,0,Rejeitado";
         var csv = Header + "\n" + row + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
@@ -62,9 +62,9 @@ public class CareerCsvImporterTests
     [Fact]
     public void Parse_InterviewRow_UsesFirstInterviewDate()
     {
-        var row = ",,CSB,Junior ERP Consultant,Junior ERP Consultant," +
+        var row = ",,Northwind,Junior ERP Consultant,Junior ERP Consultant," +
                   "30/10/2026,Sem resposta,11/11/2026,19/11/2026,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
-                  "Nao ocorreu,Nao divulgado,1300€ por mes,Vila Nova de Famalicão,Presencial,https://linkedin.com/jobs/y,https://csb.com,2,Em Entrevistas";
+                  "Nao ocorreu,Nao divulgado,1300€ por mes,Lisbon,Presencial,https://example.com/jobs/y,https://example.com,2,Em Entrevistas";
         var csv = Header + "\n" + row + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
@@ -74,8 +74,8 @@ public class CareerCsvImporterTests
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
         Assert.Equal(WorkModel.OnSite, item.WorkModel);
         Assert.Equal("Junior ERP Consultant", item.JobTitle);
-        Assert.Equal("https://linkedin.com/jobs/y", item.PostLink);
-        Assert.Equal("https://csb.com", item.CompanyWebsite);
+        Assert.Equal("https://example.com/jobs/y", item.PostLink);
+        Assert.Equal("https://example.com", item.CompanyWebsite);
         Assert.Equal(2, item.InterviewDates.Count);
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[1]);
         Assert.Equal(new DateTimeOffset(2026, 11, 19, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[2]);
@@ -97,16 +97,16 @@ public class CareerCsvImporterTests
     [Fact]
     public void Parse_RowWithoutRole_UsesPlaceholder()
     {
-        var row = ",,SEG Automotive,Nao divulgado,Nao divulgado,17/11/2026,Sem resposta," +
+        var row = ",,Tailspin,Nao divulgado,Nao divulgado,17/11/2026,Sem resposta," +
                   "Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
-                  "Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido," +
-                  "https://linkedin.com/jobs/x,https://seg.com,0,No Vácuo";
+                  "Nao ocorreu,Nao divulgado,Nao perguntado,Lisbon,Híbrido," +
+                  "https://example.com/jobs/x,https://example.com,0,No Vácuo";
         var csv = Header + "\n" + row + "\n";
 
         var items = CareerCsvImporter.Parse(csv);
 
         var item = Assert.Single(items);
-        Assert.Equal("SEG Automotive", item.CompanyName);
+        Assert.Equal("Tailspin", item.CompanyName);
         Assert.Equal("Nao especificado", item.RoleTitle);
     }
 
@@ -119,7 +119,7 @@ public class CareerCsvImporterTests
     private static string DataRow(string company, string role, string date, string state)
     {
         return $",,{company},{role},{role},{date},Sem resposta,Nao ocorreu,Nao ocorreu,Nao ocorreu," +
-               $"Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao divulgado,Nao perguntado,Porto,Híbrido," +
-               $"https://linkedin.com/jobs/z,https://example.com,0,{state}";
+               $"Nao ocorreu,Nao ocorreu,Nao ocorreu,Nao divulgado,Nao perguntado,Lisbon,Híbrido," +
+               $"https://example.com/jobs/z,https://example.com,0,{state}";
     }
 }

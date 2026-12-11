@@ -260,13 +260,13 @@ public class JobApplicationServiceTests
     [Fact]
     public async Task ImportApplicationsAsync_SkipsDuplicates_AndAppliesStatus()
     {
-        var existing = new JobApplication("FC Porto", "Front-end Developer", WorkModel.Remote,
+        var existing = new JobApplication("Acme", "Front-end Developer", WorkModel.Remote,
             appliedAt: new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
         var items = new List<ImportedApplication>
         {
             new()
             {
-                CompanyName = "fc porto",
+                CompanyName = "acme",
                 RoleTitle = "front-end developer",
                 WorkModel = WorkModel.OnSite,
                 AppliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero),
@@ -274,7 +274,7 @@ public class JobApplicationServiceTests
             },
             new()
             {
-                CompanyName = "Emergn",
+                CompanyName = "Fabrikam",
                 RoleTitle = "Junior Full Stack Developer",
                 WorkModel = WorkModel.Remote,
                 AppliedAt = new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero),
@@ -293,9 +293,9 @@ public class JobApplicationServiceTests
         Assert.Equal(0, result.Invalid);
         var apps = await repository.GetAllAsync();
         Assert.Equal(2, apps.Count);
-        var emergn = apps.First(a => a.CompanyName == "Emergn");
-        Assert.Equal(ApplicationStatus.Rejected, emergn.CurrentStatus);
-        Assert.Single(emergn.StatusHistory);
+        var fabrikam = apps.First(a => a.CompanyName == "Fabrikam");
+        Assert.Equal(ApplicationStatus.Rejected, fabrikam.CurrentStatus);
+        Assert.Single(fabrikam.StatusHistory);
     }
 
     [Fact]
