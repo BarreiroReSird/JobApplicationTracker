@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD. The project does not use semantic version numbers yet.
+All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
-## Unreleased
+## 2026-12-11 - v0.1.0-alpha.1
+
+First alpha pre-release. Everything below ships in this tag.
 
 ### Added
 
