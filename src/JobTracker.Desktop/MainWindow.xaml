@@ -398,7 +398,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
+                        <Border Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="Distribuição por Estado" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
                                 <ItemsControl x:Name="DashStatusList">
