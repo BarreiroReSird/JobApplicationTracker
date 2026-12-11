@@ -2,6 +2,10 @@
 
 A simple .NET desktop app to track job applications, status changes, interview dates, and basic response metrics.
 
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for the release history.
+
+> **Status:** the app is functional and usable, but it is still a work in progress. Some features may change and parts of the UI are still being refined.
+
 The main app is a WPF window in `src/JobTracker.Desktop`. Business rules stay in `src/JobTracker.Domain`, use cases in `src/JobTracker.Application`, and SQLite access in `src/JobTracker.Infrastructure`.
 
 ## Why this project exists
@@ -28,12 +32,13 @@ The SQLite database (`jobtracker.db`) is created automatically next to the app o
 ## Features
 
 - Add, edit (double-click a row), filter, search, and delete applications.
+- Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
-- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, cited and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
+- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
+- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
 - Export the list to CSV or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
-- Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
+- Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
 - Accent and whitespace-insensitive search across all text fields.
 - Grid extras: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment, and compact density.
@@ -49,6 +54,14 @@ dotnet test JobTracker.sln
 dotnet run --project src/JobTracker.Desktop
 ```
 
+To publish a release build and create a shortcut on the project root, run this one line:
+
+```powershell
+dotnet publish src/JobTracker.Desktop -c Release; $d="$PWD\src\JobTracker.Desktop\bin\Release\net10.0-windows\publish"; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut("$PWD\JobTracker.lnk"); $s.TargetPath="$d\JobTracker.Desktop.exe"; $s.WorkingDirectory=$d; $s.Save()
+```
+
+This creates `JobTracker.lnk` in the project root. The app still runs from the `publish` folder, so the database, settings and backups stay next to the exe and do not clutter the root. The app needs the .NET 10 runtime on the target machine.
+
 To build, test, and run the app in one step:
 
 ```powershell
@@ -58,7 +71,7 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 ## Project layout
 
 - `src/JobTracker.Domain`: entities (`JobApplication`, `StatusHistory`, `Interview`), enums, and business rules.
-- `src/JobTracker.Application`: use cases, CSV import, export, ghosting check, and statistics.
+- `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
 - `src/JobTracker.CLI`: console commands for `list`, `add`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
@@ -77,3 +90,7 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 - The database schema is created once by `EnsureCreated`. If the model changes, delete `jobtracker.db` and re-import your CSV.
 - CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
 - No scraping of job boards. Import is manual via file.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
