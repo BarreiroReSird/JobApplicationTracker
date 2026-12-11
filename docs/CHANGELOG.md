@@ -15,6 +15,8 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Multi-format import for CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables and PDF files.
 - Shared tabular readers for delimited text, Excel, OpenDocument, HTML and PDF.
 - Portuguese and English header detection for imported tables.
+- Shared custom styles for buttons, text boxes, drop-downs, list items and tooltips, consistent across all five color palettes.
+- pt-PT and English CSV import samples covering all supported columns.
 - Tolerant text decoding for CSV, TSV and HTML imports, including UTF-8 BOM, UTF-16, UTF-32 and Latin-1 fallback.
 - Excel friendly CSV export with semicolon separators and a UTF-8 BOM for Excel pt-PT.
 - Detailed import results with imported, duplicate and invalid row counts.

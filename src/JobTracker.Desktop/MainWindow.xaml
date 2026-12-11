@@ -524,11 +524,11 @@
                         <StackPanel>
                             <TextBlock Text="Aparência" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
                             <TextBlock Text="Paleta" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox x:Name="PaletteBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" Margin="0,0,0,10" SelectionChanged="PaletteBox_SelectionChanged"/>
+                            <ComboBox x:Name="PaletteBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,10" SelectionChanged="PaletteBox_SelectionChanged"/>
                             <TextBlock Text="Alinhamento do texto" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox x:Name="AlignmentBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" Margin="0,0,0,10" SelectionChanged="AlignmentBox_SelectionChanged"/>
+                            <ComboBox x:Name="AlignmentBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,10" SelectionChanged="AlignmentBox_SelectionChanged"/>
                             <TextBlock Text="Densidade" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox x:Name="DensityBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" Margin="0,0,0,10" SelectionChanged="DensityBox_SelectionChanged"/>
+                            <ComboBox x:Name="DensityBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,10" SelectionChanged="DensityBox_SelectionChanged"/>
                         </StackPanel>
                     </Border>
 
@@ -536,7 +536,7 @@
                         <StackPanel>
                             <TextBlock Text="Lista de Candidaturas" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
                             <TextBlock Text="Ordenação por defeito" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                            <ComboBox x:Name="SortBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" Margin="0,0,0,10" SelectionChanged="SortBox_SelectionChanged"/>
+                            <ComboBox x:Name="SortBox" Padding="8,4" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,10" SelectionChanged="SortBox_SelectionChanged"/>
                         </StackPanel>
                     </Border>
 
