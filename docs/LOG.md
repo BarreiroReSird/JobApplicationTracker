@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - ci: simplify workflows for a stable first run
+
+- **Done:** Removed the NuGet cache option from setup-dotnet because the repo has no packages.lock.json, and removed the CodeQL workflow until code scanning is enabled in the repository settings. Kept the test workflow and the publish workflow.
+- **Files touched:** .github/workflows/tests.yml, .github/workflows/publish.yml, .github/workflows/codeql.yml, docs/LOG.md
+- **Next step:** Push the branch and confirm the test run is green in the Actions tab.
+
 ## [2026-12-11] - ci: add GitHub Actions workflows
 
 - **Done:** Added a test workflow that restores, builds and runs the xUnit suite on every push and pull request, a publish workflow that packages the Release build as an artifact and creates a GitHub Release on version tags, and a CodeQL workflow for static security analysis of the C# code.
