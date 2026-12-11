@@ -1,5 +1,17 @@
 ﻿# LOG.md
 
+## [2026-12-11] - docs: refresh changelog and trim completed backlog
+
+- **Done:** Updated the public changelog with the dashboard layout fix and refreshed the work log after the import, backup, grid, theme and CLI update. Removed completed items from the private task backlog and kept only optional future ideas.
+- **Files touched:** docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
+
+## [2026-12-11] - fix: keep dashboard panels side by side
+
+- **Done:** Restored the missing grid column on the dashboard status distribution card so it no longer renders over the ghosting alerts panel.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, docs/LOG.md
+- **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
+
 ## [2026-12-09] - feat: add import result, backups, grid tools, themes and CLI
 
 - **Done:** Import now returns detailed counts for imported, duplicate and invalid rows. Text imports decode UTF-8, UTF-16, UTF-32 and Latin-1 style files. Added automatic SQLite and CSV backups with a configurable limit and an open-folder button. Added grid column hiding, manual sorting, alignment, density and default sort. Ported five color palettes and applied them to the main and secondary windows. Reorganized settings and added working CLI commands.
