@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - ci: add GitHub Actions workflows
+
+- **Done:** Added a test workflow that restores, builds and runs the xUnit suite on every push and pull request, a publish workflow that packages the Release build as an artifact and creates a GitHub Release on version tags, and a CodeQL workflow for static security analysis of the C# code.
+- **Files touched:** .github/workflows/tests.yml, .github/workflows/publish.yml, .github/workflows/codeql.yml, docs/LOG.md
+- **Next step:** Push the branch and open a pull request to run the new workflows.
+
 ## [2026-12-11] - docs: make README commands single-line and document data model
 
 - **Done:** Rewrote the README command blocks as single lines like the publish command, noted that the desktop interface is in pt-PT, mentioned the 97 xUnit tests, and added a short data model section with the status cycle and date rules.
