@@ -14,6 +14,9 @@ public class ImportedApplication
     public string CompanyWebsite { get; set; } = string.Empty;
     public string SalaryRange { get; set; } = string.Empty;
     public string AskedSalaryRange { get; set; } = string.Empty;
+    public string TechStack { get; set; } = string.Empty;
+    public int? ContractMonths { get; set; }
+    public string Notes { get; set; } = string.Empty;
     public DateTimeOffset AppliedAt { get; set; }
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Applied;
     public DateTimeOffset? StatusChangedAt { get; set; }

@@ -157,6 +157,9 @@ public static class ApplicationTableImporter
             CompanyWebsite = CleanValue(Get("companywebsite")),
             SalaryRange = CleanValue(Get("salary")),
             AskedSalaryRange = CleanValue(Get("askedsalary")),
+            TechStack = CleanValue(Get("techstack")),
+            ContractMonths = ParseContractMonths(Get("contractmonths")),
+            Notes = CleanValue(Get("notes")),
             AppliedAt = appliedAtValue,
             Status = status,
             StatusChangedAt = status switch
@@ -167,6 +170,25 @@ public static class ApplicationTableImporter
             },
             InterviewDates = interviewDates
         };
+    }
+
+    private static int? ParseContractMonths(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var months))
+        {
+            return months >= 0 ? months : null;
+        }
+
+        var digits = new string(trimmed.TakeWhile(char.IsDigit).ToArray());
+        return int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out months) && months >= 0
+            ? months
+            : null;
     }
 
     private static DateTimeOffset? ParseDate(string value)
