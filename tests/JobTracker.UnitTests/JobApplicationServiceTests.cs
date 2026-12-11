@@ -330,6 +330,57 @@ public class JobApplicationServiceTests
     }
 
     [Fact]
+    public async Task FindDuplicateAsync_SameCompanyRoleAndDate_ReturnsApplication()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Acme", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        var service = CreateService(app);
+
+        var duplicate = await service.FindDuplicateAsync(" acme ", "DEV", appliedAt);
+
+        Assert.Same(app, duplicate);
+    }
+
+    [Fact]
+    public async Task FindDuplicateAsync_DifferentDateOrExcludedId_ReturnsNull()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Acme", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        var service = CreateService(app);
+
+        Assert.Null(await service.FindDuplicateAsync("Acme", "Dev", appliedAt.AddDays(1)));
+        Assert.Null(await service.FindDuplicateAsync("Acme", "Dev", appliedAt, excludeId: app.Id));
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_KeepsTechStackContractMonthsAndNotes()
+    {
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                TechStack = "C#, .NET",
+                ContractMonths = 12,
+                Notes = "Referrer: Ana",
+                AppliedAt = new DateTimeOffset(2026, 11, 18, 0, 0, 0, TimeSpan.Zero)
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(1, result.Imported);
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal("C#, .NET", app.TechStack);
+        Assert.Equal(12, app.ContractMonths.GetValueOrDefault());
+        Assert.Equal("Referrer: Ana", app.Notes);
+    }
+
+    [Fact]
     public async Task DeleteApplicationAsync_ExistingApplication_RemovesIt()
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
