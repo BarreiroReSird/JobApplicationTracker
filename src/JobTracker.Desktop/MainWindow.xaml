@@ -205,6 +205,28 @@
                           Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource Surface}"
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Border}"
                           HeadersVisibility="Column" BorderThickness="0" RowHeight="45" ColumnHeaderStyle="{StaticResource ColumnHeaderStyle}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Applied">
+                                    <Setter Property="Background" Value="{DynamicResource RowApplied}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Interview">
+                                    <Setter Property="Background" Value="{DynamicResource RowInterview}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Rejected">
+                                    <Setter Property="Background" Value="{DynamicResource RowRejected}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Ghosted">
+                                    <Setter Property="Background" Value="{DynamicResource RowGhosted}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
                     <DataGrid.CellStyle>
                         <Style TargetType="DataGridCell">
                             <Setter Property="BorderThickness" Value="0"/>
