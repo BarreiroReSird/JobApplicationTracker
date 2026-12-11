@@ -1,5 +1,29 @@
 ﻿# LOG.md
 
+## [2026-12-11] - feat: complete optional release features
+
+- **Done:** Added status row colors, follow-up dates with overdue Dashboard reminders and import/export support, CLI status and ghost list commands, optional sample data and a splash screen with assembly branding. Existing databases get the new FollowUpAt column on startup. Added tests for follow-up filtering, seed data and the new export columns. Build passes with 0 warnings and all 90 tests pass.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Application/Services/SampleApplications.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Desktop/EditApplicationWindow.xaml, src/JobTracker.Desktop/EditApplicationWindow.xaml.cs, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/JobTracker.Desktop.csproj, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Desktop/SplashWindow.xaml, src/JobTracker.Desktop/SplashWindow.xaml.cs, src/JobTracker.Desktop/ThemePalette.cs, src/JobTracker.CLI/Program.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Review the next version backlog and pick the highest value item.
+
+## [2026-12-11] - fix: clarify CSV export button labels
+
+- **Done:** Renamed the two CSV buttons to "Exportar CSV (programas)" and "Exportar CSV (Excel)" and added tooltips that explain which one to use. Updated the changelog wording.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like row colors by status or CLI status commands.
+
+## [2026-12-11] - feat: add Excel friendly CSV export
+
+- **Done:** Added a semicolon separated CSV export with a UTF-8 BOM for Excel pt-PT, plus a new export button in the applications toolbar. The regular comma separated CSV export is unchanged. Added a unit test for the semicolon delimiter and escaping, and updated the README and changelog.
+- **Files touched:** src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like row colors by status or CLI status commands.
+
+## [2026-12-11] - feat: include notes and status history in CSV backups
+
+- **Done:** Added a backup CSV export that keeps notes and status history, and switched automatic backups to use it. The normal CSV export keeps the same columns as before. Added a unit test for the new columns and updated the backup wording in the README and changelog.
+- **Files touched:** src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Desktop/BackupService.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like Excel friendly CSV export or CLI status commands.
+
 ## [2026-12-11] - test: use neutral sample data in unit tests
 
 - **Done:** Replaced test fixture values that came from real applications with neutral placeholders, including company names, locations and links.

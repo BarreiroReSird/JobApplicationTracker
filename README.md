@@ -34,16 +34,20 @@ The SQLite database (`jobtracker.db`) is created automatically next to the app o
 - Add, edit (double-click a row), filter, search, and delete applications.
 - Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
-- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
+- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/rejected/hired dates, and up to 5 interview dates.
 - Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
-- Export the list to CSV or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
+- Export the list to CSV, Excel friendly CSV (semicolon separated with a UTF-8 BOM), or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
-- Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, status distribution, and recent applications.
+- Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
+- Follow-up date per application, with overdue reminders shown separately from ghosting risk.
+- Grid rows use a subtle color per status, and the selected row uses the accent color.
+- Optional sample data button in settings, available only when the list is empty.
+- Splash screen on startup and assembly metadata for release builds.
 - Accent and whitespace-insensitive search across all text fields.
 - Grid extras: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment, and compact density.
 - Five color palettes plus grid and backup settings in the settings page.
-- Automatic backups on startup, close, and after data changes. Each backup keeps a SQLite copy for recovery and a CSV copy for people, with a configurable limit.
+- Automatic backups on startup, close, and after data changes. Each backup keeps a SQLite copy for recovery and a CSV copy with notes and status history for reading, with a configurable limit.
 
 ## Useful commands
 
@@ -68,13 +72,20 @@ To build, test, and run the app in one step:
 dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 ```
 
+CLI examples:
+
+```powershell
+dotnet run --project src/JobTracker.CLI -- status 1 Interview
+dotnet run --project src/JobTracker.CLI -- ghosts 30
+```
+
 ## Project layout
 
 - `src/JobTracker.Domain`: entities (`JobApplication`, `StatusHistory`, `Interview`), enums, and business rules.
 - `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console commands for `list`, `add`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import/export.
 
@@ -82,13 +93,13 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 
 - Clean layering: the UI never touches the database directly. The window calls `JobApplicationService`, which uses `IJobApplicationRepository`.
 - Status transitions live in the domain entity, so invalid moves are rejected in one place and recorded in `StatusHistory`.
-- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations.
+- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. The `FollowUpAt` column is added automatically to existing databases on startup.
 
 ## Limits
 
 - Local single-user app. No login, sync, or cloud.
-- The database schema is created once by `EnsureCreated`. If the model changes, delete `jobtracker.db` and re-import your CSV.
-- CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
+- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `jobtracker.db` and re-import your CSV.
+- CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
 
 ## License
