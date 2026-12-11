@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - docs: replace CSV sample with pt-PT and English versions
+
+- **Done:** Removed the old sample file and added two clean UTF-8 samples that the importer accepts: JAT-Importer-Sample-pt.csv with Portuguese headers and JAT-Importer-Sample-en.csv with English headers. Both cover all supported columns and import with the expected statuses.
+- **Files touched:** csv-files/JAT-Importer-Sample.csv, csv-files/JAT-Importer-Sample-pt.csv, csv-files/JAT-Importer-Sample-en.csv, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Push the branch and open a pull request.
+
 ## [2026-12-11] - feat: add shared custom styles for common controls
 
 - **Done:** Created a shared ControlStyles dictionary merged in App.xaml with custom templates for Button, TextBox, ComboBox, ListBoxItem and ToolTip, all driven by the color palettes. Removed the duplicated button styles from the dialog windows, fixed the ComboBox template so the drop-down arrow no longer overlaps the selected text, and gave the settings drop-downs a minimum width.
