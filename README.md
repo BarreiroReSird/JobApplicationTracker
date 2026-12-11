@@ -31,6 +31,16 @@ The SQLite database (`jobtracker.db`) is created automatically in `local/private
 
 The desktop interface is in European Portuguese (pt-PT). The code, README and tests are in English.
 
+## Screenshots
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Applications list](docs/screenshots/applications.png)
+
+![Reports](docs/screenshots/reports.png)
+
+![Settings](docs/screenshots/settings.png)
+
 ## Features
 
 - Add, edit (double-click a row), filter, search, and delete applications.
@@ -81,7 +91,7 @@ dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --proj
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
 - `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
-- `csv-files/`: sample CSV files for import/export.
+- `csv-files/`: sample CSV files for import testing, in pt-PT and English.
 
 ## Data model
 
@@ -103,6 +113,7 @@ The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected
 - The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
 - CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
+- The DatePicker calendar popup and scroll bars still use the default Windows style.
 
 ## License
 
