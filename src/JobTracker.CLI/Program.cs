@@ -14,6 +14,7 @@ var options = new DbContextOptionsBuilder<AppDbContext>()
 
 await using var context = new AppDbContext(options);
 await context.Database.EnsureCreatedAsync();
+DatabaseSchema.EnsureCurrentColumns(context);
 
 var repository = new JobApplicationRepository(context);
 var service = new JobApplicationService(repository);
@@ -42,6 +43,12 @@ switch (command)
     case "stats":
         await ShowStats(service);
         break;
+    case "status":
+        await UpdateStatus(service, args.Skip(1).ToArray());
+        break;
+    case "ghosts":
+        await ListGhosts(service, args.Skip(1).ToArray());
+        break;
     default:
         PrintUsage();
         break;
@@ -54,12 +61,15 @@ static void PrintUsage()
     Console.WriteLine("Usage:");
     Console.WriteLine("  list                                    List all applications");
     Console.WriteLine("  add <company> <role> [workmodel] [location] [source]");
+    Console.WriteLine("  status <id> <status>                     Update the status of an application");
+    Console.WriteLine("  ghosts [days]                            List possible ghosts, default 21 days");
     Console.WriteLine("  import <file>                            Import applications from a file");
     Console.WriteLine("  export <file>                            Export applications to CSV");
     Console.WriteLine("  stats                                   Show application statistics");
     Console.WriteLine();
     Console.WriteLine("Database path: set JOBTRACKER_DB or use the default jobtracker.db next to the exe.");
     Console.WriteLine("Work models: Remote, OnSite, Hybrid");
+    Console.WriteLine("Statuses: Applied, Interview, Rejected, Ghosted");
 }
 
 static async Task ListApplications(JobApplicationService service)
@@ -149,6 +159,61 @@ static async Task ExportApplications(JobApplicationService service, string[] arg
     var apps = await service.GetApplicationsAsync();
     await File.WriteAllTextAsync(args[0], ExportService.ApplicationsToCsv(apps));
     Console.WriteLine($"Exported {apps.Count} application(s) to {args[0]}.");
+}
+
+static async Task UpdateStatus(JobApplicationService service, string[] args)
+{
+    if (args.Length < 2 ||
+        !int.TryParse(args[0], out var id) ||
+        !Enum.TryParse<ApplicationStatus>(args[1], ignoreCase: true, out var status))
+    {
+        Console.WriteLine("Usage: status <id> <status>");
+        Console.WriteLine("Statuses: Applied, Interview, Rejected, Ghosted");
+        return;
+    }
+
+    var apps = await service.GetApplicationsAsync();
+    var app = apps.FirstOrDefault(a => a.Id == id);
+    if (app == null)
+    {
+        Console.WriteLine($"Error: application {id} was not found.");
+        return;
+    }
+
+    try
+    {
+        await service.UpdateStatusAsync(id, status, "Status updated from the CLI");
+        Console.WriteLine($"{app.CompanyName} - {app.RoleTitle}: {status}.");
+    }
+    catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+    }
+}
+
+static async Task ListGhosts(JobApplicationService service, string[] args)
+{
+    var days = 21;
+    if (args.Length > 0 && (!int.TryParse(args[0], out days) || days <= 0))
+    {
+        Console.WriteLine("Usage: ghosts [days]");
+        return;
+    }
+
+    var ghosts = await service.GetPossibleGhostsAsync(days);
+    if (ghosts.Count == 0)
+    {
+        Console.WriteLine("No possible ghosts found.");
+        return;
+    }
+
+    foreach (var app in ghosts)
+    {
+        var inactiveDays = (int)(DateTimeOffset.UtcNow - app.LastUpdatedAt).TotalDays;
+        Console.WriteLine($"{app.Id}. {app.CompanyName} - {app.RoleTitle} ({inactiveDays} days without update)");
+    }
+
+    Console.WriteLine($"\n{ghosts.Count} possible ghost(s).");
 }
 
 static async Task ShowStats(JobApplicationService service)
