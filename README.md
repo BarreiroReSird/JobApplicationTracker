@@ -51,11 +51,10 @@ The SQLite database (`jobtracker.db`) is created automatically in `local/private
 
 ## Useful commands
 
+Restore, build, test and run the app in one line:
+
 ```powershell
-dotnet restore JobTracker.sln
-dotnet build JobTracker.sln
-dotnet test JobTracker.sln
-dotnet run --project src/JobTracker.Desktop
+dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
 ```
 
 To publish a release build and create a shortcut on the project root, run this one line:
@@ -66,17 +65,10 @@ dotnet publish src/JobTracker.Desktop -c Release; $d="$PWD\src\JobTracker.Deskto
 
 This creates `JobTracker.lnk` in the project root. The app still runs from the `publish` folder, but the database, settings and backups live in `local/private-data`, outside the build output. The app needs the .NET 10 runtime on the target machine.
 
-To build, test, and run the app in one step:
-
-```powershell
-dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
-```
-
 CLI examples:
 
 ```powershell
-dotnet run --project src/JobTracker.CLI -- status 1 Interview
-dotnet run --project src/JobTracker.CLI -- ghosts 30
+dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --project src/JobTracker.CLI -- ghosts 30
 ```
 
 ## Project layout
