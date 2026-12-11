@@ -2,7 +2,7 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
-## 2026-12-11 - v0.1.0-alpha.1
+## 2026-12-11 - v0.1.0
 
 First alpha pre-release. Everything below ships in this tag.
 
