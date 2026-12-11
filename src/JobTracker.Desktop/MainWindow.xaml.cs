@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using JobTracker.Application.Import;
@@ -15,8 +16,22 @@ using Microsoft.Win32;
 
 namespace JobTracker.Desktop;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private HorizontalAlignment _headerTextAlignment = HorizontalAlignment.Left;
+
+    public HorizontalAlignment HeaderTextAlignment
+    {
+        get => _headerTextAlignment;
+        private set
+        {
+            _headerTextAlignment = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HeaderTextAlignment)));
+        }
+    }
+
     private readonly JobApplicationService _service;
     private List<JobApplication> _allApps = new();
     private List<JobApplication> _filteredApps = new();
@@ -47,13 +62,22 @@ public partial class MainWindow : Window
             .ToList();
         ApplySavedColumnOrder();
         GhostDaysBox.Text = _settings.GhostInactiveDays.ToString();
+        InitAlignmentBox();
+        InitPaletteBox();
+        InitListBoxes();
+        BackupMaxBox.Text = _settings.BackupMaxCount.ToString();
+        ApplyTextAlignment();
+        ApplyDensity();
+        ApplyTheme();
         await LoadDataAsync();
         await LoadDashboardAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
     private async Task LoadDataAsync()
     {
         _allApps = await _service.GetApplicationsAsync();
+        UpdateColumnVisibility();
         ApplyFilter();
 
         var stats = await _service.GetStatisticsAsync();
@@ -61,6 +85,63 @@ public partial class MainWindow : Window
         ResponseRateText.Text = $"{stats.ResponseRate}%";
         InterviewRateText.Text = $"{stats.InterviewRate}%";
         AvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
+    }
+
+    private void UpdateColumnVisibility()
+    {
+        var coreHeaders = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Empresa", "Cargo", "Estado", "Candidatura"
+        };
+
+        foreach (var column in ApplicationsGrid.Columns)
+        {
+            var header = column.Header?.ToString() ?? string.Empty;
+            if (coreHeaders.Contains(header) || column is DataGridTemplateColumn)
+            {
+                column.Visibility = Visibility.Visible;
+                continue;
+            }
+
+            if (column is not DataGridBoundColumn bound || bound.Binding is not Binding binding)
+            {
+                column.Visibility = Visibility.Visible;
+                continue;
+            }
+
+            var path = binding.Path?.Path;
+            var property = string.IsNullOrEmpty(path)
+                ? null
+                : typeof(JobApplication).GetProperty(path);
+
+            column.Visibility = HasVisibleValue(property) ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private bool HasVisibleValue(System.Reflection.PropertyInfo? property)
+    {
+        if (property == null || _allApps.Count == 0)
+        {
+            return true;
+        }
+
+        foreach (var app in _allApps)
+        {
+            var value = property.GetValue(app);
+            if (value == null)
+            {
+                continue;
+            }
+
+            if (value is string text && string.IsNullOrWhiteSpace(text))
+            {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private void ApplyFilter()
@@ -91,7 +172,97 @@ public partial class MainWindow : Window
         }
 
         _filteredApps = result.ToList();
-        ApplicationsGrid.ItemsSource = _filteredApps;
+        var view = new ListCollectionView(_filteredApps);
+        ApplicationsGrid.ItemsSource = view;
+
+        var activeSort = ApplicationsGrid.Columns
+            .Select(c => (Property: (c as DataGridBoundColumn)?.Binding is Binding b ? b.Path?.Path : null, c.SortDirection))
+            .FirstOrDefault(x => x.SortDirection is not null && x.Property is not null);
+
+        if (activeSort.Property is not null && activeSort.SortDirection is { } direction)
+        {
+            SetSort(view, activeSort.Property, direction);
+        }
+        else
+        {
+            ApplyDefaultSort(view);
+        }
+    }
+
+    private void ApplicationsGrid_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+        if (ApplicationsGrid.ItemsSource is not ListCollectionView view ||
+            e.Column is not DataGridBoundColumn bound ||
+            bound.Binding is not Binding binding)
+        {
+            return;
+        }
+
+        var property = binding.Path?.Path;
+        if (string.IsNullOrEmpty(property))
+        {
+            return;
+        }
+
+        var next = e.Column.SortDirection switch
+        {
+            null => ListSortDirection.Ascending,
+            ListSortDirection.Ascending => ListSortDirection.Descending,
+            _ => (ListSortDirection?)null
+        };
+
+        if (next is { } direction)
+        {
+            SetSort(view, property, direction);
+        }
+        else
+        {
+            ApplyDefaultSort(view);
+        }
+    }
+
+    private void SetSort(ListCollectionView view, string property, ListSortDirection direction)
+    {
+        view.SortDescriptions.Clear();
+        foreach (var column in ApplicationsGrid.Columns)
+        {
+            column.SortDirection = null;
+        }
+
+        view.SortDescriptions.Add(new SortDescription(property, direction));
+        var sortColumn = ApplicationsGrid.Columns
+            .OfType<DataGridBoundColumn>()
+            .FirstOrDefault(c => (c.Binding as Binding)?.Path?.Path == property);
+        if (sortColumn is not null)
+        {
+            sortColumn.SortDirection = direction;
+        }
+    }
+
+    private void ApplyDefaultSort(ListCollectionView view)
+    {
+        view.SortDescriptions.Clear();
+        foreach (var column in ApplicationsGrid.Columns)
+        {
+            column.SortDirection = null;
+        }
+
+        var (property, direction) = _settings.GridSort switch
+        {
+            "CompanyName" => ("CompanyName", ListSortDirection.Ascending),
+            "AppliedAt" => ("AppliedAt", ListSortDirection.Descending),
+            _ => ("LastUpdatedAt", ListSortDirection.Descending)
+        };
+
+        view.SortDescriptions.Add(new SortDescription(property, direction));
+        var sortColumn = ApplicationsGrid.Columns
+            .OfType<DataGridBoundColumn>()
+            .FirstOrDefault(c => (c.Binding as Binding)?.Path?.Path == property);
+        if (sortColumn is not null)
+        {
+            sortColumn.SortDirection = direction;
+        }
     }
 
     private void UpdateStatusControls()
@@ -132,6 +303,7 @@ public partial class MainWindow : Window
         if (editWindow.ShowDialog() == true)
         {
             await LoadDataAsync();
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
 
@@ -142,6 +314,7 @@ public partial class MainWindow : Window
         if (addWindow.ShowDialog() == true)
         {
             await LoadDataAsync();
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
 
@@ -179,11 +352,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        var imported = await _service.ImportApplicationsAsync(items);
+        var result = await _service.ImportApplicationsAsync(items);
         MessageBox.Show(
-            $"Importadas {imported} candidatura(s). {items.Count - imported} linha(s) foram ignoradas por serem duplicadas ou inválidas.",
+            $"Importadas {result.Imported} candidatura(s). {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).",
             "Importação Concluída");
         await LoadDataAsync();
+        if (result.Imported > 0)
+        {
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        }
     }
 
     private void ExportCsv_Click(object sender, RoutedEventArgs e)
@@ -236,8 +413,168 @@ public partial class MainWindow : Window
         }
 
         _settings.GhostInactiveDays = days;
+
+        if (int.TryParse(BackupMaxBox.Text.Trim(), out var maxBackups))
+        {
+            _settings.BackupMaxCount = Math.Clamp(maxBackups, 1, 999);
+            BackupMaxBox.Text = _settings.BackupMaxCount.ToString();
+        }
+
         _settings.Save();
         MessageBox.Show("Definições guardadas.", "Definições");
+    }
+
+    private void InitAlignmentBox()
+    {
+        AlignmentBox.Items.Add("Esquerda");
+        AlignmentBox.Items.Add("Centro");
+        AlignmentBox.Items.Add("Direita");
+        AlignmentBox.SelectedItem = _settings.GridTextAlignment switch
+        {
+            "Center" => "Centro",
+            "Right" => "Direita",
+            _ => "Esquerda"
+        };
+    }
+
+    private void AlignmentBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AlignmentBox.SelectedItem is not string label)
+        {
+            return;
+        }
+
+        _settings.GridTextAlignment = label switch
+        {
+            "Centro" => "Center",
+            "Direita" => "Right",
+            _ => "Left"
+        };
+        _settings.Save();
+        ApplyTextAlignment();
+    }
+
+    private void InitPaletteBox()
+    {
+        foreach (var name in ThemePalette.Names)
+        {
+            PaletteBox.Items.Add(ThemePalette.DisplayName(name));
+        }
+
+        PaletteBox.SelectedItem = ThemePalette.DisplayName(_settings.ColorPalette);
+    }
+
+    private void PaletteBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PaletteBox.SelectedItem is not string displayName)
+        {
+            return;
+        }
+
+        var palette = ThemePalette.KeyForDisplayName(displayName);
+        _settings.ColorPalette = palette;
+        _settings.Save();
+        ThemePalette.Apply(palette);
+        SetActiveNav(_activeNav ?? NavApplications);
+    }
+
+    private void InitListBoxes()
+    {
+        SortBox.Items.Add("Última Atualização");
+        SortBox.Items.Add("Empresa");
+        SortBox.Items.Add("Candidatura");
+        SortBox.SelectedItem = _settings.GridSort switch
+        {
+            "CompanyName" => "Empresa",
+            "AppliedAt" => "Candidatura",
+            _ => "Última Atualização"
+        };
+
+        DensityBox.Items.Add("Confortável");
+        DensityBox.Items.Add("Compacto");
+        DensityBox.SelectedItem = _settings.GridDensity == "Compact" ? "Compacto" : "Confortável";
+    }
+
+    private void SortBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SortBox.SelectedItem is not string label)
+        {
+            return;
+        }
+
+        _settings.GridSort = label switch
+        {
+            "Empresa" => "CompanyName",
+            "Candidatura" => "AppliedAt",
+            _ => "LastUpdatedAt"
+        };
+        _settings.Save();
+        ApplyFilter();
+    }
+
+    private void DensityBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DensityBox.SelectedItem is not string label)
+        {
+            return;
+        }
+
+        _settings.GridDensity = label == "Compacto" ? "Compact" : "Comfortable";
+        _settings.Save();
+        ApplyDensity();
+    }
+
+    private void ApplyDensity()
+    {
+        ApplicationsGrid.RowHeight = _settings.GridDensity == "Compact" ? 32 : 45;
+    }
+
+    private void ApplyTextAlignment()
+    {
+        var alignment = _settings.GridTextAlignment switch
+        {
+            "Center" => TextAlignment.Center,
+            "Right" => TextAlignment.Right,
+            _ => TextAlignment.Left
+        };
+
+        var baseStyle = (Style)FindResource("CellTextStyle");
+        foreach (var column in ApplicationsGrid.Columns.OfType<DataGridTextColumn>())
+        {
+            var style = new Style(typeof(TextBlock), baseStyle);
+            style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignment));
+            column.ElementStyle = style;
+        }
+
+        HeaderTextAlignment = alignment switch
+        {
+            TextAlignment.Center => HorizontalAlignment.Center,
+            TextAlignment.Right => HorizontalAlignment.Right,
+            _ => HorizontalAlignment.Left
+        };
+    }
+
+    private void ApplyTheme()
+    {
+        ThemePalette.Apply(_settings.ColorPalette);
+    }
+
+    private void OpenBackups_Click(object sender, RoutedEventArgs e)
+    {
+        BackupService.OpenBackupsFolder();
+    }
+
+    private Border? _activeNav;
+
+    private void BackupMaxBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (int.TryParse(BackupMaxBox.Text, out var max) && max >= 1)
+        {
+            _settings.BackupMaxCount = Math.Min(max, 999);
+        }
+
+        _settings.Save();
+        BackupMaxBox.Text = _settings.BackupMaxCount.ToString();
     }
 
     private void ResetColumns_Click(object sender, RoutedEventArgs e)
@@ -354,6 +691,7 @@ public partial class MainWindow : Window
         await _service.MarkAsGhostedAsync(selected.App.Id, "Marcada como ghosted no painel");
         await LoadDashboardAsync();
         await LoadDataAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
     private void GoToReports_Click(object sender, RoutedEventArgs e)
@@ -363,10 +701,11 @@ public partial class MainWindow : Window
 
     private void SetActiveNav(Border active)
     {
-        var inactiveText = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
-        var inactiveIcon = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
-        var activeBrush = new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27));
-        var activeBackground = new SolidColorBrush(Color.FromRgb(0xE5, 0xE7, 0xEB));
+        _activeNav = active;
+        var inactiveText = (Brush)FindResource("TextSecondary");
+        var inactiveIcon = (Brush)FindResource("TextMuted");
+        var activeBrush = (Brush)FindResource("TextPrimary");
+        var activeBackground = (Brush)FindResource("NavActiveBackground");
 
         foreach (var nav in new[] { NavDashboard, NavApplications, NavReports, NavSettings })
         {
@@ -532,6 +871,15 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         SaveColumnOrder();
+        try
+        {
+            Task.Run(() => BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount))
+                .Wait(TimeSpan.FromSeconds(10));
+        }
+        catch
+        {
+            // Closing must never be blocked by a backup.
+        }
         base.OnClosing(e);
     }
 
@@ -626,6 +974,7 @@ public partial class MainWindow : Window
 
         await _service.DeleteApplicationAsync(app.Id);
         await LoadDataAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
     private async void DeleteAllButton_Click(object sender, RoutedEventArgs e)
@@ -642,6 +991,7 @@ public partial class MainWindow : Window
 
         await _service.DeleteAllApplicationsAsync();
         await LoadDataAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
     private class ReportRow

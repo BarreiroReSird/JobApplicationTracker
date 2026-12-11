@@ -3,13 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:JobTracker.Desktop"
         Title="Nova Candidatura" Height="720" Width="420" WindowStartupLocation="CenterOwner"
-        Background="#F3F4F6" FontFamily="Segoe UI" ResizeMode="NoResize">
+        Background="{DynamicResource WindowBackground}" FontFamily="Segoe UI" ResizeMode="NoResize"
+        TextElement.Foreground="{DynamicResource TextPrimary}">
     
     <Window.Resources>
         <local:WorkModelTextConverter x:Key="WorkModelText"/>
         <Style x:Key="BaseButton" TargetType="Button">
-            <Setter Property="Background" Value="#2563EB"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="20,10"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -25,17 +26,17 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1D4ED8"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentHover}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
         <Style x:Key="CancelButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Background" Value="#E5E7EB"/>
-            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="Background" Value="{DynamicResource CancelBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CancelForeground}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#D1D5DB"/>
+                    <Setter Property="Background" Value="{DynamicResource CancelHover}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -57,26 +58,26 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Nova Candidatura" FontSize="20" FontWeight="Bold" Foreground="#111827" Margin="0,0,0,20"/>
+        <TextBlock Grid.Row="0" Text="Nova Candidatura" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,20"/>
 
         <StackPanel Grid.Row="1" Margin="0,0,0,15">
-            <TextBlock Text="Empresa" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="CompanyBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Empresa" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="CompanyBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="0,0,0,15">
-            <TextBlock Text="Vaga (anúncio)" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="JobTitleBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Vaga (anúncio)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="JobTitleBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="3" Margin="0,0,0,15">
-            <TextBlock Text="Cargo" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="RoleBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Cargo" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="RoleBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="4" Margin="0,0,0,15">
-            <TextBlock Text="Tipo de Presença" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <ComboBox x:Name="WorkModelBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1">
+            <TextBlock Text="Tipo de Presença" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <ComboBox x:Name="WorkModelBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock Text="{Binding Converter={StaticResource WorkModelText}}"/>
@@ -86,38 +87,38 @@
         </StackPanel>
 
         <StackPanel Grid.Row="5" Margin="0,0,0,15">
-            <TextBlock Text="Localização" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="LocationBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Localização" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="LocationBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="6" Margin="0,0,0,15">
-            <TextBlock Text="Fonte" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="SourceBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Fonte" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="SourceBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="7" Margin="0,0,0,15">
-            <TextBlock Text="Link da Vaga" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="PostLinkBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Link da Vaga" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="PostLinkBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="8" Margin="0,0,0,15">
-            <TextBlock Text="Site da Empresa" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="CompanyWebsiteBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Site da Empresa" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="CompanyWebsiteBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="9" Margin="0,0,0,15">
-            <TextBlock Text="Salário (oferecido)" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="SalaryBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Salário (oferecido)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="SalaryBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="10" Margin="0,0,0,15">
-            <TextBlock Text="Salário Pedido" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="AskedSalaryBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Salário Pedido" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="AskedSalaryBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="11" Margin="0,0,0,15">
-            <TextBlock Text="Meses de Contrato" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
-            <TextBox x:Name="ContractMonthsBox" Padding="8,6" BorderBrush="#D1D5DB" BorderThickness="1"/>
+            <TextBlock Text="Meses de Contrato" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+            <TextBox x:Name="ContractMonthsBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
         </StackPanel>
 
         <StackPanel Grid.Row="13" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">

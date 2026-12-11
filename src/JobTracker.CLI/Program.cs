@@ -1,1 +1,165 @@
-﻿Console.WriteLine("Hello, World!");
+﻿using JobTracker.Application.Import;
+using JobTracker.Application.Services;
+using JobTracker.Domain.Enums;
+using JobTracker.Infrastructure.Data;
+using JobTracker.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+var dbPath = Environment.GetEnvironmentVariable("JOBTRACKER_DB")
+    ?? Path.Combine(AppContext.BaseDirectory, "jobtracker.db");
+
+var options = new DbContextOptionsBuilder<AppDbContext>()
+    .UseSqlite($"Data Source={dbPath}")
+    .Options;
+
+await using var context = new AppDbContext(options);
+await context.Database.EnsureCreatedAsync();
+
+var repository = new JobApplicationRepository(context);
+var service = new JobApplicationService(repository);
+
+if (args.Length == 0)
+{
+    PrintUsage();
+    return;
+}
+
+var command = args[0].ToLowerInvariant();
+switch (command)
+{
+    case "list":
+        await ListApplications(service);
+        break;
+    case "add":
+        await AddApplication(service, args.Skip(1).ToArray());
+        break;
+    case "import":
+        await ImportApplications(service, args.Skip(1).ToArray());
+        break;
+    case "export":
+        await ExportApplications(service, args.Skip(1).ToArray());
+        break;
+    case "stats":
+        await ShowStats(service);
+        break;
+    default:
+        PrintUsage();
+        break;
+}
+
+static void PrintUsage()
+{
+    Console.WriteLine("JobTracker CLI");
+    Console.WriteLine();
+    Console.WriteLine("Usage:");
+    Console.WriteLine("  list                                    List all applications");
+    Console.WriteLine("  add <company> <role> [workmodel] [location] [source]");
+    Console.WriteLine("  import <file>                            Import applications from a file");
+    Console.WriteLine("  export <file>                            Export applications to CSV");
+    Console.WriteLine("  stats                                   Show application statistics");
+    Console.WriteLine();
+    Console.WriteLine("Database path: set JOBTRACKER_DB or use the default jobtracker.db next to the exe.");
+    Console.WriteLine("Work models: Remote, OnSite, Hybrid");
+}
+
+static async Task ListApplications(JobApplicationService service)
+{
+    var apps = await service.GetApplicationsAsync();
+    if (apps.Count == 0)
+    {
+        Console.WriteLine("No applications found.");
+        return;
+    }
+
+    foreach (var app in apps.OrderBy(a => a.CompanyName).ThenBy(a => a.RoleTitle))
+    {
+        Console.WriteLine($"{app.CompanyName} - {app.RoleTitle} ({app.CurrentStatus}) [{app.AppliedAt:yyyy-MM-dd}]");
+    }
+
+    Console.WriteLine($"\n{apps.Count} application(s).");
+}
+
+static async Task AddApplication(JobApplicationService service, string[] args)
+{
+    if (args.Length < 2)
+    {
+        Console.WriteLine("Usage: add <company> <role> [workmodel] [location] [source]");
+        return;
+    }
+
+    if (!Enum.TryParse<WorkModel>(args.Length > 2 ? args[2] : "Hybrid", ignoreCase: true, out var workModel))
+    {
+        Console.WriteLine("Error: work model must be Remote, OnSite or Hybrid.");
+        return;
+    }
+
+    try
+    {
+        await service.AddApplicationAsync(
+            args[0],
+            args[1],
+            workModel,
+            location: args.Length > 3 ? args[3] : string.Empty,
+            source: args.Length > 4 ? args[4] : string.Empty);
+        Console.WriteLine("Application added.");
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+    }
+}
+
+static async Task ImportApplications(JobApplicationService service, string[] args)
+{
+    if (args.Length < 1 || !File.Exists(args[0]))
+    {
+        Console.WriteLine("Usage: import <file>");
+        return;
+    }
+
+    List<JobTracker.Application.Models.ImportedApplication> items;
+    try
+    {
+        items = ApplicationFileImporter.Import(args[0]);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+        return;
+    }
+
+    if (items.Count == 0)
+    {
+        Console.WriteLine("No valid applications found in the file.");
+        return;
+    }
+
+    var result = await service.ImportApplicationsAsync(items);
+    Console.WriteLine($"Imported {result.Imported} application(s). {result.Duplicates} duplicate(s), {result.Invalid} invalid row(s) skipped.");
+}
+
+static async Task ExportApplications(JobApplicationService service, string[] args)
+{
+    if (args.Length < 1)
+    {
+        Console.WriteLine("Usage: export <file>");
+        return;
+    }
+
+    var apps = await service.GetApplicationsAsync();
+    await File.WriteAllTextAsync(args[0], ExportService.ApplicationsToCsv(apps));
+    Console.WriteLine($"Exported {apps.Count} application(s) to {args[0]}.");
+}
+
+static async Task ShowStats(JobApplicationService service)
+{
+    var stats = await service.GetStatisticsAsync();
+    Console.WriteLine($"Total applications: {stats.TotalApplications}");
+    Console.WriteLine($"Response rate: {stats.ResponseRate}%");
+    Console.WriteLine($"Interview rate: {stats.InterviewRate}%");
+    Console.WriteLine($"Ghost rate: {stats.GhostRate}%");
+    Console.WriteLine($"Hired: {stats.HiredCount}");
+    Console.WriteLine($"Average response days: {stats.AverageResponseDays}");
+    Console.WriteLine($"Average interview days: {stats.AverageInterviewDays}");
+    Console.WriteLine($"Average rejection days: {stats.AverageRejectionDays}");
+}

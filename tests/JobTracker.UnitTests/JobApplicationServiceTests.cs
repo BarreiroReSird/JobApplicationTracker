@@ -286,14 +286,47 @@ public class JobApplicationServiceTests
         repository.Seed(new[] { existing });
         var service = new JobApplicationService(repository);
 
-        var imported = await service.ImportApplicationsAsync(items);
+        var result = await service.ImportApplicationsAsync(items);
 
-        Assert.Equal(1, imported);
+        Assert.Equal(1, result.Imported);
+        Assert.Equal(1, result.Duplicates);
+        Assert.Equal(0, result.Invalid);
         var apps = await repository.GetAllAsync();
         Assert.Equal(2, apps.Count);
         var emergn = apps.First(a => a.CompanyName == "Emergn");
         Assert.Equal(ApplicationStatus.Rejected, emergn.CurrentStatus);
         Assert.Single(emergn.StatusHistory);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_InvalidRow_CountsInvalidAndContinues()
+    {
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "   ",
+                RoleTitle = "Developer",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero)
+            },
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Developer",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = new DateTimeOffset(2026, 11, 18, 0, 0, 0, TimeSpan.Zero)
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(1, result.Imported);
+        Assert.Equal(0, result.Duplicates);
+        Assert.Equal(1, result.Invalid);
+        Assert.Single(await repository.GetAllAsync());
     }
 
     [Fact]
