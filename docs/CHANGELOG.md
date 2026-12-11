@@ -81,7 +81,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 ### Removed
 
 - Offer status removed from the application status flow.
-- HelloWindow sample replaced by the main WPF window.
+- The early sample window was replaced by the main WPF window.
 
 ### Changed
 
@@ -96,4 +96,4 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Application status and work model enums.
 - StatusHistory entity with status transition validation.
 - JobTracker.Desktop WPF project.
-- HelloWindow sample app.
+- Initial sample window app.

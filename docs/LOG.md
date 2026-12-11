@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - docs: neutralize early project history wording
+
+- **Done:** Reworded a few early history lines and a gitignore comment so the story reads as one continuous project with neutral wording.
+- **Files touched:** docs/CHANGELOG.md, docs/LOG.md, .gitignore
+- **Next step:** Continue with the next item in the backlog.
+
 ## [2026-12-11] - fix: keep tech stack, contract months and notes on file import
 
 - **Done:** The table importer recognized the tech stack, contract months and notes headers but never mapped them, so imported rows lost those fields. Added the properties to ImportedApplication, mapped the columns, passed them to the JobApplication constructor and added unit tests.
@@ -158,15 +164,15 @@
 
 ## [2026-11-19] - feat: add JobTracker.Desktop WPF window project
 
-- **Done:** Removed samples/HelloWindow and created JobTracker.Desktop WPF project linked to JobTracker.sln and JobTracker.Domain.
-- **Files touched:** JobTracker.sln, samples/HelloWindow/, src/JobTracker.Desktop/
+- **Done:** Removed the early sample window and created JobTracker.Desktop WPF project linked to JobTracker.sln and JobTracker.Domain.
+- **Files touched:** JobTracker.sln, the early sample window project, src/JobTracker.Desktop/
 - **Next step:** Create StatusHistory entity in JobTracker.Domain.
 
 ## [2026-11-19] - docs: align workflow docs and window-first roadmap
 
 - **Done:** Updated workflow guides for a desktop window from the start, B1 English, no em-dashes, and pre-commit doc updates.
 - **Files touched:** workflow docs
-- **Next step:** Decide whether to keep or remove samples/HelloWindow and create the StatusHistory entity.
+- **Next step:** Decide whether to keep or remove the early sample window and create the StatusHistory entity.
 
 ## [2026-11-19] - feat: add ApplicationStatus and WorkModel enums
 
