@@ -64,26 +64,34 @@ public partial class AddApplicationWindow : Window
             ToUtcDate(Interview5Picker.SelectedDate)
         };
 
-        await _service.AddApplicationAsync(
-            CompanyBox.Text,
-            RoleBox.Text,
-            selectedModel,
-            LocationBox.Text,
-            SourceBox.Text,
-            JobTitleBox.Text,
-            PostLinkBox.Text,
-            CompanyWebsiteBox.Text,
-            SalaryBox.Text,
-            AskedSalaryBox.Text,
-            contractMonths,
-            TechStackBox.Text,
-            NotesBox.Text,
-            appliedAt,
-            interviewDates
-        );
+        try
+        {
+            await _service.AddApplicationAsync(
+                CompanyBox.Text,
+                RoleBox.Text,
+                selectedModel,
+                LocationBox.Text,
+                SourceBox.Text,
+                JobTitleBox.Text,
+                PostLinkBox.Text,
+                CompanyWebsiteBox.Text,
+                SalaryBox.Text,
+                AskedSalaryBox.Text,
+                contractMonths,
+                TechStackBox.Text,
+                NotesBox.Text,
+                appliedAt,
+                interviewDates,
+                ToUtcDate(FollowUpPicker.SelectedDate)
+            );
 
-        DialogResult = true;
-        Close();
+            DialogResult = true;
+            Close();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            MessageBox.Show(ex.Message, "Erro de Validação");
+        }
     }
 
     private static DateTimeOffset? ToUtcDate(DateTime? date)

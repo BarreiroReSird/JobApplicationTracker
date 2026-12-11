@@ -205,6 +205,28 @@
                           Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource Surface}"
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Border}"
                           HeadersVisibility="Column" BorderThickness="0" RowHeight="45" ColumnHeaderStyle="{StaticResource ColumnHeaderStyle}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Applied">
+                                    <Setter Property="Background" Value="{DynamicResource RowApplied}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Interview">
+                                    <Setter Property="Background" Value="{DynamicResource RowInterview}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Rejected">
+                                    <Setter Property="Background" Value="{DynamicResource RowRejected}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Ghosted">
+                                    <Setter Property="Background" Value="{DynamicResource RowGhosted}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
                     <DataGrid.CellStyle>
                         <Style TargetType="DataGridCell">
                             <Setter Property="BorderThickness" Value="0"/>
@@ -223,6 +245,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Última Atualização" Binding="{Binding LastUpdatedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
                         <DataGridTextColumn Header="Candidatura" Binding="{Binding AppliedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Follow-up" Binding="{Binding FollowUpAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
                         <DataGridTextColumn Header="Rejeição" Binding="{Binding RejectedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
 
                         <DataGridTemplateColumn Header="Estado" Width="Auto">
@@ -314,7 +337,10 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Content="Importar" Padding="25,14" Margin="0,0,10,0" Click="ImportFile_Click"/>
-                        <Button Content="Exportar CSV" Padding="25,14" Margin="0,0,10,0" Click="ExportCsv_Click"/>
+                        <Button Content="Exportar CSV (programas)" Padding="25,14" Margin="0,0,10,0" Click="ExportCsv_Click"
+                                ToolTip="Ficheiro CSV com vírgulas. Bom para importar noutros programas. No Excel em português pode não separar as colunas."/>
+                        <Button Content="Exportar CSV (Excel)" Padding="25,14" Margin="0,0,10,0" Click="ExportExcelCsv_Click"
+                                ToolTip="Ficheiro CSV com ponto e vírgula. Abre no Excel em português com as colunas e acentos corretos."/>
                         <Button Content="Exportar Markdown" Padding="25,14" Margin="0,0,10,0" Click="ExportMarkdown_Click"/>
                         <Button Content="Exportar Resumo" Padding="25,14" Margin="0,0,10,0" Click="ExportSummary_Click"/>
                         <Button Content="Ordem das Colunas" Padding="25,14" Click="ColumnOrder_Click"/>
@@ -423,6 +449,25 @@
                         </Border>
                     </Grid>
 
+                    <!-- Follow-up Reminders -->
+                    <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Chart2}" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DashFollowUpTitle" Text="Follow-ups em atraso" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ListBox x:Name="DashFollowUpList" BorderThickness="0" Background="Transparent" MaxHeight="140">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="DashFollowUpEmpty" Text="Sem follow-ups em atraso de momento." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,8,0,0"/>
+                            <Button Content="Abrir Candidatura Selecionada" Padding="25,10" Margin="0,12,0,0" HorizontalAlignment="Left" Click="DashOpenFollowUp_Click"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Recent Applications -->
                     <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
                         <StackPanel>
@@ -507,7 +552,15 @@
                     <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
                         <StackPanel>
                             <TextBlock Text="Geral" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
-                            <TextBlock Text="Os dados ficam guardados num ficheiro SQLite local (jobtracker.db), junto à aplicação." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Os dados ficam guardados num ficheiro SQLite local (jobtracker.db), na pasta local/private-data do projeto." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock Text="Dados de Exemplo" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Adiciona algumas candidaturas de exemplo para experimentar a aplicação. Só está disponível quando a lista está vazia." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button Content="Carregar Dados de Exemplo" Padding="20,10" HorizontalAlignment="Left" Click="SeedExamples_Click"/>
                         </StackPanel>
                     </Border>
 

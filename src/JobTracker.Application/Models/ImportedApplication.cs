@@ -16,6 +16,7 @@ public class ImportedApplication
     public string AskedSalaryRange { get; set; } = string.Empty;
     public string TechStack { get; set; } = string.Empty;
     public int? ContractMonths { get; set; }
+    public DateTimeOffset? FollowUpAt { get; set; }
     public string Notes { get; set; } = string.Empty;
     public DateTimeOffset AppliedAt { get; set; }
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Applied;

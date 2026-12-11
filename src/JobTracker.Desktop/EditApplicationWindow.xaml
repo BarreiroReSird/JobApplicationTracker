@@ -136,6 +136,12 @@
                     <DatePicker x:Name="AppliedAtPicker"/>
                 </StackPanel>
 
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Data de Follow-up" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FollowUpPicker"/>
+                    <TextBlock Text="Opcional. Usa para lembrar quando deves voltar a contactar." FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>

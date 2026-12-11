@@ -51,6 +51,8 @@ public class JobApplication
 
     public int? ContractMonths { get; private set; }
 
+    public DateTimeOffset? FollowUpAt { get; private set; }
+
     public DateTimeOffset? InterviewDate1 => GetInterviewDate(1);
 
     public DateTimeOffset? InterviewDate2 => GetInterviewDate(2);
@@ -93,7 +95,8 @@ public class JobApplication
         string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        DateTimeOffset? followUpAt = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -118,6 +121,11 @@ public class JobApplication
             throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
         }
 
+        if (appliedAtValue.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
         CompanyName = normalizedCompanyName;
         JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
@@ -130,6 +138,7 @@ public class JobApplication
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         Notes = NormalizeText(notes);
         CurrentStatus = ApplicationStatus.Applied;
         AppliedAt = appliedAtValue.ToUniversalTime();
@@ -177,6 +186,11 @@ public class JobApplication
             throw new InvalidOperationException($"Interview round {round} already exists.");
         }
 
+        if (date.Date < AppliedAt.Date)
+        {
+            throw new ArgumentException("Interview date cannot be before the applied date.", nameof(date));
+        }
+
         _interviews.Add(new Interview(Id, round, date));
     }
 
@@ -206,7 +220,8 @@ public class JobApplication
         string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        DateTimeOffset? followUpAt = null)
     {
         var updatedAtValue = updatedAt ?? DateTimeOffset.UtcNow;
         if (updatedAtValue == default)
@@ -223,6 +238,7 @@ public class JobApplication
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         Notes = NormalizeText(notes);
         LastUpdatedAt = updatedAtValue.ToUniversalTime();
     }
@@ -244,7 +260,8 @@ public class JobApplication
         IReadOnlyList<DateTimeOffset?> interviewDates,
         int? contractMonths = null,
         DateTimeOffset? rejectedAt = null,
-        DateTimeOffset? hiredAt = null)
+        DateTimeOffset? hiredAt = null,
+        DateTimeOffset? followUpAt = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -268,6 +285,30 @@ public class JobApplication
             throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
         }
 
+        if (appliedAt.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
+        if (rejectedAt.HasValue && rejectedAt.Value.Date < appliedAt.Date)
+        {
+            throw new ArgumentException("Rejected at cannot be before the applied date.", nameof(rejectedAt));
+        }
+
+        if (hiredAt.HasValue && hiredAt.Value.Date < appliedAt.Date)
+        {
+            throw new ArgumentException("Hired at cannot be before the applied date.", nameof(hiredAt));
+        }
+
+        for (var i = 0; i < interviewDates.Count && i < 5; i++)
+        {
+            var interviewDate = interviewDates[i];
+            if (interviewDate.HasValue && interviewDate.Value.Date < appliedAt.Date)
+            {
+                throw new ArgumentException("Interview dates cannot be before the applied date.", nameof(interviewDates));
+            }
+        }
+
         CompanyName = normalizedCompanyName;
         JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
@@ -282,6 +323,7 @@ public class JobApplication
         Notes = NormalizeText(notes);
         AppliedAt = appliedAt.ToUniversalTime();
         ContractMonths = contractMonths;
+        FollowUpAt = followUpAt?.ToUniversalTime();
         RejectedAt = rejectedAt?.ToUniversalTime();
         HiredAt = hiredAt?.ToUniversalTime();
         LastUpdatedAt = DateTimeOffset.UtcNow;

@@ -38,6 +38,7 @@ public partial class EditApplicationWindow : Window
         NotesBox.Text = app.Notes;
 
         AppliedAtPicker.SelectedDate = app.AppliedAt.UtcDateTime;
+        FollowUpPicker.SelectedDate = app.FollowUpAt?.UtcDateTime;
         RejectedAtPicker.SelectedDate = app.RejectedAt?.UtcDateTime;
         HiredAtPicker.SelectedDate = app.HiredAt?.UtcDateTime;
         Interview1Picker.SelectedDate = app.InterviewDate1?.UtcDateTime;
@@ -120,7 +121,8 @@ public partial class EditApplicationWindow : Window
                 interviewDates,
                 contractMonths,
                 ToUtcDate(RejectedAtPicker.SelectedDate),
-                ToUtcDate(HiredAtPicker.SelectedDate));
+                ToUtcDate(HiredAtPicker.SelectedDate),
+                ToUtcDate(FollowUpPicker.SelectedDate));
 
             if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
             {

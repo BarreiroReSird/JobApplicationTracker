@@ -11,7 +11,7 @@ public static class BackupService
         try
         {
             var apps = await service.GetApplicationsAsync();
-            var csv = ExportService.ApplicationsToCsv(apps);
+            var csv = ExportService.ApplicationsToBackupCsv(apps);
 
             var dir = AppPaths.DataFile("backups");
             Directory.CreateDirectory(dir);

@@ -65,6 +65,7 @@
                 <DataGridTextColumn Header="Presença" Binding="{Binding WorkModel, Converter={StaticResource WorkModelText}}" Width="Auto"/>
                 <DataGridTextColumn Header="Estado" Binding="{Binding Status, Converter={StaticResource StatusText}}" Width="Auto"/>
                 <DataGridTextColumn Header="Candidatura" Binding="{Binding AppliedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                <DataGridTextColumn Header="Follow-up" Binding="{Binding FollowUpAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
             </DataGrid.Columns>
         </DataGrid>
 

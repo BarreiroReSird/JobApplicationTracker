@@ -35,13 +35,14 @@ public class JobApplicationService
         string? techStack = null,
         string? notes = null,
         DateTimeOffset? appliedAt = null,
-        IReadOnlyList<DateTimeOffset?>? interviewDates = null)
+        IReadOnlyList<DateTimeOffset?>? interviewDates = null,
+        DateTimeOffset? followUpAt = null)
     {
         var app = new JobApplication(company, role, workModel, location, source,
             techStack: techStack, notes: notes, appliedAt: appliedAt,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
             jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
-            contractMonths: contractMonths);
+            contractMonths: contractMonths, followUpAt: followUpAt);
 
         if (interviewDates != null)
         {
@@ -74,7 +75,7 @@ public class JobApplicationService
         await _repository.SaveChangesAsync();
     }
 
-    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 21, DateTimeOffset? now = null)
+    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 60, DateTimeOffset? now = null)
     {
         if (inactiveDays <= 0)
         {
@@ -98,6 +99,37 @@ public class JobApplicationService
         app.UpdateStatus(ApplicationStatus.Ghosted, notes, changedAt);
         await _repository.UpdateAsync(app);
         await _repository.SaveChangesAsync();
+    }
+
+    public async Task<List<JobApplication>> GetDueFollowUpsAsync(DateTimeOffset? now = null)
+    {
+        var nowValue = now ?? DateTimeOffset.UtcNow;
+        var apps = await _repository.GetAllAsync();
+
+        return apps
+            .Where(a => IsActiveStatus(a.CurrentStatus) &&
+                        a.FollowUpAt.HasValue &&
+                        a.FollowUpAt.Value <= nowValue)
+            .OrderBy(a => a.FollowUpAt)
+            .ToList();
+    }
+
+    public async Task<int> SeedExampleApplicationsAsync()
+    {
+        var existing = await _repository.GetAllAsync();
+        if (existing.Count > 0)
+        {
+            return 0;
+        }
+
+        var samples = SampleApplications.Create();
+        foreach (var app in samples)
+        {
+            await _repository.AddAsync(app);
+        }
+
+        await _repository.SaveChangesAsync();
+        return samples.Count;
     }
 
     private static bool IsActiveStatus(ApplicationStatus status)
@@ -159,7 +191,8 @@ public class JobApplicationService
                     appliedAt: item.AppliedAt,
                     jobTitle: item.JobTitle,
                     postLink: item.PostLink,
-                    companyWebsite: item.CompanyWebsite);
+                    companyWebsite: item.CompanyWebsite,
+                    followUpAt: item.FollowUpAt);
 
                 foreach (var (round, date) in item.InterviewDates)
                 {

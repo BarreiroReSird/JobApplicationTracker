@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly AppSettings _settings = AppSettings.Load();
     private List<string> _defaultColumnOrder = new();
     private List<GhostItem> _ghosts = new();
+    private List<FollowUpItem> _followUps = new();
     private ApplicationStatistics? _reportStats;
 
     public MainWindow(JobApplicationService service)
@@ -69,6 +71,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplyTextAlignment();
         ApplyDensity();
         ApplyTheme();
+        SetActiveNav(NavDashboard);
         await LoadDataAsync();
         await LoadDashboardAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
@@ -374,6 +377,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ExportList(ExportService.ApplicationsToCsv, "csv", "JobTracker-Applications");
     }
 
+    private void ExportExcelCsv_Click(object sender, RoutedEventArgs e)
+    {
+        ExportList(ExportService.ApplicationsToExcelCsv, "csv", "JobTracker-Applications-Excel", includeBom: true);
+    }
+
     private void ExportMarkdown_Click(object sender, RoutedEventArgs e)
     {
         ExportList(ExportService.ApplicationsToMarkdown, "md", "JobTracker-Applications");
@@ -570,6 +578,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         BackupService.OpenBackupsFolder();
     }
 
+    private async void SeedExamples_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "Adicionar candidaturas de exemplo? Só é possível quando a lista está vazia.",
+            "Confirmar",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var count = await _service.SeedExampleApplicationsAsync();
+        if (count == 0)
+        {
+            MessageBox.Show(
+                "A lista já tem candidaturas. Remove-as primeiro para carregar os exemplos.",
+                "Dados de Exemplo");
+            return;
+        }
+
+        await LoadDataAsync();
+        await LoadDashboardAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        MessageBox.Show($"{count} candidaturas de exemplo adicionadas.", "Dados de Exemplo");
+    }
+
     private Border? _activeNav;
 
     private void BackupMaxBox_LostFocus(object sender, RoutedEventArgs e)
@@ -669,6 +704,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ? $"{_ghosts.Count} possível(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
             : "Alertas de Ghosting";
 
+        _followUps = (await _service.GetDueFollowUpsAsync())
+            .Select(f => new FollowUpItem(f))
+            .ToList();
+        DashFollowUpList.ItemsSource = _followUps;
+
+        var hasFollowUps = _followUps.Count > 0;
+        DashFollowUpList.Visibility = hasFollowUps ? Visibility.Visible : Visibility.Collapsed;
+        DashFollowUpEmpty.Visibility = hasFollowUps ? Visibility.Collapsed : Visibility.Visible;
+        DashFollowUpTitle.Text = hasFollowUps
+            ? $"{_followUps.Count} follow-up{(_followUps.Count == 1 ? "" : "s")} em atraso"
+            : "Follow-ups em atraso";
+
         DashStatusList.ItemsSource = stats.StatusCounts
             .Select(s => new ReportRow
             {
@@ -698,6 +745,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         await LoadDashboardAsync();
         await LoadDataAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+    }
+
+    private async void DashOpenFollowUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (DashFollowUpList.SelectedItem is not FollowUpItem selected)
+        {
+            MessageBox.Show("Seleciona primeiro uma candidatura na lista de follow-ups.", "Sem Seleção");
+            return;
+        }
+
+        var editWindow = new EditApplicationWindow(_service, selected.App) { Owner = this };
+        if (editWindow.ShowDialog() == true)
+        {
+            await LoadDashboardAsync();
+            await LoadDataAsync();
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        }
     }
 
     private void GoToReports_Click(object sender, RoutedEventArgs e)
@@ -934,7 +998,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SaveExport(ExportService.StatisticsToMarkdown(stats), "md", "JobTracker-Summary");
     }
 
-    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName)
+    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName, bool includeBom = false)
     {
         if (_filteredApps.Count == 0)
         {
@@ -942,10 +1006,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        SaveExport(exporter(_filteredApps), extension, defaultName);
+        SaveExport(exporter(_filteredApps), extension, defaultName, includeBom);
     }
 
-    private void SaveExport(string content, string extension, string defaultName)
+    private void SaveExport(string content, string extension, string defaultName, bool includeBom = false)
     {
         var dialog = new SaveFileDialog
         {
@@ -955,7 +1019,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (dialog.ShowDialog() == true)
         {
-            File.WriteAllText(dialog.FileName, content);
+            var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: includeBom);
+            File.WriteAllText(dialog.FileName, content, encoding);
             MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
         }
     }
@@ -1027,5 +1092,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         public string Display =>
             $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualização)";
+    }
+
+    private class FollowUpItem
+    {
+        public JobApplication App { get; }
+
+        public FollowUpItem(JobApplication app)
+        {
+            App = app;
+        }
+
+        public string Display =>
+            $"{App.CompanyName} - {App.RoleTitle} (follow-up em {App.FollowUpAt:dd/MM/yyyy})";
     }
 }
