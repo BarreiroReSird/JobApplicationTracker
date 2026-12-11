@@ -71,6 +71,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplyTextAlignment();
         ApplyDensity();
         ApplyTheme();
+        SetActiveNav(NavDashboard);
         await LoadDataAsync();
         await LoadDashboardAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
