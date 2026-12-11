@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-11] - docs: add application screenshots to the README
+
+- **Done:** Captured the dashboard, applications list, reports and settings views from the published build and embedded them in a new Screenshots section in the README.
+- **Files touched:** README.md, docs/screenshots/dashboard.png, docs/screenshots/applications.png, docs/screenshots/reports.png, docs/screenshots/settings.png, docs/LOG.md
+- **Next step:** Commit the documentation updates and create the v0.1.0-alpha.1 tag.
+
 ## [2026-12-11] - docs: replace CSV sample with pt-PT and English versions
 
 - **Done:** Removed the old sample file and added two clean UTF-8 samples that the importer accepts: JAT-Importer-Sample-pt.csv with Portuguese headers and JAT-Importer-Sample-en.csv with English headers. Both cover all supported columns and import with the expected statuses.
