@@ -9,7 +9,16 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Multi-format import for CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables and PDF files.
 - Shared tabular readers for delimited text, Excel, OpenDocument, HTML and PDF.
 - Portuguese and English header detection for imported tables.
-- Unit tests for file import and updated CSV importer tests.
+- Tolerant text decoding for CSV, TSV and HTML imports, including UTF-8 BOM, UTF-16, UTF-32 and Latin-1 fallback.
+- Detailed import results with imported, duplicate and invalid row counts.
+- Automatic backups on startup, close and after data changes. Backups keep a SQLite recovery copy and a readable CSV copy, with a configurable limit.
+- Grid improvements: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment and compact density.
+- Five color palettes and appearance settings applied to the main and secondary windows.
+- Settings reorganization with grouped cards for ghosting, appearance, grid defaults, backups and general info.
+- Working CLI commands: `list`, `add`, `import`, `export` and `stats`.
+- Stable app data files next to the executable for the database, settings, column order, error log and backups.
+- Accent and whitespace-insensitive search.
+- Unit tests for file import, import results, text decoding, export safety and search normalization.
 - New packages: ClosedXML, HtmlAgilityPack and PdfPig.
 
 ### Changed
@@ -19,10 +28,14 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Imported rows with missing company or role use clear placeholders.
 - Rows with invalid dates fall back to other available dates or the current date.
 - Imported status notes now say "Imported from file" instead of "Imported from CSV".
+- CSV export escapes cells that start with formula-like characters.
+- Appearance and grid settings apply immediately.
+- The CLI uses `JOBTRACKER_DB` or a `jobtracker.db` file next to the executable.
 
 ### Notes
 
 - PDF import is best-effort and works better with column-based layouts.
+- CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
 
 ## 2026-12-07
 

@@ -108,55 +108,65 @@ public class JobApplicationService
         await _repository.SaveChangesAsync();
     }
 
-    public async Task<int> ImportApplicationsAsync(IEnumerable<ImportedApplication> items)
+    public async Task<ImportResult> ImportApplicationsAsync(IEnumerable<ImportedApplication> items)
     {
         var existing = await _repository.GetAllAsync();
         var seen = existing
             .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
             .ToHashSet();
-        var imported = 0;
+        var result = new ImportResult();
 
         foreach (var item in items)
         {
             var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
             if (!seen.Add(key))
             {
+                result.Duplicates++;
                 continue;
             }
 
-            var app = new JobApplication(
-                item.CompanyName,
-                item.RoleTitle,
-                item.WorkModel,
-                item.Location,
-                item.Source,
-                salaryRange: item.SalaryRange,
-                askedSalaryRange: item.AskedSalaryRange,
-                appliedAt: item.AppliedAt,
-                jobTitle: item.JobTitle,
-                postLink: item.PostLink,
-                companyWebsite: item.CompanyWebsite);
-
-            foreach (var (round, date) in item.InterviewDates)
+            JobApplication app;
+            try
             {
-                app.AddInterview(round, date);
+                app = new JobApplication(
+                    item.CompanyName,
+                    item.RoleTitle,
+                    item.WorkModel,
+                    item.Location,
+                    item.Source,
+                    salaryRange: item.SalaryRange,
+                    askedSalaryRange: item.AskedSalaryRange,
+                    appliedAt: item.AppliedAt,
+                    jobTitle: item.JobTitle,
+                    postLink: item.PostLink,
+                    companyWebsite: item.CompanyWebsite);
+
+                foreach (var (round, date) in item.InterviewDates)
+                {
+                    app.AddInterview(round, date);
+                }
+
+                if (item.Status != ApplicationStatus.Applied)
+                {
+                    app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
+                }
             }
-
-            if (item.Status != ApplicationStatus.Applied)
+            catch (ArgumentException)
             {
-                app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
+                result.Invalid++;
+                continue;
             }
 
             await _repository.AddAsync(app);
-            imported++;
+            result.Imported++;
         }
 
-        if (imported > 0)
+        if (result.Imported > 0)
         {
             await _repository.SaveChangesAsync();
         }
 
-        return imported;
+        return result;
     }
 
     private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
