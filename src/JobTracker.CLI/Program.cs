@@ -1,12 +1,13 @@
 ﻿using JobTracker.Application.Import;
 using JobTracker.Application.Services;
 using JobTracker.Domain.Enums;
+using JobTracker.Infrastructure;
 using JobTracker.Infrastructure.Data;
 using JobTracker.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 var dbPath = Environment.GetEnvironmentVariable("JOBTRACKER_DB")
-    ?? Path.Combine(AppContext.BaseDirectory, "jobtracker.db");
+    ?? DataPaths.File("jobtracker.db");
 
 var options = new DbContextOptionsBuilder<AppDbContext>()
     .UseSqlite($"Data Source={dbPath}")

@@ -27,7 +27,7 @@ dotnet run --project src/JobTracker.Desktop
 
 Or open `JobTracker.sln` in Visual Studio Community or VS Code, set `JobTracker.Desktop` as the startup project, and press `F5`.
 
-The SQLite database (`jobtracker.db`) is created automatically next to the app on first run. No setup or config file is needed.
+The SQLite database (`jobtracker.db`) is created automatically in `local/private-data` on first run. No setup or config file is needed.
 
 ## Features
 
@@ -64,7 +64,7 @@ To publish a release build and create a shortcut on the project root, run this o
 dotnet publish src/JobTracker.Desktop -c Release; $d="$PWD\src\JobTracker.Desktop\bin\Release\net10.0-windows\publish"; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut("$PWD\JobTracker.lnk"); $s.TargetPath="$d\JobTracker.Desktop.exe"; $s.WorkingDirectory=$d; $s.Save()
 ```
 
-This creates `JobTracker.lnk` in the project root. The app still runs from the `publish` folder, so the database, settings and backups stay next to the exe and do not clutter the root. The app needs the .NET 10 runtime on the target machine.
+This creates `JobTracker.lnk` in the project root. The app still runs from the `publish` folder, but the database, settings and backups live in `local/private-data`, outside the build output. The app needs the .NET 10 runtime on the target machine.
 
 To build, test, and run the app in one step:
 
@@ -85,7 +85,7 @@ dotnet run --project src/JobTracker.CLI -- ghosts 30
 - `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import/export.
 

@@ -552,7 +552,7 @@
                     <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
                         <StackPanel>
                             <TextBlock Text="Geral" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
-                            <TextBlock Text="Os dados ficam guardados num ficheiro SQLite local (jobtracker.db), junto à aplicação." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Os dados ficam guardados num ficheiro SQLite local (jobtracker.db), na pasta local/private-data do projeto." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
 
