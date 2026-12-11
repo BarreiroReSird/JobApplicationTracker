@@ -121,6 +121,11 @@ public class JobApplication
             throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
         }
 
+        if (appliedAtValue.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
         CompanyName = normalizedCompanyName;
         JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
@@ -179,6 +184,11 @@ public class JobApplication
         if (_interviews.Any(i => i.Round == round))
         {
             throw new InvalidOperationException($"Interview round {round} already exists.");
+        }
+
+        if (date.Date < AppliedAt.Date)
+        {
+            throw new ArgumentException("Interview date cannot be before the applied date.", nameof(date));
         }
 
         _interviews.Add(new Interview(Id, round, date));
@@ -273,6 +283,30 @@ public class JobApplication
         if (appliedAt == default)
         {
             throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
+        }
+
+        if (appliedAt.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
+        if (rejectedAt.HasValue && rejectedAt.Value.Date < appliedAt.Date)
+        {
+            throw new ArgumentException("Rejected at cannot be before the applied date.", nameof(rejectedAt));
+        }
+
+        if (hiredAt.HasValue && hiredAt.Value.Date < appliedAt.Date)
+        {
+            throw new ArgumentException("Hired at cannot be before the applied date.", nameof(hiredAt));
+        }
+
+        for (var i = 0; i < interviewDates.Count && i < 5; i++)
+        {
+            var interviewDate = interviewDates[i];
+            if (interviewDate.HasValue && interviewDate.Value.Date < appliedAt.Date)
+            {
+                throw new ArgumentException("Interview dates cannot be before the applied date.", nameof(interviewDates));
+            }
         }
 
         CompanyName = normalizedCompanyName;

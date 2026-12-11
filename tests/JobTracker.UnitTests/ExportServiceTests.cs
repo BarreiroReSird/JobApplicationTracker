@@ -63,7 +63,8 @@ public class ExportServiceTests
     public void ApplicationsToCsv_IncludesInterviewAndLinkFields()
     {
         var app = new JobApplication("Acme", "Dev", WorkModel.Remote,
-            jobTitle: "Backend Developer", postLink: "https://example.com/job", companyWebsite: "https://example.com");
+            jobTitle: "Backend Developer", postLink: "https://example.com/job", companyWebsite: "https://example.com",
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(2, new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero));
 
@@ -95,7 +96,8 @@ public class ExportServiceTests
     [Fact]
     public void ApplicationsToBackupCsv_IncludesNotesAndStatusHistory()
     {
-        var app = new JobApplication("Acme", "Developer", WorkModel.Remote, notes: "Follow up next week");
+        var app = new JobApplication("Acme", "Developer", WorkModel.Remote, notes: "Follow up next week",
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
         app.UpdateStatus(
             ApplicationStatus.Interview,
             "Phone screen passed",
