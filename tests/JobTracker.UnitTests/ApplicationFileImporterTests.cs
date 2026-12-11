@@ -29,6 +29,21 @@ public class ApplicationFileImporterTests
     }
 
     [Fact]
+    public void Import_Csv_ReadsTechStackContractMonthsAndNotes()
+    {
+        const string csv =
+            "Empresa,Vaga,Cargo,Data Submissao,Stack,Meses,Notas\n" +
+            "Acme,Dev,Dev,17/11/2026,C#;.NET,12,Referrer Ana\n";
+
+        var items = ImportFromText(csv, "apps.csv");
+
+        var item = Assert.Single(items);
+        Assert.Equal("C#;.NET", item.TechStack);
+        Assert.Equal(12, item.ContractMonths.GetValueOrDefault());
+        Assert.Equal("Referrer Ana", item.Notes);
+    }
+
+    [Fact]
     public void Import_Tsv_ReadsTabSeparatedContent()
     {
         const string tsv =
