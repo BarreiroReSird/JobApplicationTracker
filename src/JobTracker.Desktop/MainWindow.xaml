@@ -337,7 +337,10 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Content="Importar" Padding="25,14" Margin="0,0,10,0" Click="ImportFile_Click"/>
-                        <Button Content="Exportar CSV" Padding="25,14" Margin="0,0,10,0" Click="ExportCsv_Click"/>
+                        <Button Content="Exportar CSV (programas)" Padding="25,14" Margin="0,0,10,0" Click="ExportCsv_Click"
+                                ToolTip="Ficheiro CSV com vírgulas. Bom para importar noutros programas. No Excel em português pode não separar as colunas."/>
+                        <Button Content="Exportar CSV (Excel)" Padding="25,14" Margin="0,0,10,0" Click="ExportExcelCsv_Click"
+                                ToolTip="Ficheiro CSV com ponto e vírgula. Abre no Excel em português com as colunas e acentos corretos."/>
                         <Button Content="Exportar Markdown" Padding="25,14" Margin="0,0,10,0" Click="ExportMarkdown_Click"/>
                         <Button Content="Exportar Resumo" Padding="25,14" Margin="0,0,10,0" Click="ExportSummary_Click"/>
                         <Button Content="Ordem das Colunas" Padding="25,14" Click="ColumnOrder_Click"/>

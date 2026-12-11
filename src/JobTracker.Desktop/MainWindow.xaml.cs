@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -373,6 +374,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
         ExportList(ExportService.ApplicationsToCsv, "csv", "JobTracker-Applications");
+    }
+
+    private void ExportExcelCsv_Click(object sender, RoutedEventArgs e)
+    {
+        ExportList(ExportService.ApplicationsToExcelCsv, "csv", "JobTracker-Applications-Excel", includeBom: true);
     }
 
     private void ExportMarkdown_Click(object sender, RoutedEventArgs e)
@@ -991,7 +997,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SaveExport(ExportService.StatisticsToMarkdown(stats), "md", "JobTracker-Summary");
     }
 
-    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName)
+    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName, bool includeBom = false)
     {
         if (_filteredApps.Count == 0)
         {
@@ -999,10 +1005,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        SaveExport(exporter(_filteredApps), extension, defaultName);
+        SaveExport(exporter(_filteredApps), extension, defaultName, includeBom);
     }
 
-    private void SaveExport(string content, string extension, string defaultName)
+    private void SaveExport(string content, string extension, string defaultName, bool includeBom = false)
     {
         var dialog = new SaveFileDialog
         {
@@ -1012,7 +1018,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (dialog.ShowDialog() == true)
         {
-            File.WriteAllText(dialog.FileName, content);
+            var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: includeBom);
+            File.WriteAllText(dialog.FileName, content, encoding);
             MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
         }
     }
