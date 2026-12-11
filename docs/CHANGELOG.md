@@ -18,6 +18,9 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Working CLI commands: `list`, `add`, `import`, `export` and `stats`.
 - Stable app data files next to the executable for the database, settings, column order, error log and backups.
 - Accent and whitespace-insensitive search.
+- Import preview window that shows the parsed rows before committing an import.
+- Duplicate warning when adding or editing an application with the same company, role and applied date as an existing one.
+- Add application window now has a scrollable form with all fields, including tech stack, notes, applied date and interview dates.
 - Unit tests for file import, import results, text decoding, export safety and search normalization.
 - New packages: ClosedXML, HtmlAgilityPack and PdfPig.
 
@@ -35,6 +38,8 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 ### Fixed
 
 - Dashboard layout: the status distribution card no longer overlaps the ghosting alerts panel.
+- Add application window: the save and cancel buttons were unreachable because the form had no scroll area.
+- File import now keeps the tech stack, contract months and notes columns instead of dropping them.
 
 ### Notes
 

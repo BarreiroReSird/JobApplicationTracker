@@ -1,5 +1,47 @@
 ﻿# LOG.md
 
+## [2026-12-11] - fix: keep tech stack, contract months and notes on file import
+
+- **Done:** The table importer recognized the tech stack, contract months and notes headers but never mapped them, so imported rows lost those fields. Added the properties to ImportedApplication, mapped the columns, passed them to the JobApplication constructor and added unit tests.
+- **Files touched:** src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/ApplicationFileImporterTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: polish README for release quality
+
+- **Done:** Added a changelog link and a license section to the README, fixed the salary field wording and updated the project layout description to mention multi-format import.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: add shortcut command for published exe
+
+- **Done:** Updated the README publish steps to a single command that publishes the app and creates a JobTracker.lnk shortcut on the project root pointing to the published exe.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - fix: make add application form scrollable and complete
+
+- **Done:** Rebuilt the add application window with a scrollable form like the edit window, so all fields and the action buttons are always reachable. Added the missing fields: tech stack, notes, applied date and up to five interview dates. Extended AddApplicationAsync with optional parameters for them. The duplicate check now uses the chosen applied date.
+- **Files touched:** src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Application/Services/JobApplicationService.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: add publish command to README
+
+- **Done:** Documented dotnet publish for the desktop app and where the published files are written.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - feat: add import preview and duplicate warning
+
+- **Done:** File imports now open a preview window with the parsed rows and a confirm or cancel choice before writing to the database. Adding or editing an application now warns when company, role and applied date match an existing entry, with an option to continue anyway. Added FindDuplicateAsync to the application service and unit tests for it.
+- **Files touched:** src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/ImportPreviewWindow.xaml.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Desktop/EditApplicationWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: mark app as work in progress and fix dashboard feature list
+
+- **Done:** Added a status note at the top of the README saying the app is functional but still a work in progress. Corrected the dashboard feature list to match what the dashboard actually shows.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
+
 ## [2026-12-11] - docs: refresh changelog and trim completed backlog
 
 - **Done:** Updated the public changelog with the dashboard layout fix and refreshed the work log after the import, backup, grid, theme and CLI update. Removed completed items from the private task backlog and kept only optional future ideas.
