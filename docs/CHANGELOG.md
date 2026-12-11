@@ -32,6 +32,10 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Appearance and grid settings apply immediately.
 - The CLI uses `JOBTRACKER_DB` or a `jobtracker.db` file next to the executable.
 
+### Fixed
+
+- Dashboard layout: the status distribution card no longer overlaps the ghosting alerts panel.
+
 ### Notes
 
 - PDF import is best-effort and works better with column-based layouts.
