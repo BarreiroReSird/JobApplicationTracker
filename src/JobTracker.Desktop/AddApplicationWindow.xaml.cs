@@ -79,7 +79,8 @@ public partial class AddApplicationWindow : Window
             TechStackBox.Text,
             NotesBox.Text,
             appliedAt,
-            interviewDates
+            interviewDates,
+            ToUtcDate(FollowUpPicker.SelectedDate)
         );
 
         DialogResult = true;

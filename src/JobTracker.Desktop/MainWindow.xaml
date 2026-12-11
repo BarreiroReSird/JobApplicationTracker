@@ -245,6 +245,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Última Atualização" Binding="{Binding LastUpdatedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
                         <DataGridTextColumn Header="Candidatura" Binding="{Binding AppliedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
+                        <DataGridTextColumn Header="Follow-up" Binding="{Binding FollowUpAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
                         <DataGridTextColumn Header="Rejeição" Binding="{Binding RejectedAt, StringFormat=\{0:dd/MM/yyyy\}}" Width="Auto"/>
 
                         <DataGridTemplateColumn Header="Estado" Width="Auto">
@@ -445,6 +446,25 @@
                         </Border>
                     </Grid>
 
+                    <!-- Follow-up Reminders -->
+                    <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Chart2}" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DashFollowUpTitle" Text="Follow-ups em atraso" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ListBox x:Name="DashFollowUpList" BorderThickness="0" Background="Transparent" MaxHeight="140">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="DashFollowUpEmpty" Text="Sem follow-ups em atraso de momento." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,8,0,0"/>
+                            <Button Content="Abrir Candidatura Selecionada" Padding="25,10" Margin="0,12,0,0" HorizontalAlignment="Left" Click="DashOpenFollowUp_Click"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Recent Applications -->
                     <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
                         <StackPanel>
@@ -530,6 +550,14 @@
                         <StackPanel>
                             <TextBlock Text="Geral" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
                             <TextBlock Text="Os dados ficam guardados num ficheiro SQLite local (jobtracker.db), junto à aplicação." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock Text="Dados de Exemplo" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Adiciona algumas candidaturas de exemplo para experimentar a aplicação. Só está disponível quando a lista está vazia." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button Content="Carregar Dados de Exemplo" Padding="20,10" HorizontalAlignment="Left" Click="SeedExamples_Click"/>
                         </StackPanel>
                     </Border>
 
