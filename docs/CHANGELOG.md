@@ -2,6 +2,22 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
+## 2026-12-15
+
+### Added
+
+- Multi-format import for JSON/NDJSON, XML, SQL dumps, Excel binary files (`.xls`, `.xlsm`), Parquet, Avro, BSON, SQLite databases and archives (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`), on top of the existing CSV, TSV, `.xlsx`, OpenDocument, HTML and PDF support.
+- Folder import: the shared importer and the CLI `import` command accept a directory and read every supported file inside it.
+- Format-agnostic export to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON and Markdown through a single export dialog in the desktop app and the CLI `export` command.
+- New packages for the additional readers and writers (Parquet, Avro, BSON and Excel binary support).
+- A Formats CI workflow that runs the format unit tests and exports then reimports every format through the CLI on each push and pull request.
+
+### Changed
+
+- The desktop import and export buttons now use single dialogs that cover all supported formats instead of per-format buttons.
+- The CLI `export` command picks the output format from the file extension.
+- CSV and TSV remain the only formats that escape formula-like cells; the Excel friendly semicolon CSV button was removed with the per-format export buttons.
+
 ## 2026-12-11 - v0.1.0
 
 First alpha pre-release. Everything below ships in this tag.
