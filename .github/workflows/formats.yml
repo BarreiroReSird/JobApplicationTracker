@@ -75,7 +75,7 @@ jobs:
             $env:JOBTRACKER_DB = "$workspace/db-$ext.db"
             dotnet $cli import "$workspace/out.$ext"
             if ($LASTEXITCODE -ne 0) { Write-Error "Import failed for .$ext"; exit 1 }
-            $list = dotnet $cli list
+            $list = (dotnet $cli list) -join "`n"
             if ($LASTEXITCODE -ne 0 -or $list -notmatch "2 application") {
               Write-Error "Import for .$ext did not restore 2 applications"; exit 1
             }
