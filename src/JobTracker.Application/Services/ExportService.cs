@@ -18,21 +18,59 @@ public static class ExportService
         return BuildCsv(apps, ';', includeRecoveryDetails: false);
     }
 
+    public static readonly string[] ApplicationFields =
+    {
+        "Company", "JobTitle", "Role", "WorkModel", "Location", "Source", "PostLink",
+        "CompanyWebsite", "TechStack", "SalaryRange", "AskedSalaryRange", "ContractMonths",
+        "Status", "AppliedAt", "RejectedAt", "Interview1At", "Interview2At", "Interview3At",
+        "Interview4At", "Interview5At", "HiredAt", "FollowUpAt", "InterviewCount", "LastUpdatedAt"
+    };
+
+    public static string[] ApplicationRow(JobApplication app)
+    {
+        return new[]
+        {
+            app.CompanyName,
+            app.JobTitle,
+            app.RoleTitle,
+            app.WorkModel.ToString(),
+            app.Location,
+            app.Source,
+            app.PostLink,
+            app.CompanyWebsite,
+            app.TechStack,
+            app.SalaryRange,
+            app.AskedSalaryRange,
+            app.ContractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            app.CurrentStatus.ToString(),
+            FormatDate(app.AppliedAt),
+            FormatDate(app.RejectedAt),
+            FormatDate(app.InterviewDate1),
+            FormatDate(app.InterviewDate2),
+            FormatDate(app.InterviewDate3),
+            FormatDate(app.InterviewDate4),
+            FormatDate(app.InterviewDate5),
+            FormatDate(app.HiredAt),
+            FormatDate(app.FollowUpAt),
+            app.InterviewCount.ToString(CultureInfo.InvariantCulture),
+            FormatDate(app.LastUpdatedAt)
+        };
+    }
+
     public static string ApplicationsToBackupCsv(IEnumerable<JobApplication> apps)
     {
         return BuildCsv(apps, ',', includeRecoveryDetails: true);
     }
 
+    public static string ApplicationsToTsv(IEnumerable<JobApplication> apps)
+    {
+        return BuildCsv(apps, '\t', includeRecoveryDetails: false);
+    }
+
     private static string BuildCsv(IEnumerable<JobApplication> apps, char delimiter, bool includeRecoveryDetails)
     {
         var builder = new StringBuilder();
-        var headerFields = new List<string>
-        {
-            "Company", "JobTitle", "Role", "WorkModel", "Location", "Source", "PostLink",
-            "CompanyWebsite", "TechStack", "SalaryRange", "AskedSalaryRange", "ContractMonths",
-            "Status", "AppliedAt", "RejectedAt", "Interview1At", "Interview2At", "Interview3At",
-            "Interview4At", "Interview5At", "HiredAt", "FollowUpAt", "InterviewCount", "LastUpdatedAt"
-        };
+        var headerFields = ApplicationFields.ToList();
 
         if (includeRecoveryDetails)
         {
@@ -44,33 +82,7 @@ public static class ExportService
 
         foreach (var app in apps)
         {
-            var fields = new List<string>
-            {
-                EscapeCsv(app.CompanyName, delimiter),
-                EscapeCsv(app.JobTitle, delimiter),
-                EscapeCsv(app.RoleTitle, delimiter),
-                app.WorkModel.ToString(),
-                EscapeCsv(app.Location, delimiter),
-                EscapeCsv(app.Source, delimiter),
-                EscapeCsv(app.PostLink, delimiter),
-                EscapeCsv(app.CompanyWebsite, delimiter),
-                EscapeCsv(app.TechStack, delimiter),
-                EscapeCsv(app.SalaryRange, delimiter),
-                EscapeCsv(app.AskedSalaryRange, delimiter),
-                app.ContractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                app.CurrentStatus.ToString(),
-                FormatDate(app.AppliedAt),
-                FormatDate(app.RejectedAt),
-                FormatDate(app.InterviewDate1),
-                FormatDate(app.InterviewDate2),
-                FormatDate(app.InterviewDate3),
-                FormatDate(app.InterviewDate4),
-                FormatDate(app.InterviewDate5),
-                FormatDate(app.HiredAt),
-                FormatDate(app.FollowUpAt),
-                app.InterviewCount.ToString(CultureInfo.InvariantCulture),
-                FormatDate(app.LastUpdatedAt)
-            };
+            var fields = ApplicationRow(app).Select(value => EscapeCsv(value, delimiter)).ToList();
 
             if (includeRecoveryDetails)
             {

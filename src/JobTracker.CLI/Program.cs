@@ -65,8 +65,8 @@ static void PrintUsage()
     Console.WriteLine("  add <company> <role> [workmodel] [location] [source]");
     Console.WriteLine("  status <id> <status>                     Update the status of an application");
     Console.WriteLine("  ghosts [days]                            List possible ghosts (default: GhostInactiveDays from settings)");
-    Console.WriteLine("  import <file>                            Import applications from a file");
-    Console.WriteLine("  export <file>                            Export applications to CSV");
+    Console.WriteLine("  import <file-or-folder>                   Import applications from a file or folder");
+    Console.WriteLine("  export <file>                            Export applications (format by extension: csv, tsv, json, ndjson, xml, sql, xlsx, parquet, avro, bson, md)");
     Console.WriteLine("  stats                                   Show application statistics");
     Console.WriteLine();
     Console.WriteLine("Database path: set JOBTRACKER_DB or use local/private-data/jobtracker.db.");
@@ -123,9 +123,9 @@ static async Task AddApplication(JobApplicationService service, string[] args)
 
 static async Task ImportApplications(JobApplicationService service, string[] args)
 {
-    if (args.Length < 1 || !File.Exists(args[0]))
+    if (args.Length < 1 || (!File.Exists(args[0]) && !Directory.Exists(args[0])))
     {
-        Console.WriteLine("Usage: import <file>");
+        Console.WriteLine("Usage: import <file-or-folder>");
         return;
     }
 
@@ -159,8 +159,17 @@ static async Task ExportApplications(JobApplicationService service, string[] arg
     }
 
     var apps = await service.GetApplicationsAsync();
-    await File.WriteAllTextAsync(args[0], ExportService.ApplicationsToCsv(apps));
-    Console.WriteLine($"Exported {apps.Count} application(s) to {args[0]}.");
+    try
+    {
+        var extension = Path.GetExtension(args[0]);
+        var bytes = ApplicationFileExporter.Export(apps, extension);
+        await File.WriteAllBytesAsync(args[0], bytes);
+        Console.WriteLine($"Exported {apps.Count} application(s) to {args[0]}.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+    }
 }
 
 static async Task UpdateStatus(JobApplicationService service, string[] args)
