@@ -323,12 +323,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void ImportFile_Click(object sender, RoutedEventArgs e)
     {
+        var allExtensions = string.Join(";", TabularFileReader.SupportedExtensions.Select(e => "*" + e));
         var dialog = new OpenFileDialog
         {
-            Filter = "Ficheiros suportados (*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf)|*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf|" +
-                     "CSV (*.csv)|*.csv|TSV (*.tsv)|*.tsv|Excel (*.xlsx)|*.xlsx|OpenDocument (*.ods)|*.ods|" +
-                     "HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|Todos os ficheiros (*.*)|*.*",
-            Title = "Importar candidaturas"
+            Filter = "Ficheiros suportados|" + allExtensions + "|" +
+                     "CSV/TSV (*.csv;*.tsv)|*.csv;*.tsv|" +
+                     "JSON (*.json;*.ndjson;*.jsonl)|*.json;*.ndjson;*.jsonl|" +
+                     "XML (*.xml)|*.xml|SQL (*.sql;*.dump)|*.sql;*.dump|" +
+                     "Excel (*.xlsx;*.xls;*.xlsm)|*.xlsx;*.xls;*.xlsm|" +
+                     "OpenDocument (*.ods)|*.ods|HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|" +
+                     "Parquet (*.parquet;*.parq)|*.parquet;*.parq|Avro (*.avro)|*.avro|BSON (*.bson)|*.bson|" +
+                     "Arquivo/backup (*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3)|*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3|" +
+                     "Todos os ficheiros (*.*)|*.*",
+            Title = "Importar candidaturas",
+            CheckFileExists = false,
+            ValidateNames = false
         };
 
         if (dialog.ShowDialog() != true)
@@ -372,19 +381,35 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private void ExportCsv_Click(object sender, RoutedEventArgs e)
+    private void ExportFile_Click(object sender, RoutedEventArgs e)
     {
-        ExportList(ExportService.ApplicationsToCsv, "csv", "JobTracker-Applications");
-    }
+        if (_filteredApps.Count == 0)
+        {
+            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
+            return;
+        }
 
-    private void ExportExcelCsv_Click(object sender, RoutedEventArgs e)
-    {
-        ExportList(ExportService.ApplicationsToExcelCsv, "csv", "JobTracker-Applications-Excel", includeBom: true);
-    }
+        var dialog = new SaveFileDialog
+        {
+            Filter = ApplicationFileExporter.GetFilter(),
+            FileName = $"JobTracker-Applications-{DateTime.Now:yyyyMMdd}.csv"
+        };
 
-    private void ExportMarkdown_Click(object sender, RoutedEventArgs e)
-    {
-        ExportList(ExportService.ApplicationsToMarkdown, "md", "JobTracker-Applications");
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var bytes = ApplicationFileExporter.Export(_filteredApps, Path.GetExtension(dialog.FileName));
+            File.WriteAllBytes(dialog.FileName, bytes);
+            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Não foi possível exportar o ficheiro.\n\n{ex.Message}", "Falha na Exportação");
+        }
     }
 
     private async void NavDashboard_Click(object sender, MouseButtonEventArgs e)
@@ -996,17 +1021,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var stats = await _service.GetStatisticsAsync();
         SaveExport(ExportService.StatisticsToMarkdown(stats), "md", "JobTracker-Summary");
-    }
-
-    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName, bool includeBom = false)
-    {
-        if (_filteredApps.Count == 0)
-        {
-            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
-            return;
-        }
-
-        SaveExport(exporter(_filteredApps), extension, defaultName, includeBom);
     }
 
     private void SaveExport(string content, string extension, string defaultName, bool includeBom = false)
