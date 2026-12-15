@@ -47,8 +47,8 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 - Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
 - Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
-- Export the list to CSV, Excel friendly CSV (semicolon separated with a UTF-8 BOM), or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
+- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
+- Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export statistics to Markdown. CSV and TSV export escape formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
 - Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
@@ -63,7 +63,7 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 
 ## Useful commands
 
-Restore, build, test (97 xUnit tests) and run the app in one line:
+Restore, build, test (114 xUnit tests) and run the app in one line:
 
 ```powershell
 dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
@@ -89,7 +89,7 @@ dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --proj
 - `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. `import` accepts a file or a folder, and `export` picks the format from the file extension. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import testing, in pt-PT and English.
 
@@ -113,6 +113,7 @@ The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected
 - The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
 - CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
+- Not every import format round-trips perfectly. PDF and some binary formats are read on a best-effort basis.
 - The DatePicker calendar popup and scroll bars still use the default Windows style.
 
 ## License

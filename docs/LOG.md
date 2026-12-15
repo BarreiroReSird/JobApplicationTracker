@@ -1,5 +1,17 @@
 ﻿# LOG.md
 
+## [2026-12-15] - docs: sync README, changelog and log with the multi-format release
+
+- **Done:** Updated the README import and export feature lists, the CLI notes and the test count (114 xUnit tests), added a 2026-12-15 changelog section for the multi-format import/export work, and logged the feature entry that was missing from the work log.
+- **Files touched:** README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-15] - feat: multi-format import and export for all supported formats
+
+- **Done:** Extended the shared tabular readers with JSON/NDJSON, XML, SQL dumps, Excel binary (.xls/.xlsm), Parquet, Avro, BSON, SQLite databases and archives (.zip/.bacpac/.bak/.db/.sqlite), and added folder import. Added a format-agnostic ApplicationFileExporter with per-format writers and wired single import and export dialogs in the desktop app and the CLI export command. Added round-trip unit tests and a Formats CI workflow that exports and reimports every format.
+- **Files touched:** src/JobTracker.Application/Import/, src/JobTracker.Application/Export/, src/JobTracker.Application/Services/ApplicationFileExporter.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/MultiFormatTransferTests.cs, .github/workflows/formats.yml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
 ## [2026-12-11] - docs: add application screenshots to the README
 
 - **Done:** Captured the dashboard, applications list, reports and settings views from the published build and embedded them in a new Screenshots section in the README.
