@@ -11,6 +11,8 @@ public class JobApplication
 
     public string CompanyName { get; private set; } = string.Empty;
 
+    public int? CompanyId { get; private set; }
+
     public string JobTitle { get; private set; } = string.Empty;
 
     public string RoleTitle { get; private set; } = string.Empty;
@@ -177,6 +179,16 @@ public class JobApplication
         {
             RejectedAt = LastUpdatedAt;
         }
+    }
+
+    public void AssignCompany(int companyId)
+    {
+        if (companyId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(companyId), "Company id must be positive.");
+        }
+
+        CompanyId = companyId;
     }
 
     public void AddInterview(int round, DateTimeOffset date)
