@@ -17,6 +17,8 @@ var options = new DbContextOptionsBuilder<AppDbContext>()
 await using var context = new AppDbContext(options);
 await context.Database.EnsureCreatedAsync();
 DatabaseSchema.EnsureCurrentColumns(context);
+DatabaseSchema.EnsureCompanies(context);
+CompanyBackfill.Backfill(context);
 
 var repository = new JobApplicationRepository(context);
 var service = new JobApplicationService(repository);

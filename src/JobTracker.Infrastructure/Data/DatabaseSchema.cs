@@ -7,6 +7,41 @@ public static class DatabaseSchema
 {
     public static void EnsureCurrentColumns(AppDbContext context)
     {
+        WithOpenConnection(context, connection =>
+        {
+            var columns = GetColumns(connection, "JobApplications");
+
+            if (!columns.Contains("FollowUpAt"))
+            {
+                Execute(connection, "ALTER TABLE \"JobApplications\" ADD COLUMN \"FollowUpAt\" TEXT NULL;");
+            }
+        });
+    }
+
+    public static void EnsureCompanies(AppDbContext context)
+    {
+        WithOpenConnection(context, connection =>
+        {
+            Execute(connection,
+                "CREATE TABLE IF NOT EXISTS \"Companies\" (" +
+                "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Companies\" PRIMARY KEY AUTOINCREMENT, " +
+                "\"Name\" TEXT NOT NULL, " +
+                "\"NormalizedName\" TEXT NOT NULL, " +
+                "\"Website\" TEXT NULL);");
+            Execute(connection,
+                "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Companies_NormalizedName\" ON \"Companies\" (\"NormalizedName\");");
+
+            var columns = GetColumns(connection, "JobApplications");
+
+            if (!columns.Contains("CompanyId"))
+            {
+                Execute(connection, "ALTER TABLE \"JobApplications\" ADD COLUMN \"CompanyId\" INTEGER NULL;");
+            }
+        });
+    }
+
+    private static void WithOpenConnection(AppDbContext context, Action<IDbConnection> action)
+    {
         var connection = context.Database.GetDbConnection();
         var shouldClose = connection.State != ConnectionState.Open;
 
@@ -17,23 +52,7 @@ public static class DatabaseSchema
 
         try
         {
-            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using (var info = connection.CreateCommand())
-            {
-                info.CommandText = "PRAGMA table_info(\"JobApplications\");";
-                using var reader = info.ExecuteReader();
-                while (reader.Read())
-                {
-                    columns.Add(reader.GetString(1));
-                }
-            }
-
-            if (!columns.Contains("FollowUpAt"))
-            {
-                using var alter = connection.CreateCommand();
-                alter.CommandText = "ALTER TABLE \"JobApplications\" ADD COLUMN \"FollowUpAt\" TEXT NULL;";
-                alter.ExecuteNonQuery();
-            }
+            action(connection);
         }
         finally
         {
@@ -42,5 +61,26 @@ public static class DatabaseSchema
                 connection.Close();
             }
         }
+    }
+
+    private static HashSet<string> GetColumns(IDbConnection connection, string tableName)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var info = connection.CreateCommand();
+        info.CommandText = $"PRAGMA table_info(\"{tableName}\");";
+        using var reader = info.ExecuteReader();
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(1));
+        }
+
+        return columns;
+    }
+
+    private static void Execute(IDbConnection connection, string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 }

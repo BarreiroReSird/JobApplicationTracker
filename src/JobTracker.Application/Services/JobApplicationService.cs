@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using JobTracker.Application.Interfaces;
+using JobTracker.Domain;
 using JobTracker.Application.Models;
 using JobTracker.Domain.Entities;
 using JobTracker.Domain.Enums;
@@ -55,12 +56,26 @@ public class JobApplicationService
             }
         }
 
+        var companyEntity = await GetOrCreateCompanyAsync(company);
+        if (companyEntity.Id == 0)
+        {
+            await _repository.SaveChangesAsync();
+        }
+
+        app.AssignCompany(companyEntity.Id);
         await _repository.AddAsync(app);
         await _repository.SaveChangesAsync();
     }
 
     public async Task UpdateApplicationAsync(JobApplication application)
     {
+        var companyEntity = await GetOrCreateCompanyAsync(application.CompanyName);
+        if (companyEntity.Id == 0)
+        {
+            await _repository.SaveChangesAsync();
+        }
+
+        application.AssignCompany(companyEntity.Id);
         await _repository.UpdateAsync(application);
         await _repository.SaveChangesAsync();
     }
@@ -165,6 +180,12 @@ public class JobApplicationService
             .ToHashSet();
         var result = new ImportResult();
 
+        var companies = (await _repository.GetCompaniesAsync())
+            .GroupBy(c => c.NormalizedName, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        var pending = new List<(JobApplication App, Company? Company)>();
+
         foreach (var item in items)
         {
             var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
@@ -175,6 +196,7 @@ public class JobApplicationService
             }
 
             JobApplication app;
+            Company? company = null;
             try
             {
                 app = new JobApplication(
@@ -203,6 +225,17 @@ public class JobApplicationService
                 {
                     app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
                 }
+
+                var normalizedCompany = TextNormalizer.Normalize(item.CompanyName);
+                if (normalizedCompany.Length > 0)
+                {
+                    if (!companies.TryGetValue(normalizedCompany, out company))
+                    {
+                        company = new Company(item.CompanyName.Trim());
+                        await _repository.AddCompanyAsync(company);
+                        companies[normalizedCompany] = company;
+                    }
+                }
             }
             catch (ArgumentException)
             {
@@ -210,15 +243,28 @@ public class JobApplicationService
                 continue;
             }
 
-            await _repository.AddAsync(app);
+            pending.Add((app, company));
             result.Imported++;
         }
 
-        if (result.Imported > 0)
+        if (pending.Count == 0)
         {
-            await _repository.SaveChangesAsync();
+            return result;
         }
 
+        // Save once so new companies get their Id, then link and store the applications.
+        await _repository.SaveChangesAsync();
+        foreach (var (app, company) in pending)
+        {
+            if (company != null)
+            {
+                app.AssignCompany(company.Id);
+            }
+
+            await _repository.AddAsync(app);
+        }
+
+        await _repository.SaveChangesAsync();
         return result;
     }
 
@@ -232,9 +278,24 @@ public class JobApplicationService
             GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt) == key);
     }
 
+    private async Task<Company> GetOrCreateCompanyAsync(string companyName)
+    {
+        var normalized = TextNormalizer.Normalize(companyName);
+        var companies = await _repository.GetCompaniesAsync();
+        var company = companies.FirstOrDefault(c => c.NormalizedName == normalized);
+        if (company != null)
+        {
+            return company;
+        }
+
+        company = new Company(companyName.Trim());
+        await _repository.AddCompanyAsync(company);
+        return company;
+    }
+
     private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
     {
-        return $"{company.Trim().ToLowerInvariant()}|{role.Trim().ToLowerInvariant()}|{appliedAt:yyyy-MM-dd}";
+        return $"{TextNormalizer.Normalize(company)}|{TextNormalizer.Normalize(role)}|{appliedAt:yyyy-MM-dd}";
     }
 
     public async Task<ApplicationStatistics> GetStatisticsAsync()
@@ -315,8 +376,9 @@ public class JobApplicationService
             .ToList();
 
         stats.TopCompanies = apps
-            .GroupBy(a => a.CompanyName.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .Where(a => !string.IsNullOrWhiteSpace(a.CompanyName))
+            .GroupBy(a => TextNormalizer.Normalize(a.CompanyName), StringComparer.Ordinal)
+            .Select(g => new NameCount { Name = g.First().CompanyName.Trim(), Count = g.Count() })
             .OrderByDescending(c => c.Count)
             .ThenBy(c => c.Name)
             .Take(5)
