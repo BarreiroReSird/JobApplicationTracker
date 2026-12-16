@@ -468,6 +468,119 @@ public class JobApplicationServiceTests
         Assert.Empty(await repository.GetAllAsync());
     }
 
+    [Fact]
+    public async Task AddApplicationAsync_ExistingCompanyNormalized_ReusesCompany()
+    {
+        var company = new Company("ACME   Corp");
+        var repository = new FakeJobApplicationRepository();
+        repository.SeedCompanies(new[] { company });
+        var service = new JobApplicationService(repository);
+
+        await service.AddApplicationAsync("  acme corp ", "Dev", WorkModel.Remote, "Lisboa", "Net");
+
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal(company.Id, app.CompanyId);
+        Assert.Single(await repository.GetCompaniesAsync());
+    }
+
+    [Fact]
+    public async Task AddApplicationAsync_NewCompanyNormalized_CreatesAndLinksCompany()
+    {
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        await service.AddApplicationAsync("São  Paulo", "Dev", WorkModel.Remote, "Lisboa", "Net");
+
+        var app = Assert.Single(await repository.GetAllAsync());
+        var company = Assert.Single(await repository.GetCompaniesAsync());
+        Assert.Equal("São  Paulo".Trim(), company.Name);
+        Assert.Equal("sao paulo", company.NormalizedName);
+        Assert.Equal(company.Id, app.CompanyId);
+    }
+
+    [Fact]
+    public async Task UpdateApplicationAsync_RenamedCompany_ReLinksToMatchingCompany()
+    {
+        var company = new Company("Globex");
+        var repository = new FakeJobApplicationRepository();
+        repository.SeedCompanies(new[] { company });
+        var app = new JobApplication("Initech", "Dev", WorkModel.Remote);
+        repository.Seed(new[] { app });
+        var service = new JobApplicationService(repository);
+        await service.UpdateApplicationAsync(app);
+        var originalCompanyId = app.CompanyId;
+
+        app.Update(
+            "  GLOBEX ", app.JobTitle, app.RoleTitle, app.WorkModel, app.Location, app.Source,
+            app.PostLink, app.CompanyWebsite, app.TechStack, app.SalaryRange, app.AskedSalaryRange,
+            app.Notes, app.AppliedAt,
+            new List<DateTimeOffset?> { app.InterviewDate1, app.InterviewDate2, app.InterviewDate3, app.InterviewDate4, app.InterviewDate5 },
+            app.ContractMonths, app.RejectedAt, app.HiredAt, app.FollowUpAt);
+        await service.UpdateApplicationAsync(app);
+
+        Assert.Equal(company.Id, app.CompanyId);
+        Assert.NotEqual(originalCompanyId, app.CompanyId);
+        Assert.Equal(2, (await repository.GetCompaniesAsync()).Count);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_SameNormalizedCompany_CreatesSingleCompany()
+    {
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Ação",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero)
+            },
+            new()
+            {
+                CompanyName = "ACAO",
+                RoleTitle = "QA",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero)
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(2, result.Imported);
+        var company = Assert.Single(await repository.GetCompaniesAsync());
+        var apps = await repository.GetAllAsync();
+        Assert.All(apps, a => Assert.Equal(company.Id, a.CompanyId));
+    }
+
+    [Fact]
+    public async Task FindDuplicateAsync_AccentAndCaseVariants_ReturnsApplication()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("São Paulo", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        var service = CreateService(app);
+
+        var duplicate = await service.FindDuplicateAsync("SAO  paulo", "dev", appliedAt);
+
+        Assert.Same(app, duplicate);
+    }
+
+    [Fact]
+    public async Task GetStatisticsAsync_GroupsTopCompaniesByNormalizedName()
+    {
+        var app1 = new JobApplication("Ação", "Dev", WorkModel.Remote);
+        var app2 = new JobApplication("ACAO", "QA", WorkModel.Remote);
+        var app3 = new JobApplication("Beta", "Dev", WorkModel.Remote);
+        var service = CreateService(app1, app2, app3);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal(2, stats.TopCompanies.Count);
+        Assert.Equal(2, stats.TopCompanies[0].Count);
+        Assert.Equal("Ação", stats.TopCompanies[0].Name);
+    }
+
     private static JobApplicationService CreateService(params JobApplication[] apps)
     {
         var repository = new FakeJobApplicationRepository();
@@ -478,10 +591,25 @@ public class JobApplicationServiceTests
     private class FakeJobApplicationRepository : IJobApplicationRepository
     {
         private readonly List<JobApplication> _apps = new();
+        private readonly List<Company> _companies = new();
+        private int _nextCompanyId = 1;
 
         public void Seed(IEnumerable<JobApplication> apps)
         {
             _apps.AddRange(apps);
+        }
+
+        public void SeedCompanies(IEnumerable<Company> companies)
+        {
+            foreach (var company in companies)
+            {
+                if (company.Id == 0)
+                {
+                    company.AssignId(_nextCompanyId++);
+                }
+
+                _companies.Add(company);
+            }
         }
 
         public Task<List<JobApplication>> GetAllAsync()
@@ -492,6 +620,17 @@ public class JobApplicationServiceTests
         public Task<JobApplication?> GetByIdAsync(int id)
         {
             return Task.FromResult(_apps.FirstOrDefault(a => a.Id == id));
+        }
+
+        public Task<List<Company>> GetCompaniesAsync()
+        {
+            return Task.FromResult(_companies.ToList());
+        }
+
+        public Task AddCompanyAsync(Company company)
+        {
+            _companies.Add(company);
+            return Task.CompletedTask;
         }
 
         public Task AddAsync(JobApplication application)
@@ -513,6 +652,11 @@ public class JobApplicationServiceTests
 
         public Task SaveChangesAsync()
         {
+            foreach (var company in _companies.Where(c => c.Id == 0))
+            {
+                company.AssignId(_nextCompanyId++);
+            }
+
             return Task.CompletedTask;
         }
     }
