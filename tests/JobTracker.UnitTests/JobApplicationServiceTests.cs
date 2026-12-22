@@ -330,6 +330,162 @@ public class JobApplicationServiceTests
     }
 
     [Fact]
+    public async Task ImportApplicationsAsync_UpdateDuplicates_OverwritesExisting()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            location: "Lisboa", source: "Net", appliedAt: appliedAt);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "ACME",
+                JobTitle = "Senior Dev",
+                RoleTitle = "dev",
+                WorkModel = WorkModel.Hybrid,
+                Location = "Porto",
+                Source = "LinkedIn",
+                SalaryRange = "3000-4000",
+                AppliedAt = appliedAt,
+                Status = ApplicationStatus.Applied
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(0, result.Imported);
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(0, result.Duplicates);
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Same(existing, app);
+        Assert.Equal("Senior Dev", app.JobTitle);
+        Assert.Equal("Porto", app.Location);
+        Assert.Equal("LinkedIn", app.Source);
+        Assert.Equal("3000-4000", app.SalaryRange);
+        Assert.Equal(WorkModel.Hybrid, app.WorkModel);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_UpdateDuplicates_KeepsStatusWhenTransitionNotAllowed()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var rejectedAt = new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        existing.UpdateStatus(ApplicationStatus.Rejected, changedAt: rejectedAt);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = appliedAt,
+                Status = ApplicationStatus.Ghosted,
+                StatusChangedAt = new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero)
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(ApplicationStatus.Rejected, existing.CurrentStatus);
+        Assert.Equal(rejectedAt, existing.RejectedAt);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_UpdateDuplicates_UpdatesStatusWhenAllowed()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        var rejectedAt = new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = appliedAt,
+                Status = ApplicationStatus.Rejected,
+                StatusChangedAt = rejectedAt
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(ApplicationStatus.Rejected, existing.CurrentStatus);
+        Assert.Equal(rejectedAt, existing.RejectedAt);
+        Assert.Single(existing.StatusHistory);
+    }
+
+    [Fact]
+    public async Task FindDuplicateImportsAsync_ReturnsOnlyDifferingDuplicates()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            location: "Lisboa", appliedAt: appliedAt);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                Location = "Porto",
+                AppliedAt = appliedAt
+            },
+            new()
+            {
+                CompanyName = "Beta",
+                RoleTitle = "QA",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = appliedAt
+            },
+            new()
+            {
+                CompanyName = "Beta",
+                RoleTitle = "QA",
+                WorkModel = WorkModel.Remote,
+                Location = " different ",
+                AppliedAt = appliedAt
+            },
+            new()
+            {
+                CompanyName = "Gamma",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = appliedAt
+            }
+        };
+        var service = CreateService(existing);
+
+        var duplicates = await service.FindDuplicateImportsAsync(items);
+
+        Assert.Equal(2, duplicates.Count);
+
+        var acme = duplicates.Single(d => d.Item.CompanyName == "Acme");
+        Assert.Same(existing, acme.Existing);
+        var locationDiff = Assert.Single(acme.Differences);
+        Assert.Equal("Localização", locationDiff.Field);
+        Assert.Equal("Lisboa", locationDiff.CurrentValue);
+        Assert.Equal("Porto", locationDiff.ImportedValue);
+
+        var beta = duplicates.Single(d => d.Item.CompanyName == "Beta");
+        Assert.Null(beta.Existing);
+        Assert.Single(beta.Differences);
+    }
+
+    [Fact]
     public async Task FindDuplicateAsync_SameCompanyRoleAndDate_ReturnsApplication()
     {
         var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);

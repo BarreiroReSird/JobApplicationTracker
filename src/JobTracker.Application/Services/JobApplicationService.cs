@@ -172,12 +172,18 @@ public class JobApplicationService
         await _repository.SaveChangesAsync();
     }
 
-    public async Task<ImportResult> ImportApplicationsAsync(IEnumerable<ImportedApplication> items)
+    public async Task<ImportResult> ImportApplicationsAsync(
+        IEnumerable<ImportedApplication> items,
+        IReadOnlyCollection<ImportedApplication>? updateDuplicates = null)
     {
         var existing = await _repository.GetAllAsync();
         var seen = existing
             .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
             .ToHashSet();
+        var existingApps = new HashSet<JobApplication>(existing);
+        var appsByKey = existing
+            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .ToDictionary(g => g.Key, g => g.First());
         var result = new ImportResult();
 
         var companies = (await _repository.GetCompaniesAsync())
@@ -185,13 +191,54 @@ public class JobApplicationService
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
         var pending = new List<(JobApplication App, Company? Company)>();
+        var pendingUpdates = new List<(JobApplication App, Company? Company)>();
+
+        async Task<Company?> ResolveCompanyAsync(ImportedApplication item)
+        {
+            var normalizedCompany = TextNormalizer.Normalize(item.CompanyName);
+            if (normalizedCompany.Length == 0)
+            {
+                return null;
+            }
+
+            if (!companies.TryGetValue(normalizedCompany, out var company))
+            {
+                company = new Company(item.CompanyName.Trim());
+                await _repository.AddCompanyAsync(company);
+                companies[normalizedCompany] = company;
+            }
+
+            return company;
+        }
 
         foreach (var item in items)
         {
             var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
             if (!seen.Add(key))
             {
-                result.Duplicates++;
+                if (updateDuplicates?.Contains(item) == true &&
+                    appsByKey.TryGetValue(key, out var duplicate))
+                {
+                    try
+                    {
+                        ApplyImportedItem(duplicate, item);
+                        var duplicateCompany = await ResolveCompanyAsync(item);
+                        result.Updated++;
+                        if (existingApps.Contains(duplicate))
+                        {
+                            pendingUpdates.Add((duplicate, duplicateCompany));
+                        }
+                    }
+                    catch (ArgumentException)
+                    {
+                        result.Invalid++;
+                    }
+                }
+                else
+                {
+                    result.Duplicates++;
+                }
+
                 continue;
             }
 
@@ -226,16 +273,7 @@ public class JobApplicationService
                     app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
                 }
 
-                var normalizedCompany = TextNormalizer.Normalize(item.CompanyName);
-                if (normalizedCompany.Length > 0)
-                {
-                    if (!companies.TryGetValue(normalizedCompany, out company))
-                    {
-                        company = new Company(item.CompanyName.Trim());
-                        await _repository.AddCompanyAsync(company);
-                        companies[normalizedCompany] = company;
-                    }
-                }
+                company = await ResolveCompanyAsync(item);
             }
             catch (ArgumentException)
             {
@@ -243,11 +281,12 @@ public class JobApplicationService
                 continue;
             }
 
+            appsByKey[key] = app;
             pending.Add((app, company));
             result.Imported++;
         }
 
-        if (pending.Count == 0)
+        if (pending.Count == 0 && pendingUpdates.Count == 0)
         {
             return result;
         }
@@ -264,8 +303,236 @@ public class JobApplicationService
             await _repository.AddAsync(app);
         }
 
+        foreach (var (app, company) in pendingUpdates)
+        {
+            if (company != null)
+            {
+                app.AssignCompany(company.Id);
+            }
+
+            await _repository.UpdateAsync(app);
+        }
+
         await _repository.SaveChangesAsync();
         return result;
+    }
+
+    public async Task<List<ImportDuplicate>> FindDuplicateImportsAsync(IReadOnlyList<ImportedApplication> items)
+    {
+        var existing = await _repository.GetAllAsync();
+        var appsByKey = existing
+            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .ToDictionary(g => g.Key, g => g.First());
+        var firstItems = new Dictionary<string, ImportedApplication>();
+        var duplicates = new List<ImportDuplicate>();
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
+
+            object? current = null;
+            JobApplication? existingApp = null;
+            if (firstItems.TryGetValue(key, out var first))
+            {
+                current = first;
+            }
+            else if (appsByKey.TryGetValue(key, out existingApp))
+            {
+                current = existingApp;
+            }
+
+            if (current != null)
+            {
+                var differences = CompareImport(current, item);
+                if (differences.Count > 0)
+                {
+                    duplicates.Add(new ImportDuplicate
+                    {
+                        Index = i,
+                        Item = item,
+                        Existing = existingApp,
+                        Differences = differences
+                    });
+                }
+            }
+
+            if (!firstItems.ContainsKey(key))
+            {
+                firstItems[key] = item;
+            }
+        }
+
+        return duplicates;
+    }
+
+    private static List<ImportFieldDifference> CompareImport(object current, ImportedApplication item)
+    {
+        var currentSnapshot = current is JobApplication app
+            ? Snapshot(app)
+            : Snapshot((ImportedApplication)current);
+        var importedSnapshot = Snapshot(item);
+        var differences = new List<ImportFieldDifference>();
+
+        foreach (var (field, importedValue) in importedSnapshot)
+        {
+            var currentValue = currentSnapshot[field];
+            if (!string.Equals(currentValue, importedValue, StringComparison.Ordinal))
+            {
+                differences.Add(new ImportFieldDifference
+                {
+                    Field = field,
+                    CurrentValue = currentValue,
+                    ImportedValue = importedValue
+                });
+            }
+        }
+
+        return differences;
+    }
+
+    private static Dictionary<string, string> Snapshot(JobApplication app)
+    {
+        var snapshot = BaseSnapshot(
+            app.CompanyName, app.JobTitle, app.RoleTitle, app.WorkModel,
+            app.Location, app.Source, app.PostLink, app.CompanyWebsite,
+            app.TechStack, app.SalaryRange, app.AskedSalaryRange,
+            app.ContractMonths, app.Notes, app.FollowUpAt, app.AppliedAt,
+            StatusName(app.CurrentStatus));
+
+        for (var round = 1; round <= 5; round++)
+        {
+            snapshot[$"Entrevista {round}"] = FormatDate(GetInterviewDate(app, round));
+        }
+
+        return snapshot;
+    }
+
+    private static Dictionary<string, string> Snapshot(ImportedApplication item)
+    {
+        var snapshot = BaseSnapshot(
+            item.CompanyName, item.JobTitle, item.RoleTitle, item.WorkModel,
+            item.Location, item.Source, item.PostLink, item.CompanyWebsite,
+            item.TechStack, item.SalaryRange, item.AskedSalaryRange,
+            item.ContractMonths, item.Notes, item.FollowUpAt, item.AppliedAt,
+            StatusName(item.Status));
+
+        for (var round = 1; round <= 5; round++)
+        {
+            snapshot[$"Entrevista {round}"] = FormatDate(
+                item.InterviewDates.TryGetValue(round, out var date) ? date : null);
+        }
+
+        return snapshot;
+    }
+
+    private static Dictionary<string, string> BaseSnapshot(
+        string companyName, string jobTitle, string roleTitle, WorkModel workModel,
+        string location, string source, string postLink, string companyWebsite,
+        string techStack, string salaryRange, string askedSalaryRange,
+        int? contractMonths, string notes, DateTimeOffset? followUpAt,
+        DateTimeOffset appliedAt, string statusName)
+    {
+        return new Dictionary<string, string>
+        {
+            ["Empresa"] = companyName.Trim(),
+            ["Vaga"] = jobTitle.Trim(),
+            ["Cargo"] = roleTitle.Trim(),
+            ["Presença"] = WorkModelName(workModel),
+            ["Localização"] = location.Trim(),
+            ["Origem"] = source.Trim(),
+            ["Link da Vaga"] = postLink.Trim(),
+            ["Site da Empresa"] = companyWebsite.Trim(),
+            ["Tech Stack"] = techStack.Trim(),
+            ["Salário"] = salaryRange.Trim(),
+            ["Salário pedido"] = askedSalaryRange.Trim(),
+            ["Meses de contrato"] = contractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            ["Notas"] = notes.Trim(),
+            ["Follow-up"] = FormatDate(followUpAt),
+            ["Candidatura"] = FormatDate(appliedAt),
+            ["Estado"] = statusName
+        };
+    }
+
+    private static DateTimeOffset? GetInterviewDate(JobApplication app, int round)
+    {
+        return round switch
+        {
+            1 => app.InterviewDate1,
+            2 => app.InterviewDate2,
+            3 => app.InterviewDate3,
+            4 => app.InterviewDate4,
+            _ => app.InterviewDate5
+        };
+    }
+
+    private static string FormatDate(DateTimeOffset? date)
+    {
+        return date?.ToString("dd/MM/yyyy") ?? string.Empty;
+    }
+
+    private static string StatusName(ApplicationStatus status)
+    {
+        return status switch
+        {
+            ApplicationStatus.Applied => "Enviada",
+            ApplicationStatus.Interview => "Em Entrevistas",
+            ApplicationStatus.Rejected => "Rejeitado",
+            ApplicationStatus.Ghosted => "Sem Resposta",
+            _ => status.ToString()
+        };
+    }
+
+    private static string WorkModelName(WorkModel model)
+    {
+        return model switch
+        {
+            WorkModel.Remote => "Remoto",
+            WorkModel.Hybrid => "Híbrido",
+            WorkModel.OnSite => "Presencial",
+            _ => model.ToString()
+        };
+    }
+
+    private static void ApplyImportedItem(JobApplication app, ImportedApplication item)
+    {
+        var interviewDates = new List<DateTimeOffset?>();
+        for (var round = 1; round <= 5; round++)
+        {
+            interviewDates.Add(item.InterviewDates.TryGetValue(round, out var date) ? date : null);
+        }
+
+        app.Update(
+            item.CompanyName,
+            item.JobTitle,
+            item.RoleTitle,
+            item.WorkModel,
+            item.Location,
+            item.Source,
+            item.PostLink,
+            item.CompanyWebsite,
+            item.TechStack,
+            item.SalaryRange,
+            item.AskedSalaryRange,
+            item.Notes,
+            item.AppliedAt,
+            interviewDates,
+            item.ContractMonths,
+            app.RejectedAt,
+            app.HiredAt,
+            item.FollowUpAt);
+
+        if (item.Status != app.CurrentStatus)
+        {
+            try
+            {
+                app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
+            }
+            catch (InvalidOperationException)
+            {
+                // The imported status is not reachable from the current one; keep the current status.
+            }
+        }
     }
 
     public async Task<JobApplication?> FindDuplicateAsync(string company, string role, DateTimeOffset appliedAt, int? excludeId = null)

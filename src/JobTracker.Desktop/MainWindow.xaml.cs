@@ -423,12 +423,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        var result = await _service.ImportApplicationsAsync(items);
-        MessageBox.Show(
-            $"Importadas {result.Imported} candidatura(s). {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).",
-            "Importação Concluída");
+        List<ImportedApplication>? duplicatesToUpdate = null;
+        var duplicates = await _service.FindDuplicateImportsAsync(items);
+        if (duplicates.Count > 0)
+        {
+            var review = new DuplicateReviewWindow(duplicates) { Owner = this };
+            if (review.ShowDialog() != true)
+            {
+                return;
+            }
+
+            duplicatesToUpdate = review.ItemsToUpdate;
+        }
+
+        var result = await _service.ImportApplicationsAsync(items, duplicatesToUpdate);
+        var message = $"Importadas {result.Imported} candidatura(s).";
+        if (result.Updated > 0)
+        {
+            message += $" {result.Updated} atualizada(s).";
+        }
+
+        message += $" {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).";
+        MessageBox.Show(message, "Importação Concluída");
         await LoadDataAsync();
-        if (result.Imported > 0)
+        if (result.Imported > 0 || result.Updated > 0)
         {
             await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
