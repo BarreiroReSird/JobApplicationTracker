@@ -2,6 +2,33 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
+## 2026-12-22
+
+### Added
+
+- Duplicate review window on import: when imported rows repeat an existing application (same company, role and applied date) or an earlier row in the file, the app compares every field and lists only the duplicates that differ. Each row shows the field-by-field differences between the current and imported values, with a per-item checkbox to keep the current version or update it, plus "keep all" and "update all" shortcuts.
+- Detailed statistics and reports: conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
+- Detailed statistics Markdown export for the applications list and summary export, and the same detailed report in the CLI `stats` command.
+- Salary range parsing with unit tests, plus tests for the statistics calculator and detailed Markdown export.
+
+### Changed
+
+- `ImportApplicationsAsync` now takes the set of duplicate items to update instead of a global skip/update flag; the CLI keeps the previous skip behavior.
+- Import results report a new `Updated` count for duplicates overwritten by the file.
+
+## 2026-12-16
+
+### Added
+
+- `Company` entity with a unique normalized name and optional website. Applications link to a shared company through `CompanyId`, and add, edit and import reuse the matching company by normalized name (case, accents and extra spaces ignored).
+- Startup upgrade for existing databases: the `Companies` table and `CompanyId` column are created and existing applications are backfilled and linked to their companies.
+- Unit tests for company normalization, company linking on add, edit and import, and normalized company grouping in top company statistics.
+
+### Changed
+
+- Application deduplication and group comparisons use normalized company and role names, so accent, case and whitespace variants match each other.
+- Top companies and report breakdowns group by normalized company name.
+
 ## 2026-12-15
 
 ### Added

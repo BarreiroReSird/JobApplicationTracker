@@ -46,10 +46,12 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 - Add, edit (double-click a row), filter, search, and delete applications.
 - Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
+- Shared company records: each application links to a `Company` keyed by normalized name (case, accent and whitespace insensitive), reused by add, edit and import, and backfilled for existing databases on startup.
 - Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
-- Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export statistics to Markdown. CSV and TSV export escape formula-like cells for safety.
-- Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
+- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date. A preview window shows the parsed rows before importing, and when duplicates differ a review window lists each field-by-field difference so you can keep the current version or update it per application. The result reports imported, updated, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
+- Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export the detailed statistics report to Markdown. CSV and TSV export escape formula-like cells for safety.
+- Reports page with KPIs (totals, response/interview/hire/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, source performance, top sources, top tech tags, top companies, and work model distribution.
+- Detailed reports with a conversion funnel and step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
 - Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
 - Follow-up date per application, with overdue reminders shown separately from ghosting risk.
@@ -63,7 +65,7 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 
 ## Useful commands
 
-Restore, build, test (114 xUnit tests) and run the app in one line:
+Restore, build, test (160 xUnit tests) and run the app in one line:
 
 ```powershell
 dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
@@ -85,17 +87,17 @@ dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --proj
 
 ## Project layout
 
-- `src/JobTracker.Domain`: entities (`JobApplication`, `StatusHistory`, `Interview`), enums, and business rules.
-- `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
-- `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
-- `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. `import` accepts a file or a folder, and `export` picks the format from the file extension. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
+- `src/JobTracker.Domain`: entities (`JobApplication`, `Company`, `StatusHistory`, `Interview`), enums, text normalization, and business rules.
+- `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and detailed statistics.
+- `src/JobTracker.Infrastructure`: EF Core SQLite access, repository, and the company backfill for existing databases.
+- `src/JobTracker.Desktop`: WPF windows (main list, add, edit, import preview and duplicate review).
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. `import` accepts a file or a folder, `export` picks the format from the file extension, and `stats` prints the detailed report. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
 - `csv-files/`: sample CSV files for import testing, in pt-PT and English.
 
 ## Data model
 
-The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round).
+The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round). A `Company` entity stores each normalized company name once with an optional website; applications link to it through `CompanyId`, while `CompanyName` stays as the display text. Top companies and company breakdowns group by the normalized name.
 
 The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected` is terminal. `Ghosted` can move back to `Interview` or `Rejected` if the company replies. Date rules are enforced in the entity: `AppliedAt` cannot be in the future, `RejectedAt`/`HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 
@@ -103,14 +105,15 @@ The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected
 
 - Clean layering: the UI never touches the database directly. The window calls `JobApplicationService`, which uses `IJobApplicationRepository`.
 - Status transitions and date rules live in the domain entity, so invalid moves and impossible dates are rejected in one place and recorded in `StatusHistory`. Both the desktop app and the CLI go through the same rules.
-- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. New columns are added by `DatabaseSchema.EnsureCurrentColumns` on startup, which keeps the schema upgrade path small and explicit for a single-user local app.
+- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. On startup, `DatabaseSchema` adds new columns such as `FollowUpAt`, creates the `Companies` table and `CompanyId` column, and `CompanyBackfill` links existing applications to shared companies. This keeps the schema upgrade path small and explicit for a single-user local app.
+- Companies are normalized with `TextNormalizer` (case, accents and extra spaces ignored) and stored once with a unique normalized name. Add, edit and import reuse the matching company, and deduplication uses normalized company and role names.
 - App data lives outside the build output. `DataPaths` walks up from the exe until it finds a `local/` folder and uses `local/private-data`, so the database, settings, backups and error log stay private, out of git, and survive republishing. If the app runs outside the project folder, it falls back to files next to the exe.
 - The CLI shares the same database and rules as the desktop app. It resolves `local/private-data/jobtracker.db` the same way, honors `JOBTRACKER_DB` as an override, and reads `GhostInactiveDays` from `settings.json` so both entry points agree on the ghosting threshold.
 
 ## Limits
 
 - Local single-user app. No login, sync, or cloud.
-- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
+- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column, `Companies` table and `CompanyId` column are upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
 - CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
 - Not every import format round-trips perfectly. PDF and some binary formats are read on a best-effort basis.
