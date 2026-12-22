@@ -2,7 +2,7 @@
 
 A simple .NET desktop app to track job applications, status changes, interview dates, and basic response metrics.
 
-See [docs/CHANGELOG.md](docs/CHANGELOG.md) for the release history.
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for the release history and [docs/DECISIONS.md](docs/DECISIONS.md) for the main technical choices and trade-offs.
 
 > **Status:** the app is functional and usable, but it is still a work in progress. Some features may change and parts of the UI are still being refined.
 

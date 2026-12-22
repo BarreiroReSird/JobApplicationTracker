@@ -1,0 +1,117 @@
+# Technical Decisions
+
+This file records the main technical choices and trade-offs behind JobApplicationTracker. It is a short, stable reference, not a task log. See [LOG.md](LOG.md) for the chronological work history and [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+Add an entry only for a choice that is hard to reverse, has real trade-offs, or explains a non-obvious part of the code.
+
+## D-001: Layered solution with a shared core and two entry points
+
+- **Date:** 2026-11-20
+- **Context:** The app needs a desktop window and a CLI. Business rules, import, export and statistics should not be written twice.
+- **Decision:** Keep domain rules in `JobTracker.Domain`, use cases in `JobTracker.Application`, SQLite access in `JobTracker.Infrastructure`, and keep the WPF app and CLI as thin entry points. Both entry points call `JobApplicationService` and share the same database path rules.
+- **Trade-offs and difficulties:** WPF is harder to test than plain classes, so UI code must stay small and delegate to the application layer. The test workflow needs a Windows runner because the solution contains a WPF project.
+- **Consequences:** Status rules, dates, imports and reports behave the same in the desktop app and CLI. New features belong in the shared layers whenever possible.
+
+## D-002: SQLite with EF Core, EnsureCreated and explicit startup upgrades
+
+- **Date:** 2026-11-20, updated 2026-12-11 and 2026-12-16
+- **Context:** This is a local single-user app. It should run without a database server, setup scripts or a migration pipeline.
+- **Decision:** Use SQLite with EF Core and `Database.EnsureCreated` for a fresh database. Add later schema changes in `DatabaseSchema` on startup. The current upgrades add `FollowUpAt`, create the `Companies` table and `CompanyId` column, and `CompanyBackfill` links existing applications to companies.
+- **Trade-offs and difficulties:** `EnsureCreated` does not migrate an existing database. New columns and tables need explicit SQL upgrade code, and `CompanyId` needs a second save so generated company ids exist before applications are linked. Other model changes still require deleting the database and re-importing data.
+- **Consequences:** The app stays easy to run, but every model change needs a clear upgrade decision and the limits must stay documented in the README.
+
+## D-003: App data lives outside the build output
+
+- **Date:** 2026-12-09, updated 2026-12-11
+- **Context:** Republishing or rebuilding should not erase the database, settings, backups or error log. Private data must also stay out of git.
+- **Decision:** `DataPaths` walks up from the executable until it finds a `local` folder and uses `local/private-data`. If the app runs outside the project tree, it falls back to files next to the executable. The CLI resolves the same path and honors `JOBTRACKER_DB` as an override.
+- **Trade-offs and difficulties:** The desktop app and CLI must resolve the same location, otherwise they would see different databases. The path search is simple and depends on the `local` folder existing in the project tree.
+- **Consequences:** Data survives republishing and stays ignored by git. Tests or scripts can point at a temporary database without touching the real one.
+
+## D-004: The domain entity owns status transitions and date rules
+
+- **Date:** 2026-11-19, updated 2026-11-20 and 2026-12-11
+- **Context:** Invalid status moves and impossible dates had to be rejected in one place, not checked separately in each window and CLI command.
+- **Decision:** `JobApplication` validates status transitions, records every change in `StatusHistory`, owns the `Interviews` collection and enforces date rules. The status set is kept to `Applied`, `Interview`, `Rejected` and `Ghosted`. `Rejected` is terminal, and `Ghosted` can move back to `Interview` or `Rejected`. Hiring is stored as `HiredAt`, not as a status. The early `Offer`, `Screening`, `TechnicalTest` and `Withdrawn` statuses were removed. `AppliedAt` cannot be in the future, rejected and hired dates cannot be before the applied date, and interview dates cannot be before the applied date.
+- **Trade-offs and difficulties:** UI code must catch domain exceptions and show a clear message instead of crashing. Tests, importers and fixtures need consistent dates and status mappings after the status set is simplified, and imported rows with invalid dates need fallback handling.
+- **Consequences:** The desktop app and CLI share the same rules, and history is always recorded the same way.
+
+## D-005: Ghosting threshold is shared through settings
+
+- **Date:** 2026-11-20, fixed 2026-12-11
+- **Context:** The app had a default ghosting threshold of 60 days, but the CLI used a hardcoded 21 days. Both entry points could disagree about the same application.
+- **Decision:** `GhostInactiveDays` in `settings.json` is the shared source of truth. The CLI reads it, the service default matches it, and overdue follow-ups are shown separately from ghosting risk.
+- **Trade-offs and difficulties:** Settings live outside the database and need safe defaults when the file is missing or old. The CLI has to load the same settings file as the desktop app.
+- **Consequences:** Both entry points agree on the threshold, and users can change it without a rebuild.
+
+## D-006: One shared import pipeline for all table formats
+
+- **Date:** 2026-12-09, expanded 2026-12-15
+- **Context:** Applications can come from many file formats, with Portuguese or English headers and different text encodings. A separate parser per screen or format would duplicate mapping, deduplication and preview logic.
+- **Decision:** `TabularFileReader` dispatches by extension and by content signature, and each reader returns tables of strings. `ApplicationTableImporter` maps headers and rows to `ImportedApplication`. `ApplicationFileImporter` picks the table with the most parsed rows and also accepts folders. `TextFileDecoder` handles BOM, UTF-16, UTF-32 and Latin-1 fallback. The desktop app shows a preview before writing, and the CLI accepts a file or folder.
+- **Trade-offs and difficulties:** Every format has different quirks: binary Excel/Parquet/Avro/BSON readers need extra packages, PDF extraction is best-effort and works better with column-based layouts, and unreadable files in a folder import are skipped so valid files still load.
+- **Consequences:** New formats plug into one pipeline and one header mapping. The format test suite and CLI matrix guard against regressions.
+
+## D-007: Format-agnostic export with single dialogs
+
+- **Date:** 2026-12-09, updated 2026-12-15
+- **Context:** CSV export needed protection against formula-like cells. Separate export buttons per format were growing the toolbar, and the Excel-friendly CSV button was a special case that did not fit the general model.
+- **Decision:** `ApplicationFileExporter` picks a writer from the file extension. The desktop app has one import dialog and one save dialog, and the CLI export command picks the format from the extension. Supported exports are CSV, TSV, JSON, NDJSON, XML, SQL, XLSX, Parquet, Avro, BSON and Markdown. CSV and TSV escape formula-like cells for safety.
+- **Trade-offs and difficulties:** Writers differ in structure, and Markdown is export-only for list output. Only CSV and TSV apply formula escaping, so other formats keep the raw values. Round-trip behavior is not identical for every binary format.
+- **Consequences:** Users pick the format by choosing a file extension. Removed format-specific buttons and simpler toolbar code.
+
+## D-008: Duplicate imports get a field-level review and per-item update
+
+- **Date:** 2026-12-22
+- **Context:** Skipping every duplicate was safe but lost valid corrections. Updating every duplicate would overwrite good data with weaker rows.
+- **Decision:** Keep the dedup key as normalized company, role and applied date. `FindDuplicateImportsAsync` compares every field of a repeated row against the existing application or an earlier row in the file and returns only duplicates that differ. `DuplicateReviewWindow` shows current versus imported values, a per-item keep or update checkbox, and keep-all and update-all shortcuts. `ImportApplicationsAsync` takes the set of duplicate items to update, applies `JobApplication.Update`, and applies the imported status only when the transition is allowed. `ImportResult` has an `Updated` counter. The CLI keeps the skip behavior.
+- **Trade-offs and difficulties:** The same file can contain duplicates before any database row exists, so the comparison has to work with both `JobApplication` and `ImportedApplication`. Field comparison is text-based and uses Portuguese labels and dates for display. A duplicate update can fail validation or status transitions, and the counters must not count a row as both updated and duplicate.
+- **Consequences:** Users can fix existing records from an import without a global overwrite. Tests cover differing duplicates, status transitions that are not allowed, and the skip path.
+
+## D-009: Shared normalized Company entity with backfill
+
+- **Date:** 2026-12-16
+- **Context:** The same company was stored as separate text values with different case, accents or extra spaces. Company names were duplicated in reports and imports.
+- **Decision:** Add `Company` with `Name`, unique `NormalizedName` and optional `Website`. `TextNormalizer` strips accents, lowercases and collapses spaces. `JobApplication` has an optional `CompanyId` link, while `CompanyName` stays as the display text. Add, edit and import reuse the matching company, updates re-link when the name changes, and existing databases get the table, column and backfill on startup. Top companies and company breakdowns group by the normalized name.
+- **Trade-offs and difficulties:** Existing databases need both a schema upgrade and a data backfill. EF needs one save to generate company ids before applications can point to them. Renaming a company on edit must re-link the application, and the unique normalized name means two variants cannot become two company rows.
+- **Consequences:** Company reuse is consistent across manual entry and imports. The backfill keeps older databases usable without manual cleanup.
+
+## D-010: Separate summary statistics from detailed reports
+
+- **Date:** 2026-12-22
+- **Context:** The dashboard and first report view needed small summary numbers. Deeper analysis needed timing distributions, maturity, cohorts, interview rounds, transition counts and salary data. Mixing both in one large model made each view carry unrelated fields.
+- **Decision:** Keep `ApplicationStatistics` for the summary: totals, rates, averages, status counts and top lists. Add `DetailedStatistics` and `StatisticsCalculator` for reports: conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, status transition matrix and salary analysis. `SalaryRangeParser` parses free-text salary ranges. CLI `stats` and Markdown report export use the detailed data.
+- **Trade-offs and difficulties:** Small samples and young applications make rates misleading, so the report separates mature applications at 30 days. A "real response" is based on status history reaching interview or rejection, not just any history row. Salary ranges are free text, so parsing is best-effort and coverage is reported next to medians. The Reports page needs conditional panels and a responsive grid layout.
+- **Consequences:** The dashboard stays fast and simple while reports can grow without changing the summary model. Both models still share the same application data and normalization rules.
+
+## D-011: Backups keep a SQLite recovery copy and a readable CSV copy
+
+- **Date:** 2026-12-09, updated 2026-12-11
+- **Context:** A backup must be able to restore the exact database, but a binary copy is not easy to inspect or read. A CSV alone loses relationships and exact state.
+- **Decision:** Automatic backups run on startup, close and after data changes. Each backup writes a SQLite copy with `VACUUM INTO` and a CSV copy with notes and status history. A configurable limit prunes old files, and backup errors are swallowed so a backup failure never breaks the app.
+- **Trade-offs and difficulties:** Two backup sets must be pruned separately, and two backups in the same second need suffix handling. The CSV backup is for reading, not for full recovery.
+- **Consequences:** Users get both exact recovery and a readable history. The README states clearly that the SQLite copy is the recovery source.
+
+## D-012: Local single-user scope and language split
+
+- **Date:** 2026-11-20
+- **Context:** The project is a personal job tracking tool, not a web service. The UI audience is Portuguese, while code and docs stay in simple English for readability and interviews.
+- **Decision:** No login, roles, cloud sync or scraping. Import is manual via files. The desktop UI is in European Portuguese, while code, tests, README and public docs are in English.
+- **Trade-offs and difficulties:** UI labels live in `UiText` and XAML, so new features need UI text in pt-PT and code names in English. Manual import means formats must be handled honestly instead of assuming a live API.
+- **Consequences:** The scope stays small and safe. Out-of-scope items remain listed in the README.
+
+## D-013: Tests and CI focus on rules and the format matrix
+
+- **Date:** 2026-12-11, updated 2026-12-15
+- **Context:** Business rules and many file formats need repeatable checks, but the WPF desktop app cannot run in headless CI.
+- **Decision:** Use xUnit tests for domain rules, services with a fake repository, text decoding, export safety, company normalization, statistics and multi-format round trips. The Tests workflow builds and runs the full suite on Windows. The Formats workflow runs the format tests and a CLI export then re-import matrix for every format. The Publish workflow builds the desktop app and creates a release on version tags.
+- **Trade-offs and difficulties:** The Windows runner is required by the WPF project. A NuGet cache option was removed because the repo has no `packages.lock.json`, and CodeQL was removed until code scanning is enabled in the repository settings. Markdown is export-only, so the CLI matrix checks its content instead of re-importing it.
+- **Consequences:** Rule changes and format breaks are caught before merge. Manual UI checks still cover visual behavior that unit tests cannot see.
+
+## D-014: Search has its own text normalizer
+
+- **Date:** 2026-12-09
+- **Context:** Users search without typing accents or exact spaces, for example `sao paulo` should match `São Paulo`. Company names need a normalized form too, but they must keep word boundaries.
+- **Decision:** Add `SearchNormalizer` for search. It removes accents and all whitespace and lowercases text. `TextNormalizer` stays separate for company names because it collapses spaces into one and keeps words separated.
+- **Trade-offs and difficulties:** Two normalizers look similar but solve different problems, so sharing one would make company names wrong or search too narrow. Every searchable field must use the same search path.
+- **Consequences:** Search is accent and whitespace insensitive across text fields, while company names keep a readable normalized value with spaces.

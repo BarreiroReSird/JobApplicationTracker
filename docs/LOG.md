@@ -1,5 +1,17 @@
 ﻿# LOG.md
 
+## [2026-12-22] - docs: verify decisions log against full git history
+
+- **Done:** Reviewed every commit from the initial commit and compared it with `docs/DECISIONS.md`. Expanded the status flow decision to cover the simplified four-status model and the removed early statuses, updated the export decision date for CSV formula protection, and added the search normalizer decision.
+- **Files touched:** docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Keep the decision log updated when a non-obvious technical choice changes.
+
+## [2026-12-22] - docs: add public technical decisions log
+
+- **Done:** Added `docs/DECISIONS.md` with the main technical choices, alternatives, trade-offs and difficulties. It covers layering, SQLite upgrades, data paths, domain rules, ghosting settings, import and export pipelines, duplicate review, shared companies, detailed reports, backups, scope and CI. Linked it from the README and added it to the project documentation workflow.
+- **Files touched:** docs/DECISIONS.md, README.md, docs/LOG.md
+- **Next step:** Keep the decision log updated when a non-obvious technical choice changes.
+
 ## [2026-12-22] - docs: sync README, changelog and log with company and detailed report work
 
 - **Done:** Updated the README feature list, project layout, data model, architecture notes and limits for shared companies, detailed reports, startup upgrades and the 160 test count. Added the missing changelog and work log entries for company linking, detailed statistics and the duplicate review flow, and removed completed items from the backlog.
