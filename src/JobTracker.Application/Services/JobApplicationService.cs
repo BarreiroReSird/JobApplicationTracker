@@ -409,6 +409,12 @@ public class JobApplicationService
         return stats;
     }
 
+    public async Task<DetailedStatistics> GetDetailedStatisticsAsync(int maturityDays = 30)
+    {
+        var apps = await _repository.GetAllAsync();
+        return StatisticsCalculator.Calculate(apps, DateTimeOffset.UtcNow, maturityDays);
+    }
+
     private static double AverageDaysToStatus(List<JobApplication> apps, ApplicationStatus status)
     {
         double totalDays = 0;

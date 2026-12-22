@@ -136,4 +136,75 @@ public class ExportServiceTests
         Assert.Contains("| LinkedIn | 2 |", md);
         Assert.Contains("| .NET | 2 |", md);
     }
+
+    [Fact]
+    public void DetailedStatisticsToMarkdown_ContainsNewSections()
+    {
+        var stats = new DetailedStatistics
+        {
+            TotalApplications = 4,
+            ResponseRate = 75,
+            InterviewRate = 50,
+            HireRate = 25,
+            MatureApplicationCount = 3,
+            MatureResponseRate = 66.7,
+            MatureInterviewRate = 33.3,
+            Funnel =
+            {
+                new FunnelStep { Label = "Applied", Count = 4, PercentOfTotal = 100, PercentOfPrevious = 100 },
+                new FunnelStep { Label = "Responded", Count = 3, PercentOfTotal = 75, PercentOfPrevious = 75 }
+            },
+            ResponseTiming = new TimingStats { Count = 3, MeanDays = 5.5, MedianDays = 4, P25Days = 2, P75Days = 9 },
+            PipelineAging =
+            {
+                new AgingBucket { Label = "0-7", Count = 1 },
+                new AgingBucket { Label = "15-30", Count = 2 }
+            },
+            Transitions =
+            {
+                new TransitionStat { FromStatus = ApplicationStatus.Applied, ToStatus = ApplicationStatus.Interview, Count = 2 }
+            },
+            SourceBreakdown =
+            {
+                new OutcomeStat { Label = "LinkedIn", Total = 2, Responded = 2, Interviewed = 1, ResponseRate = 100, InterviewRate = 50 }
+            }
+        };
+        stats.Salary.OfferedCoveredCount = 2;
+        stats.Salary.OfferedCoverageRate = 50;
+        stats.Salary.MinOffered = 2000m;
+        stats.Salary.MaxOffered = 4000m;
+        stats.Salary.MedianOffered = 3000m;
+        stats.Salary.SalaryBandBreakdown.Add(new OutcomeStat { Label = "2000-2999", Total = 2, InterviewRate = 50, HireRate = 0 });
+
+        var md = ExportService.DetailedStatisticsToMarkdown(stats);
+
+        Assert.Contains("# JobTracker Detailed Report", md);
+        Assert.Contains("## Conversion funnel", md);
+        Assert.Contains("| Responded | 3 | 75% | 75% |", md);
+        Assert.Contains("## Timing (days)", md);
+        Assert.Contains("| Response | 3 | 5.5 | 4 | 2 | 9 |", md);
+        Assert.Contains("## Pipeline aging", md);
+        Assert.Contains("| 15-30 | 2 |", md);
+        Assert.Contains("## Source breakdown", md);
+        Assert.Contains("## Status transitions", md);
+        Assert.Contains("| Applied | Interview | 2 |", md);
+        Assert.Contains("## Salary", md);
+        Assert.Contains("2000-2999", md);
+        Assert.Contains("Mature applications", md);
+    }
+
+    [Fact]
+    public void DetailedStatisticsToMarkdown_OmitsEmptySections()
+    {
+        var stats = new DetailedStatistics { TotalApplications = 1 };
+
+        var md = ExportService.DetailedStatisticsToMarkdown(stats);
+
+        Assert.DoesNotContain("## Conversion funnel", md);
+        Assert.DoesNotContain("## Timing", md);
+        Assert.DoesNotContain("## Salary", md);
+        Assert.DoesNotContain("## Status transitions", md);
+        Assert.DoesNotContain("## Source breakdown", md);
+        Assert.DoesNotContain("Mature applications", md);
+    }
 }

@@ -231,6 +231,195 @@ public static class ExportService
         return builder.ToString();
     }
 
+    public static string DetailedStatisticsToMarkdown(DetailedStatistics stats)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("# JobTracker Detailed Report");
+        builder.AppendLine();
+        builder.AppendLine($"- Total applications: {stats.TotalApplications}");
+        builder.AppendLine($"- Response rate: {FormatNumber(stats.ResponseRate)}%");
+        builder.AppendLine($"- Interview rate: {FormatNumber(stats.InterviewRate)}%");
+        builder.AppendLine($"- Hire rate: {FormatNumber(stats.HireRate)}%");
+        builder.AppendLine($"- Ghost rate: {FormatNumber(stats.GhostRate)}%");
+        if (stats.MatureApplicationCount > 0)
+        {
+            builder.AppendLine($"- Mature applications (>= 30 days): {stats.MatureApplicationCount}");
+            builder.AppendLine($"- Mature response rate: {FormatNumber(stats.MatureResponseRate)}%");
+            builder.AppendLine($"- Mature interview rate: {FormatNumber(stats.MatureInterviewRate)}%");
+        }
+        builder.AppendLine();
+
+        if (stats.Funnel.Count > 0)
+        {
+            builder.AppendLine("## Conversion funnel");
+            builder.AppendLine();
+            builder.AppendLine("| Step | Count | % of total | % of previous |");
+            builder.AppendLine("| --- | --- | --- | --- |");
+            foreach (var step in stats.Funnel)
+            {
+                builder.AppendLine($"| {step.Label} | {step.Count} | {FormatNumber(step.PercentOfTotal)}% | {FormatNumber(step.PercentOfPrevious)}% |");
+            }
+            builder.AppendLine();
+        }
+
+        AppendTimingSection(builder, stats);
+        AppendAgingSection(builder, stats);
+        AppendBreakdownSection(builder, "Source breakdown", stats.SourceBreakdown);
+        AppendBreakdownSection(builder, "Work model breakdown", stats.WorkModelBreakdown);
+        AppendBreakdownSection(builder, "Company breakdown", stats.CompanyBreakdown);
+        AppendBreakdownSection(builder, "Monthly cohort breakdown", stats.MonthlyBreakdown);
+        AppendInterviewSection(builder, stats);
+        AppendTransitionsSection(builder, stats);
+        AppendSalarySection(builder, stats);
+
+        return builder.ToString();
+    }
+
+    private static void AppendTimingSection(StringBuilder builder, DetailedStatistics stats)
+    {
+        var rows = new (string Label, TimingStats Timing)[]
+        {
+            ("Response", stats.ResponseTiming),
+            ("Interview", stats.InterviewTiming),
+            ("Rejection", stats.RejectionTiming),
+            ("Hire", stats.HireTiming),
+            ("Between interview rounds", stats.InterviewGapTiming)
+        };
+
+        if (rows.All(r => r.Timing.Count == 0))
+        {
+            return;
+        }
+
+        builder.AppendLine("## Timing (days)");
+        builder.AppendLine();
+        builder.AppendLine("| Metric | Count | Mean | Median | P25 | P75 |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- |");
+        foreach (var (label, timing) in rows.Where(r => r.Timing.Count > 0))
+        {
+            builder.AppendLine($"| {label} | {timing.Count} | {FormatNumber(timing.MeanDays)} | {FormatNumber(timing.MedianDays)} | {FormatNumber(timing.P25Days)} | {FormatNumber(timing.P75Days)} |");
+        }
+        builder.AppendLine();
+    }
+
+    private static void AppendAgingSection(StringBuilder builder, DetailedStatistics stats)
+    {
+        if (stats.PipelineAging.Count == 0 || stats.PipelineAging.All(b => b.Count == 0))
+        {
+            return;
+        }
+
+        builder.AppendLine("## Pipeline aging (pending applications)");
+        builder.AppendLine();
+        builder.AppendLine("| Days since applied | Count |");
+        builder.AppendLine("| --- | --- |");
+        foreach (var bucket in stats.PipelineAging.Where(b => b.Count > 0))
+        {
+            builder.AppendLine($"| {bucket.Label} | {bucket.Count} |");
+        }
+        builder.AppendLine();
+    }
+
+    private static void AppendBreakdownSection(StringBuilder builder, string title, List<OutcomeStat> items)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        builder.AppendLine($"## {title}");
+        builder.AppendLine();
+        builder.AppendLine("| Label | Total | Responded | Interviewed | Hired | Response % | Interview % | Hire % | Median response days | Mature response % | Mature interview % |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var item in items)
+        {
+            builder.AppendLine($"| {EscapeMarkdown(item.Label)} | {item.Total} | {item.Responded} | {item.Interviewed} | {item.Hired} | {FormatNumber(item.ResponseRate)}% | {FormatNumber(item.InterviewRate)}% | {FormatNumber(item.HireRate)}% | {FormatNumber(item.MedianResponseDays)} | {FormatNumber(item.MatureResponseRate)}% | {FormatNumber(item.MatureInterviewRate)}% |");
+        }
+        builder.AppendLine();
+    }
+
+    private static void AppendInterviewSection(StringBuilder builder, DetailedStatistics stats)
+    {
+        if (stats.InterviewRoundReach.Count == 0 && stats.InterviewGapTiming.Count == 0)
+        {
+            return;
+        }
+
+        builder.AppendLine("## Interview rounds");
+        builder.AppendLine();
+        if (stats.InterviewRoundReach.Count > 0)
+        {
+            builder.AppendLine($"- Applications reaching interview: average {FormatNumber(stats.AverageInterviewsPerInterviewedApp)} interviews per application");
+            builder.AppendLine();
+            builder.AppendLine("| Round reached | Applications |");
+            builder.AppendLine("| --- | --- |");
+            foreach (var round in stats.InterviewRoundReach)
+            {
+                builder.AppendLine($"| {round.Round} | {round.AppsReached} |");
+            }
+            builder.AppendLine();
+        }
+
+        if (stats.InterviewGapTiming.Count > 0)
+        {
+            var gap = stats.InterviewGapTiming;
+            builder.AppendLine($"- Days between rounds: mean {FormatNumber(gap.MeanDays)}, median {FormatNumber(gap.MedianDays)}, p25 {FormatNumber(gap.P25Days)}, p75 {FormatNumber(gap.P75Days)} ({gap.Count} gaps)");
+            builder.AppendLine();
+        }
+    }
+
+    private static void AppendTransitionsSection(StringBuilder builder, DetailedStatistics stats)
+    {
+        if (stats.Transitions.Count == 0)
+        {
+            return;
+        }
+
+        builder.AppendLine("## Status transitions");
+        builder.AppendLine();
+        builder.AppendLine("| From | To | Count |");
+        builder.AppendLine("| --- | --- | --- |");
+        foreach (var transition in stats.Transitions)
+        {
+            builder.AppendLine($"| {transition.FromStatus} | {transition.ToStatus} | {transition.Count} |");
+        }
+        builder.AppendLine();
+    }
+
+    private static void AppendSalarySection(StringBuilder builder, DetailedStatistics stats)
+    {
+        var salary = stats.Salary;
+        if (salary.OfferedCoveredCount == 0)
+        {
+            return;
+        }
+
+        builder.AppendLine("## Salary");
+        builder.AppendLine();
+        builder.AppendLine($"- Offered salary coverage: {FormatNumber(salary.OfferedCoverageRate)}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
+        if (salary.MinOffered.HasValue)
+        {
+            builder.AppendLine($"- Offered range: {FormatNumber((double)salary.MinOffered.Value)} - {FormatNumber((double)salary.MaxOffered!.Value)}");
+            builder.AppendLine($"- Offered median (midpoint): {FormatNumber((double)salary.MedianOffered!.Value)}");
+        }
+        if (salary.ComparedCount > 0)
+        {
+            builder.AppendLine($"- Asked vs offered compared: {salary.ComparedCount} applications, median asked-minus-offered {FormatNumber((double)salary.MedianAskedMinusOffered!.Value)}");
+        }
+        builder.AppendLine();
+
+        if (salary.SalaryBandBreakdown.Count > 0)
+        {
+            builder.AppendLine("| Salary band | Total | Interview % | Hire % |");
+            builder.AppendLine("| --- | --- | --- | --- |");
+            foreach (var band in salary.SalaryBandBreakdown)
+            {
+                builder.AppendLine($"| {band.Label} | {band.Total} | {FormatNumber(band.InterviewRate)}% | {FormatNumber(band.HireRate)}% |");
+            }
+            builder.AppendLine();
+        }
+    }
+
     private static string FormatNumber(double value)
     {
         return value.ToString(CultureInfo.InvariantCulture);

@@ -1,4 +1,5 @@
 ﻿using JobTracker.Application.Import;
+using JobTracker.Application.Models;
 using JobTracker.Application.Services;
 using JobTracker.Domain.Enums;
 using JobTracker.Infrastructure;
@@ -258,13 +259,100 @@ static int DefaultGhostDays()
 
 static async Task ShowStats(JobApplicationService service)
 {
-    var stats = await service.GetStatisticsAsync();
+    var stats = await service.GetDetailedStatisticsAsync();
+
     Console.WriteLine($"Total applications: {stats.TotalApplications}");
-    Console.WriteLine($"Response rate: {stats.ResponseRate}%");
-    Console.WriteLine($"Interview rate: {stats.InterviewRate}%");
-    Console.WriteLine($"Ghost rate: {stats.GhostRate}%");
-    Console.WriteLine($"Hired: {stats.HiredCount}");
-    Console.WriteLine($"Average response days: {stats.AverageResponseDays}");
-    Console.WriteLine($"Average interview days: {stats.AverageInterviewDays}");
-    Console.WriteLine($"Average rejection days: {stats.AverageRejectionDays}");
+    Console.WriteLine($"Response rate: {stats.ResponseRate}%  |  Interview rate: {stats.InterviewRate}%  |  Hire rate: {stats.HireRate}%  |  Ghost rate: {stats.GhostRate}%");
+    if (stats.MatureApplicationCount > 0)
+    {
+        Console.WriteLine($"Mature (>=30 days): {stats.MatureApplicationCount} applications — response {stats.MatureResponseRate}%, interview {stats.MatureInterviewRate}%");
+    }
+    Console.WriteLine();
+
+    if (stats.Funnel.Count > 0)
+    {
+        Console.WriteLine("Funnel:");
+        foreach (var step in stats.Funnel)
+        {
+            Console.WriteLine($"  {step.Label,-10} {step.Count,4}  ({step.PercentOfTotal}% of total, {step.PercentOfPrevious}% of previous)");
+        }
+        Console.WriteLine();
+    }
+
+    PrintTiming("Response", stats.ResponseTiming);
+    PrintTiming("Interview", stats.InterviewTiming);
+    PrintTiming("Rejection", stats.RejectionTiming);
+    PrintTiming("Hire", stats.HireTiming);
+    PrintTiming("Between rounds", stats.InterviewGapTiming);
+
+    if (stats.PipelineAging.Any(b => b.Count > 0))
+    {
+        Console.WriteLine("Pipeline aging (pending): " +
+            string.Join(", ", stats.PipelineAging.Where(b => b.Count > 0).Select(b => $"{b.Label}d: {b.Count}")));
+        Console.WriteLine();
+    }
+
+    if (stats.InterviewRoundReach.Count > 0)
+    {
+        Console.WriteLine($"Interview rounds (avg {stats.AverageInterviewsPerInterviewedApp} interviews/application):");
+        foreach (var round in stats.InterviewRoundReach)
+        {
+            Console.WriteLine($"  Round {round.Round}: {round.AppsReached} applications");
+        }
+        Console.WriteLine();
+    }
+
+    if (stats.Transitions.Count > 0)
+    {
+        Console.WriteLine("Transitions:");
+        foreach (var t in stats.Transitions)
+        {
+            Console.WriteLine($"  {t.FromStatus} -> {t.ToStatus}: {t.Count}");
+        }
+        Console.WriteLine();
+    }
+
+    Console.WriteLine("By source:");
+    foreach (var s in stats.SourceBreakdown.Take(5))
+    {
+        Console.WriteLine($"  {s.Label,-20} {s.Total,3} apps — response {s.ResponseRate}%, interview {s.InterviewRate}%, hire {s.HireRate}%");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("By work model:");
+    foreach (var m in stats.WorkModelBreakdown)
+    {
+        Console.WriteLine($"  {m.Label,-10} {m.Total,3} apps — response {m.ResponseRate}%, interview {m.InterviewRate}%, hire {m.HireRate}%");
+    }
+    Console.WriteLine();
+
+    var salary = stats.Salary;
+    if (salary.OfferedCoveredCount > 0)
+    {
+        Console.WriteLine($"Salary: coverage {salary.OfferedCoverageRate}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
+        if (salary.MinOffered.HasValue)
+        {
+            Console.WriteLine($"  Offered range {salary.MinOffered}-{salary.MaxOffered}, median {salary.MedianOffered}");
+        }
+        if (salary.ComparedCount > 0)
+        {
+            Console.WriteLine($"  Asked vs offered ({salary.ComparedCount} compared): median asked-minus-offered {salary.MedianAskedMinusOffered}");
+        }
+        Console.WriteLine();
+        Console.WriteLine("By salary band:");
+        foreach (var band in salary.SalaryBandBreakdown)
+        {
+            Console.WriteLine($"  {band.Label,-12} {band.Total,3} apps — interview {band.InterviewRate}%, hire {band.HireRate}%");
+        }
+    }
+}
+
+static void PrintTiming(string label, TimingStats timing)
+{
+    if (timing.Count == 0)
+    {
+        return;
+    }
+
+    Console.WriteLine($"{label} days: mean {timing.MeanDays}, median {timing.MedianDays}, p25 {timing.P25Days}, p75 {timing.P75Days} (n={timing.Count})");
 }
