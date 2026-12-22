@@ -16,6 +16,8 @@ public class DetailedStatistics
     public double GhostRate { get; set; }
     public double MatureResponseRate { get; set; }
     public double MatureInterviewRate { get; set; }
+    public double MatureGhostRate { get; set; }
+    public double MatureHireRate { get; set; }
     public List<FunnelStep> Funnel { get; set; } = new();
     public TimingStats ResponseTiming { get; set; } = new();
     public TimingStats InterviewTiming { get; set; } = new();
@@ -23,14 +25,16 @@ public class DetailedStatistics
     public TimingStats HireTiming { get; set; } = new();
     public List<AgingBucket> PipelineAging { get; set; } = new();
     public List<RoundReachStat> InterviewRoundReach { get; set; } = new();
-    public double AverageInterviewsPerInterviewedApp { get; set; }
+    public int InterviewedAppsWithRounds { get; set; }
+    public double AverageInterviewsPerAppWithRounds { get; set; }
     public TimingStats InterviewGapTiming { get; set; } = new();
     public List<TransitionStat> Transitions { get; set; } = new();
     public SalaryStatistics Salary { get; set; } = new();
-    public List<OutcomeStat> SourceBreakdown { get; set; } = new();
     public List<OutcomeStat> WorkModelBreakdown { get; set; } = new();
     public List<OutcomeStat> CompanyBreakdown { get; set; } = new();
+    public List<OutcomeStat> SourceBreakdown { get; set; } = new();
     public List<OutcomeStat> MonthlyBreakdown { get; set; } = new();
+    public List<NameCount> TopTechTags { get; set; } = new();
 }
 
 public class FunnelStep
@@ -69,8 +73,12 @@ public class OutcomeStat
     public double HireRate { get; set; }
     public double MedianResponseDays { get; set; }
     public int MatureTotal { get; set; }
+    public int MatureResponded { get; set; }
+    public int MatureInterviewed { get; set; }
+    public int MatureHired { get; set; }
     public double MatureResponseRate { get; set; }
     public double MatureInterviewRate { get; set; }
+    public double MatureHireRate { get; set; }
 }
 
 public class RoundReachStat

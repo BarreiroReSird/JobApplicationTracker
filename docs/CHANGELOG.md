@@ -7,7 +7,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 ### Added
 
 - Duplicate review window on import: when imported rows repeat an existing application (same company, role and applied date) or an earlier row in the file, the app compares every field and lists only the duplicates that differ. Each row shows the field-by-field differences between the current and imported values, with a per-item checkbox to keep the current version or update it, plus "keep all" and "update all" shortcuts.
-- Detailed statistics and reports: conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
+- Detailed statistics and reports: conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
 - Detailed statistics Markdown export for the applications list and summary export, and the same detailed report in the CLI `stats` command.
 - Salary range parsing with unit tests, plus tests for the statistics calculator and detailed Markdown export.
 
@@ -15,6 +15,12 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 
 - `ImportApplicationsAsync` now takes the set of duplicate items to update instead of a global skip/update flag; the CLI keeps the previous skip behavior.
 - Import results report a new `Updated` count for duplicates overwritten by the file.
+- The detailed report section for the conversion funnel is now titled "Funil de Candidaturas" and its steps use pt-PT labels in the desktop app.
+
+### Removed
+
+- Source performance statistics from the Reports page, Markdown reports and CLI `stats` output. Top source counts remain in the summary.
+- The duplicate "Funil de Contratação" panel that listed Rejected and Ghosted as funnel steps, along with the source outcome breakdown panel.
 
 ## 2026-12-16
 

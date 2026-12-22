@@ -98,7 +98,7 @@ public class StatisticsCalculatorTests
     }
 
     [Fact]
-    public void Calculate_PipelineAging_GroupsPendingApplicationsByDays()
+    public void Calculate_PipelineAging_GroupsActiveApplicationsByDaysSinceLastUpdate()
     {
         JobApplication Pending(int daysAgo) => new($"C{daysAgo}", "Dev", WorkModel.Remote,
             appliedAt: Now.AddDays(-daysAgo));
@@ -109,6 +109,11 @@ public class StatisticsCalculatorTests
         var interviewed = Pending(50);
         interviewed.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-40));
         apps.Add(interviewed);
+        var hired = CreateHired(applyDaysAgo: 80, interviewDaysAgo: 70, hiredDaysAgo: 60);
+        apps.Add(hired);
+        var rejected = Pending(100);
+        rejected.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-90));
+        apps.Add(rejected);
 
         var stats = StatisticsCalculator.Calculate(apps, Now);
 
@@ -116,33 +121,8 @@ public class StatisticsCalculatorTests
         Assert.Equal(1, buckets["0-7"]);
         Assert.Equal(1, buckets["8-14"]);
         Assert.Equal(1, buckets["15-30"]);
-        Assert.Equal(1, buckets["31-60"]);
+        Assert.Equal(2, buckets["31-60"]);
         Assert.Equal(1, buckets[">60"]);
-    }
-
-    [Fact]
-    public void Calculate_SourceBreakdown_GroupsCaseInsensitiveAndMarksMissing()
-    {
-        var linkedin1 = new JobApplication("A", "Dev", WorkModel.Remote, source: "LinkedIn",
-            appliedAt: Now.AddDays(-60));
-        linkedin1.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-50));
-        var linkedin2 = new JobApplication("B", "Dev", WorkModel.Remote, source: " linkedin ",
-            appliedAt: Now.AddDays(-60));
-        var none = new JobApplication("C", "Dev", WorkModel.Remote, appliedAt: Now.AddDays(-60));
-
-        var stats = StatisticsCalculator.Calculate(new[] { linkedin1, linkedin2, none }, Now);
-
-        Assert.Equal(2, stats.SourceBreakdown.Count);
-        var linkedin = stats.SourceBreakdown[0];
-        Assert.Equal("LinkedIn", linkedin.Label);
-        Assert.Equal(2, linkedin.Total);
-        Assert.Equal(1, linkedin.Responded);
-        Assert.Equal(50, linkedin.ResponseRate);
-        Assert.Equal(50, linkedin.InterviewRate);
-        Assert.Equal(10, linkedin.MedianResponseDays);
-        var noSource = stats.SourceBreakdown[1];
-        Assert.Equal("(sem fonte)", noSource.Label);
-        Assert.Equal(0, noSource.ResponseRate);
     }
 
     [Fact]
@@ -222,7 +202,6 @@ public class StatisticsCalculatorTests
         Assert.Equal(0, stats.TotalApplications);
         Assert.Empty(stats.Funnel);
         Assert.Empty(stats.PipelineAging);
-        Assert.Empty(stats.SourceBreakdown);
         Assert.Equal(0, stats.ResponseTiming.Count);
     }
 
@@ -242,7 +221,8 @@ public class StatisticsCalculatorTests
         var stats = StatisticsCalculator.Calculate(new[] { deep, shallow }, Now);
 
         Assert.Equal(2, stats.InterviewReachedCount);
-        Assert.Equal(2.0, stats.AverageInterviewsPerInterviewedApp);
+        Assert.Equal(2, stats.InterviewedAppsWithRounds);
+        Assert.Equal(2.0, stats.AverageInterviewsPerAppWithRounds);
         Assert.Equal(3, stats.InterviewRoundReach.Count);
         Assert.Equal(1, stats.InterviewRoundReach[0].Round);
         Assert.Equal(2, stats.InterviewRoundReach[0].AppsReached);
@@ -310,6 +290,64 @@ public class StatisticsCalculatorTests
         Assert.Equal(100, salary.SalaryBandBreakdown[1].InterviewRate);
         Assert.Equal("5000+", salary.SalaryBandBreakdown[2].Label);
         Assert.Equal("(sem salário)", salary.SalaryBandBreakdown[3].Label);
+    }
+
+    [Fact]
+    public void Calculate_Maturity_IncludesGhostAndHireRates()
+    {
+        var matureGhosted = new JobApplication("G", "Dev", WorkModel.Remote, appliedAt: Now.AddDays(-45));
+        matureGhosted.UpdateStatus(ApplicationStatus.Ghosted, changedAt: Now.AddDays(-40));
+        var matureHired = CreateHired(applyDaysAgo: 60, interviewDaysAgo: 50, hiredDaysAgo: 20);
+        var recent = new JobApplication("R", "Dev", WorkModel.Remote, appliedAt: Now.AddDays(-5));
+
+        var stats = StatisticsCalculator.Calculate(new[] { matureGhosted, matureHired, recent }, Now);
+
+        Assert.Equal(2, stats.MatureApplicationCount);
+        Assert.Equal(50, stats.MatureGhostRate);
+        Assert.Equal(50, stats.MatureHireRate);
+    }
+
+    [Fact]
+    public void Calculate_SourceBreakdown_GroupsCaseInsensitiveAndLabelsMissing()
+    {
+        var a = new JobApplication("A", "Dev", WorkModel.Remote,
+            source: "LinkedIn", appliedAt: Now.AddDays(-60));
+        a.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-50));
+        var b = new JobApplication("B", "Dev", WorkModel.Remote,
+            source: " linkedin ", appliedAt: Now.AddDays(-60));
+        var c = new JobApplication("C", "Dev", WorkModel.Remote, appliedAt: Now.AddDays(-60));
+
+        var stats = StatisticsCalculator.Calculate(new[] { a, b, c }, Now);
+
+        Assert.Equal(2, stats.SourceBreakdown.Count);
+        var linkedin = stats.SourceBreakdown[0];
+        Assert.Equal("LinkedIn", linkedin.Label);
+        Assert.Equal(2, linkedin.Total);
+        Assert.Equal(1, linkedin.Responded);
+        Assert.Equal("(sem fonte)", stats.SourceBreakdown[1].Label);
+        Assert.Equal(1, stats.SourceBreakdown[1].Total);
+    }
+
+    [Fact]
+    public void TopWithOthers_MergesTailAndRecomputesRates()
+    {
+        var stats = new List<OutcomeStat>
+        {
+            new() { Label = "A", Total = 10, MatureTotal = 8, MatureResponded = 4, MatureResponseRate = 50 },
+            new() { Label = "B", Total = 6, MatureTotal = 5, MatureResponded = 5, MatureResponseRate = 100 },
+            new() { Label = "C", Total = 4, MatureTotal = 4, MatureResponded = 1, MatureResponseRate = 25 },
+            new() { Label = "D", Total = 2, MatureTotal = 2, MatureResponded = 0, MatureResponseRate = 0 }
+        };
+
+        var result = StatisticsCalculator.TopWithOthers(stats, 2);
+
+        Assert.Equal(3, result.Count);
+        var others = result[2];
+        Assert.Equal("Outros", others.Label);
+        Assert.Equal(6, others.Total);
+        Assert.Equal(6, others.MatureTotal);
+        Assert.Equal(1, others.MatureResponded);
+        Assert.Equal(16.7, others.MatureResponseRate);
     }
 
     private static JobApplication CreateHired(int applyDaysAgo, int interviewDaysAgo, int hiredDaysAgo)

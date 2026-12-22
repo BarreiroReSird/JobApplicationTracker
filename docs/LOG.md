@@ -1,5 +1,11 @@
 ﻿# LOG.md
 
+## [2026-12-22] - refactor: remove source performance and clean up reports
+
+- **Done:** Removed the source performance statistic from the Reports page, detailed Markdown report and CLI `stats` output, keeping top source counts in the summary. Removed the old "Funil de Contratação" panel that listed Rejected and Ghosted as steps, renamed the detailed funnel to "Funil de Candidaturas" and mapped its step labels to pt-PT. Dropped `SourceStats`, `SourceStat` and `SourceBreakdown` along with their calculator, service and test code.
+- **Files touched:** src/JobTracker.Application/Models/ApplicationStatistics.cs, src/JobTracker.Application/Models/DetailedStatistics.cs, src/JobTracker.Application/Services/StatisticsCalculator.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Check the Reports page layout with real data and pick the next improvement from the backlog.
+
 ## [2026-12-22] - docs: verify decisions log against full git history
 
 - **Done:** Reviewed every commit from the initial commit and compared it with `docs/DECISIONS.md`. Expanded the status flow decision to cover the simplified four-status model and the removed early statuses, updated the export decision date for CSV formula protection, and added the search normalizer decision.

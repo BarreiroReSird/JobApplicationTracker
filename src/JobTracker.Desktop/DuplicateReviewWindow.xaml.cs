@@ -15,7 +15,7 @@ public partial class DuplicateReviewWindow : Window
         InitializeComponent();
         SummaryText.Text =
             $"{duplicates.Count} candidatura(s) repetida(s) com diferenças encontradas. " +
-            "Seleciona as que queres atualizar — as restantes mantêm a versão atual.";
+            "Seleciona as que queres atualizar. As restantes mantêm a versão atual.";
 
         foreach (var duplicate in duplicates)
         {
@@ -76,7 +76,7 @@ public partial class DuplicateReviewWindow : Window
         public ImportDuplicate Duplicate { get; }
 
         public string Title =>
-            $"{Duplicate.Item.CompanyName} — {Duplicate.Item.RoleTitle} ({Duplicate.Item.AppliedAt:dd/MM/yyyy})";
+            $"{Duplicate.Item.CompanyName} - {Duplicate.Item.RoleTitle} ({Duplicate.Item.AppliedAt:dd/MM/yyyy})";
 
         public string Origin => Duplicate.Existing != null ? "Já existe" : "Repetida no ficheiro";
 

@@ -210,7 +210,7 @@ public class JobApplicationServiceTests
         var stats = await service.GetStatisticsAsync();
 
         Assert.Equal(2, stats.TotalApplications);
-        Assert.Equal(2, stats.RespondedCount);
+        Assert.Equal(1, stats.RespondedCount);
         Assert.Equal(1, stats.InterviewReachedCount);
         Assert.Equal(1, stats.GhostedCount);
         Assert.Equal(50, stats.GhostRate);
@@ -219,27 +219,18 @@ public class JobApplicationServiceTests
     }
 
     [Fact]
-    public async Task GetStatisticsAsync_GroupsSourcePerformance()
+    public async Task GetStatisticsAsync_GhostOnlyTransition_DoesNotCountAsResponse()
     {
-        var linkedin1 = new JobApplication("A", "Dev", WorkModel.Remote, source: "LinkedIn");
-        linkedin1.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-5));
-        var linkedin2 = new JobApplication("B", "Dev", WorkModel.Remote, source: "linkedin");
-        var indeed = new JobApplication("C", "Dev", WorkModel.Remote, source: "Indeed");
-        indeed.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-3));
-        var service = CreateService(linkedin1, linkedin2, indeed);
+        var ghost = new JobApplication("Ghost Co", "Dev", WorkModel.Remote);
+        ghost.UpdateStatus(ApplicationStatus.Ghosted, changedAt: Now.AddDays(-2));
+        var responded = new JobApplication("Real Co", "Dev", WorkModel.Remote);
+        responded.UpdateStatus(ApplicationStatus.Rejected, changedAt: Now.AddDays(-5));
+        var service = CreateService(ghost, responded);
 
         var stats = await service.GetStatisticsAsync();
 
-        Assert.Equal(2, stats.SourceStats.Count);
-        var linkedin = stats.SourceStats[0];
-        Assert.Equal("LinkedIn", linkedin.Name);
-        Assert.Equal(2, linkedin.Total);
-        Assert.Equal(50, linkedin.ResponseRate);
-        Assert.Equal(50, linkedin.InterviewRate);
-        var indeedStat = stats.SourceStats[1];
-        Assert.Equal("Indeed", indeedStat.Name);
-        Assert.Equal(100, indeedStat.ResponseRate);
-        Assert.Equal(0, indeedStat.InterviewRate);
+        Assert.Equal(1, stats.RespondedCount);
+        Assert.Equal(50, stats.ResponseRate);
     }
 
     [Fact]

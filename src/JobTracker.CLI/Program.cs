@@ -265,7 +265,7 @@ static async Task ShowStats(JobApplicationService service)
     Console.WriteLine($"Response rate: {stats.ResponseRate}%  |  Interview rate: {stats.InterviewRate}%  |  Hire rate: {stats.HireRate}%  |  Ghost rate: {stats.GhostRate}%");
     if (stats.MatureApplicationCount > 0)
     {
-        Console.WriteLine($"Mature (>=30 days): {stats.MatureApplicationCount} applications — response {stats.MatureResponseRate}%, interview {stats.MatureInterviewRate}%");
+        Console.WriteLine($"Mature (>=30 days): {stats.MatureApplicationCount} applications: response {stats.MatureResponseRate}%, interview {stats.MatureInterviewRate}%, ghosted {stats.MatureGhostRate}%, hired {stats.MatureHireRate}%");
     }
     Console.WriteLine();
 
@@ -287,14 +287,14 @@ static async Task ShowStats(JobApplicationService service)
 
     if (stats.PipelineAging.Any(b => b.Count > 0))
     {
-        Console.WriteLine("Pipeline aging (pending): " +
+        Console.WriteLine("Pipeline aging (days since last update, active applications): " +
             string.Join(", ", stats.PipelineAging.Where(b => b.Count > 0).Select(b => $"{b.Label}d: {b.Count}")));
         Console.WriteLine();
     }
 
     if (stats.InterviewRoundReach.Count > 0)
     {
-        Console.WriteLine($"Interview rounds (avg {stats.AverageInterviewsPerInterviewedApp} interviews/application):");
+        Console.WriteLine($"Interview rounds (avg {stats.AverageInterviewsPerAppWithRounds} interviews per application with recorded rounds, {stats.InterviewedAppsWithRounds} of {stats.InterviewReachedCount} interview-stage applications):");
         foreach (var round in stats.InterviewRoundReach)
         {
             Console.WriteLine($"  Round {round.Round}: {round.AppsReached} applications");
@@ -312,37 +312,30 @@ static async Task ShowStats(JobApplicationService service)
         Console.WriteLine();
     }
 
-    Console.WriteLine("By source:");
-    foreach (var s in stats.SourceBreakdown.Take(5))
-    {
-        Console.WriteLine($"  {s.Label,-20} {s.Total,3} apps — response {s.ResponseRate}%, interview {s.InterviewRate}%, hire {s.HireRate}%");
-    }
-    Console.WriteLine();
-
     Console.WriteLine("By work model:");
     foreach (var m in stats.WorkModelBreakdown)
     {
-        Console.WriteLine($"  {m.Label,-10} {m.Total,3} apps — response {m.ResponseRate}%, interview {m.InterviewRate}%, hire {m.HireRate}%");
+        Console.WriteLine($"  {m.Label,-10} {m.Total,3} apps: response {m.ResponseRate}%, interview {m.InterviewRate}%, hire {m.HireRate}%");
     }
     Console.WriteLine();
 
     var salary = stats.Salary;
     if (salary.OfferedCoveredCount > 0)
     {
-        Console.WriteLine($"Salary: coverage {salary.OfferedCoverageRate}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
+        Console.WriteLine($"Salary (advertised range): coverage {salary.OfferedCoverageRate}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
         if (salary.MinOffered.HasValue)
         {
-            Console.WriteLine($"  Offered range {salary.MinOffered}-{salary.MaxOffered}, median {salary.MedianOffered}");
+            Console.WriteLine($"  Advertised range {salary.MinOffered}-{salary.MaxOffered}, median {salary.MedianOffered}");
         }
         if (salary.ComparedCount > 0)
         {
-            Console.WriteLine($"  Asked vs offered ({salary.ComparedCount} compared): median asked-minus-offered {salary.MedianAskedMinusOffered}");
+            Console.WriteLine($"  Asked vs advertised ({salary.ComparedCount} compared): median asked-minus-advertised {salary.MedianAskedMinusOffered}");
         }
         Console.WriteLine();
         Console.WriteLine("By salary band:");
         foreach (var band in salary.SalaryBandBreakdown)
         {
-            Console.WriteLine($"  {band.Label,-12} {band.Total,3} apps — interview {band.InterviewRate}%, hire {band.HireRate}%");
+            Console.WriteLine($"  {band.Label,-12} {band.Total,3} apps: interview {band.InterviewRate}%, hire {band.HireRate}%");
         }
     }
 }

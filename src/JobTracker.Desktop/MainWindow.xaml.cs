@@ -58,13 +58,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var narrow = ReportsView.ActualWidth < 1100;
-        ApplyReportGridLayout(StatusMonthlyGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(SourceCompaniesGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(TripleGrid, narrow ? 1 : 3);
         ApplyReportGridLayout(FunnelTimingGrid, narrow ? 1 : 2);
         ApplyReportGridLayout(MaturityAgingGrid, narrow ? 1 : 2);
         ApplyReportGridLayout(BreakdownsGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(RoundsTransitionsGrid, narrow ? 1 : 2);
+        ApplyReportGridLayout(RoundsTechGrid, narrow ? 1 : 2);
     }
 
     private static void ApplyReportGridLayout(Grid grid, int columns)
@@ -891,68 +888,38 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    private const int MinMatureSample = 5;
+
     private async Task LoadReportsAsync()
     {
-        var stats = await _service.GetStatisticsAsync();
         var detail = await _service.GetDetailedStatisticsAsync();
 
-        ReportTotalText.Text = stats.TotalApplications.ToString();
-        ReportResponseRateText.Text = $"{stats.ResponseRate}%";
-        ReportInterviewRateText.Text = $"{stats.InterviewRate}%";
-        ReportGhostRateText.Text = $"{stats.GhostRate}%";
-        ReportHiredText.Text = stats.HiredCount.ToString();
-        ReportAvgResponseText.Text = stats.AverageResponseDays.ToString("0.0");
-        ReportAvgInterviewText.Text = stats.AverageInterviewDays.ToString("0.0");
-        ReportAvgRejectionText.Text = stats.AverageRejectionDays.ToString("0.0");
+        ReportTotalText.Text = detail.TotalApplications.ToString();
 
-        StatusReportList.ItemsSource = stats.StatusCounts
-            .Select(s => new ReportRow
-            {
-                Label = UiText.StatusName(s.Status),
-                CountText = s.Count.ToString(),
-                BarWidth = BarWidth(s.Count, stats.TotalApplications)
-            })
-            .ToList();
+        var mature = detail.MatureApplicationCount;
+        ReportMatureResponseCaption.Text = $"n={mature} ≥30d";
+        ReportMatureInterviewCaption.Text = $"n={mature} ≥30d";
+        if (mature > 0)
+        {
+            ReportMatureResponseText.Text = $"{detail.MatureResponseRate}%";
+            ReportMatureInterviewText.Text = $"{detail.MatureInterviewRate}%";
+        }
+        else
+        {
+            ReportMatureResponseText.Text = "N/D";
+            ReportMatureInterviewText.Text = "N/D";
+        }
 
-        MonthlyReportList.ItemsSource = BuildBarRows(
-            stats.MonthlyCounts.Select(m => new NameCount { Name = FormatMonth(m.Name), Count = m.Count }));
+        ReportHiredText.Text = detail.HiredCount.ToString();
+        ReportHiredCaption.Text = detail.TotalApplications > 0
+            ? $"{detail.HireRate}% do total"
+            : "N/D";
 
-        SourcesReportList.ItemsSource = BuildRows(stats.TopSources);
-        TechReportList.ItemsSource = BuildRows(stats.TopTechTags);
-        WorkModelReportList.ItemsSource = BuildRows(stats.WorkModelCounts
-            .Select(m => new NameCount
-            {
-                Name = Enum.TryParse<WorkModel>(m.Name, out var model) ? UiText.WorkModelName(model) : m.Name,
-                Count = m.Count
-            }));
-        CompaniesReportList.ItemsSource = BuildRows(stats.TopCompanies);
-
-        SourcePerfList.ItemsSource = stats.SourceStats
-            .Select(s => new SourcePerfRow
-            {
-                Label = s.Name,
-                TotalText = s.Total.ToString(),
-                ResponseText = $"{s.ResponseRate}%",
-                InterviewText = $"{s.InterviewRate}%"
-            })
-            .ToList();
-
-        FunnelList.ItemsSource = new[]
-            {
-                new ReportRow { Label = "Candidaturas", Count = stats.TotalApplications },
-                new ReportRow { Label = "Com Resposta", Count = stats.RespondedCount },
-                new ReportRow { Label = "Com Entrevista", Count = stats.InterviewReachedCount },
-                new ReportRow { Label = "Rejeitadas", Count = stats.RejectedCount },
-                new ReportRow { Label = "Sem Resposta", Count = stats.GhostedCount },
-                new ReportRow { Label = "Contratadas", Count = stats.HiredCount }
-            }
-            .Select(r =>
-            {
-                r.CountText = $"{r.Count} ({PercentText(r.Count, stats.TotalApplications)})";
-                r.BarWidth = BarWidth(r.Count, stats.TotalApplications);
-                return r;
-            })
-            .ToList();
+        var responseN = detail.ResponseTiming.Count;
+        ReportMedianResponseCaption.Text = $"n={responseN}";
+        ReportMedianResponseText.Text = responseN > 0
+            ? detail.ResponseTiming.MedianDays.ToString("0.0")
+            : "N/D";
 
         LoadDetailedReport(detail);
     }
@@ -964,7 +931,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FunnelReportList.ItemsSource = detail.Funnel
             .Select(f => new ReportRow
             {
-                Label = f.Label,
+                Label = FormatFunnelLabel(f.Label),
                 CountText = $"{f.Count} ({f.PercentOfTotal}%)",
                 BarWidth = BarWidth(f.Count, total)
             })
@@ -984,9 +951,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Label = t.Item1,
             CountText = t.Item2.Count.ToString(),
             MeanText = t.Item2.MeanDays.ToString("0.0"),
-            MedianText = t.Item2.MedianDays.ToString("0.0"),
-            P25Text = t.Item2.P25Days.ToString("0.0"),
-            P75Text = t.Item2.P75Days.ToString("0.0")
+            MedianText = t.Item2.MedianDays.ToString("0.0")
         })
         .ToList();
         TimingReportList.ItemsSource = timings;
@@ -998,16 +963,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        if (detail.MatureApplicationCount > 0)
-        {
-            MaturityText.Text =
-                $"{detail.MatureApplicationCount} candidaturas com ≥ 30 dias — " +
-                $"resposta {detail.MatureResponseRate}%, entrevista {detail.MatureInterviewRate}%";
-        }
-        else
-        {
-            MaturityText.Text = "Sem candidaturas com 30 ou mais dias.";
-        }
+        var mature = detail.MatureApplicationCount;
+        MaturityList.ItemsSource = mature > 0
+            ? new[]
+            {
+                $"{mature} candidaturas com 30 ou mais dias",
+                $"Resposta: {detail.MatureResponseRate}%",
+                $"Entrevista: {detail.MatureInterviewRate}%",
+                $"Ghosted (marcadas sem resposta): {detail.MatureGhostRate}%",
+                $"Contratação: {detail.MatureHireRate}%"
+            }
+            : new[] { "Sem candidaturas com 30 ou mais dias. As taxas acima ficam indisponíveis até existirem." };
 
         var maxAging = detail.PipelineAging.Count == 0 ? 0 : detail.PipelineAging.Max(b => b.Count);
         AgingReportList.ItemsSource = detail.PipelineAging
@@ -1025,19 +991,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        SourceOutcomeList.ItemsSource = detail.SourceBreakdown.Select(ToOutcomeRow).ToList();
-        WorkModelOutcomeList.ItemsSource = detail.WorkModelBreakdown
-            .Select(s => ToOutcomeRow(s, FormatWorkModelLabel))
-            .ToList();
-        CompanyOutcomeList.ItemsSource = detail.CompanyBreakdown.Select(ToOutcomeRow).ToList();
-        MonthOutcomeList.ItemsSource = detail.MonthlyBreakdown
-            .Select(s => ToOutcomeRow(s, FormatMonth))
-            .ToList();
+        SourceOutcomeList.ItemsSource = ToOutcomeRows(
+            StatisticsCalculator.TopWithOthers(detail.SourceBreakdown, 8));
+        WorkModelOutcomeList.ItemsSource = ToOutcomeRows(
+            detail.WorkModelBreakdown, FormatWorkModelLabel);
+        CompanyOutcomeList.ItemsSource = ToOutcomeRows(
+            StatisticsCalculator.TopWithOthers(detail.CompanyBreakdown, 8));
+        MonthOutcomeList.ItemsSource = ToOutcomeRows(
+            detail.MonthlyBreakdown.OrderBy(s => s.Label).ToList(), FormatMonth);
 
         SourceOutcomePanel.Visibility = detail.SourceBreakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         WorkModelOutcomePanel.Visibility = detail.WorkModelBreakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         CompanyOutcomePanel.Visibility = detail.CompanyBreakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         MonthOutcomePanel.Visibility = detail.MonthlyBreakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        TechReportList.ItemsSource = BuildRows(detail.TopTechTags);
+        TechPanel.Visibility = detail.TopTechTags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var maxRoundReach = detail.InterviewRoundReach.Count == 0
             ? 0
@@ -1050,67 +1019,57 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 BarWidth = maxRoundReach == 0 ? 0 : 200.0 * r.AppsReached / maxRoundReach
             })
             .ToList();
-        RoundsAvgText.Text = detail.InterviewReachedCount > 0
-            ? $"Média de {detail.AverageInterviewsPerInterviewedApp} entrevistas por candidatura em entrevista."
-            : string.Empty;
+        RoundsAvgText.Text = detail.InterviewedAppsWithRounds > 0
+            ? $"Média de {detail.AverageInterviewsPerAppWithRounds} entrevistas por candidatura com rondas registadas " +
+              $"({detail.InterviewedAppsWithRounds} de {detail.InterviewReachedCount} em entrevista têm rondas)."
+            : detail.InterviewReachedCount > 0
+                ? "Candidaturas em entrevista sem rondas de entrevista registadas."
+                : string.Empty;
         var hasRounds = detail.InterviewRoundReach.Count > 0;
         RoundsPanel.Visibility = hasRounds ? Visibility.Visible : Visibility.Collapsed;
 
-        TransitionReportList.ItemsSource = detail.Transitions
-            .Select(t => new TransitionRow
-            {
-                FromText = UiText.StatusName(t.FromStatus),
-                ToText = UiText.StatusName(t.ToStatus),
-                CountText = t.Count.ToString()
-            })
-            .ToList();
-        TransitionsPanel.Visibility = detail.Transitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-
         var salary = detail.Salary;
+        SalaryPanel.Visibility = salary.OfferedCoveredCount > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         if (salary.OfferedCoveredCount > 0)
         {
             SalarySummaryText.Text =
-                $"Salário oferecido preenchido em {salary.OfferedCoveredCount}/{total} candidaturas ({salary.OfferedCoverageRate}%)." +
+                $"Faixa salarial anunciada preenchida em {salary.OfferedCoveredCount}/{total} candidaturas ({salary.OfferedCoverageRate}%)." +
                 (salary.MinOffered.HasValue
                     ? $" Intervalo {salary.MinOffered}-{salary.MaxOffered}, mediana {salary.MedianOffered}."
                     : string.Empty) +
                 (salary.ComparedCount > 0
-                    ? $" Pedido vs. oferecido ({salary.ComparedCount} comparadas): mediana pedido−oferecido {salary.MedianAskedMinusOffered}."
+                    ? $" Pretensão vs. anunciado ({salary.ComparedCount} comparadas): mediana pretensão - anunciado {salary.MedianAskedMinusOffered}."
                     : string.Empty);
         }
         else
         {
-            SalarySummaryText.Text = "Nenhuma candidatura com salário oferecido preenchido.";
+            SalarySummaryText.Text = "Nenhuma candidatura com faixa salarial anunciada preenchida.";
         }
 
-        SalaryBandReportList.ItemsSource = salary.SalaryBandBreakdown
-            .Select(b => new OutcomeRow
-            {
-                Label = b.Label,
-                TotalText = b.Total.ToString(),
-                ResponseText = $"{b.ResponseRate}%",
-                InterviewText = $"{b.InterviewRate}%",
-                HireText = $"{b.HireRate}%",
-                MedianText = b.MedianResponseDays.ToString("0.0")
-            })
-            .ToList();
-        SalaryPanel.Visibility = salary.OfferedCoveredCount > 0 || salary.SalaryBandBreakdown.Count > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        SalaryBandReportList.ItemsSource = ToOutcomeRows(salary.SalaryBandBreakdown);
     }
 
-    private static OutcomeRow ToOutcomeRow(OutcomeStat stat) => ToOutcomeRow(stat, s => s);
-
-    private static OutcomeRow ToOutcomeRow(OutcomeStat stat, Func<string, string> labelFormatter)
+    private static List<OutcomeRow> ToOutcomeRows(
+        IEnumerable<OutcomeStat> stats, Func<string, string>? labelFormatter = null)
     {
+        return stats
+            .Select(s => ToOutcomeRow(s, labelFormatter))
+            .ToList();
+    }
+
+    private static OutcomeRow ToOutcomeRow(OutcomeStat stat, Func<string, string>? labelFormatter = null)
+    {
+        var hasSample = stat.MatureTotal >= MinMatureSample;
         return new OutcomeRow
         {
-            Label = labelFormatter(stat.Label),
+            Label = labelFormatter?.Invoke(stat.Label) ?? stat.Label,
             TotalText = stat.Total.ToString(),
-            ResponseText = $"{stat.ResponseRate}%",
-            InterviewText = $"{stat.InterviewRate}%",
-            HireText = $"{stat.HireRate}%",
-            MedianText = stat.MedianResponseDays.ToString("0.0")
+            MatureText = stat.MatureTotal.ToString(),
+            ResponseText = hasSample ? $"{stat.MatureResponseRate}%" : "N/D",
+            InterviewText = hasSample ? $"{stat.MatureInterviewRate}%" : "N/D",
+            HireText = hasSample ? $"{stat.MatureHireRate}%" : "N/D"
         };
     }
 
@@ -1119,18 +1078,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return Enum.TryParse<WorkModel>(label, out var model) ? UiText.WorkModelName(model) : label;
     }
 
-    private static List<ReportRow> BuildBarRows(IEnumerable<NameCount> items)
+    private static string FormatFunnelLabel(string label)
     {
-        var list = items.ToList();
-        var max = list.Count == 0 ? 0 : list.Max(i => i.Count);
-        return list
-            .Select(i => new ReportRow
-            {
-                Label = i.Name,
-                CountText = i.Count.ToString(),
-                BarWidth = max == 0 ? 0 : 200.0 * i.Count / max
-            })
-            .ToList();
+        return label switch
+        {
+            "Applied" => "Candidaturas",
+            "Responded" => "Com Resposta",
+            "Interview" => "Com Entrevista",
+            "Hired" => "Contratadas",
+            _ => label
+        };
     }
 
     private static List<ReportRow> BuildRows(IEnumerable<NameCount> items)
@@ -1147,11 +1104,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static double BarWidth(int count, int total)
     {
         return total == 0 ? 0 : 200.0 * count / total;
-    }
-
-    private static string PercentText(int count, int total)
-    {
-        return total == 0 ? "0%" : $"{Math.Round(count * 100.0 / total, 1)}%";
     }
 
     private static string FormatMonth(string yearMonth)
@@ -1318,22 +1270,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         public double BarWidth { get; set; }
     }
 
-    private class SourcePerfRow
-    {
-        public string Label { get; set; } = string.Empty;
-        public string TotalText { get; set; } = string.Empty;
-        public string ResponseText { get; set; } = string.Empty;
-        public string InterviewText { get; set; } = string.Empty;
-    }
-
     private class OutcomeRow
     {
         public string Label { get; set; } = string.Empty;
         public string TotalText { get; set; } = string.Empty;
+        public string MatureText { get; set; } = string.Empty;
         public string ResponseText { get; set; } = string.Empty;
         public string InterviewText { get; set; } = string.Empty;
         public string HireText { get; set; } = string.Empty;
-        public string MedianText { get; set; } = string.Empty;
     }
 
     private class TimingRow
@@ -1342,15 +1286,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         public string CountText { get; set; } = string.Empty;
         public string MeanText { get; set; } = string.Empty;
         public string MedianText { get; set; } = string.Empty;
-        public string P25Text { get; set; } = string.Empty;
-        public string P75Text { get; set; } = string.Empty;
-    }
-
-    private class TransitionRow
-    {
-        public string FromText { get; set; } = string.Empty;
-        public string ToText { get; set; } = string.Empty;
-        public string CountText { get; set; } = string.Empty;
     }
 
     private class GhostItem

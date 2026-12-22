@@ -7,8 +7,6 @@ namespace JobTracker.Application.Services;
 
 public static class StatisticsCalculator
 {
-    private const string NoSourceLabel = "(sem fonte)";
-
     private static readonly (string Label, int MinDays, int? MaxDays)[] AgingRanges =
     {
         ("0-7", 0, 7),
@@ -39,6 +37,8 @@ public static class StatisticsCalculator
         var mature = apps.Where(a => a.AppliedAt <= matureCutoff).ToList();
         var matureResponded = mature.Count(HasRealResponse);
         var matureInterviewed = mature.Count(HasReachedInterview);
+        var matureGhosted = mature.Count(a => a.CurrentStatus == ApplicationStatus.Ghosted);
+        var matureHired = mature.Count(a => a.HiredAt.HasValue);
 
         stats.RespondedCount = responded.Count;
         stats.InterviewReachedCount = interviewed.Count;
@@ -52,6 +52,8 @@ public static class StatisticsCalculator
         stats.GhostRate = Rate(ghosted.Count, apps.Count);
         stats.MatureResponseRate = Rate(matureResponded, mature.Count);
         stats.MatureInterviewRate = Rate(matureInterviewed, mature.Count);
+        stats.MatureGhostRate = Rate(matureGhosted, mature.Count);
+        stats.MatureHireRate = Rate(matureHired, mature.Count);
 
         stats.Funnel = BuildFunnel(apps.Count, responded.Count, interviewed.Count, hired.Count);
         stats.ResponseTiming = BuildTiming(responded.Select(ResponseDays));
@@ -62,17 +64,14 @@ public static class StatisticsCalculator
         stats.HireTiming = BuildTiming(hired.Select(a => (a.HiredAt!.Value - a.AppliedAt).TotalDays));
         stats.PipelineAging = BuildPipelineAging(apps, nowValue);
         stats.InterviewRoundReach = BuildRoundReach(interviewed);
-        stats.AverageInterviewsPerInterviewedApp = interviewed.Count == 0
+        var withRounds = interviewed.Where(a => a.Interviews.Count > 0).ToList();
+        stats.InterviewedAppsWithRounds = withRounds.Count;
+        stats.AverageInterviewsPerAppWithRounds = withRounds.Count == 0
             ? 0
-            : Math.Round(interviewed.Average(a => a.Interviews.Count), 1);
+            : Math.Round(withRounds.Average(a => a.Interviews.Count), 1);
         stats.InterviewGapTiming = BuildTiming(InterviewGaps(interviewed));
         stats.Transitions = BuildTransitions(apps);
         stats.Salary = BuildSalaryStats(apps, matureCutoff);
-
-        stats.SourceBreakdown = BuildBreakdown(
-            apps.Select(a => (Label: string.IsNullOrWhiteSpace(a.Source) ? NoSourceLabel : a.Source.Trim(), App: a)),
-            StringComparer.OrdinalIgnoreCase,
-            matureCutoff);
 
         stats.WorkModelBreakdown = BuildBreakdown(
             apps.Select(a => (Label: a.WorkModel.ToString(), App: a)),
@@ -85,10 +84,26 @@ public static class StatisticsCalculator
             StringComparer.Ordinal,
             matureCutoff);
 
+        stats.SourceBreakdown = BuildBreakdown(
+            apps.Select(a => (Label: string.IsNullOrWhiteSpace(a.Source) ? "(sem fonte)" : a.Source.Trim(), App: a)),
+            StringComparer.OrdinalIgnoreCase,
+            matureCutoff);
+
         stats.MonthlyBreakdown = BuildBreakdown(
             apps.Select(a => (Label: a.AppliedAt.ToString("yyyy-MM"), App: a)),
             StringComparer.Ordinal,
             matureCutoff);
+
+        stats.TopTechTags = apps
+            .SelectMany(a => a.TechStack.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            .Select(t => t.Trim())
+            .Where(t => t.Length > 0)
+            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(t => t.Count)
+            .ThenBy(t => t.Name)
+            .Take(5)
+            .ToList();
 
         return stats;
     }
@@ -108,6 +123,11 @@ public static class StatisticsCalculator
     private static bool HasReachedStatus(JobApplication app, ApplicationStatus status)
     {
         return app.StatusHistory.Any(h => h.ToStatus == status);
+    }
+
+    private static bool IsActiveStatus(ApplicationStatus status)
+    {
+        return status is ApplicationStatus.Applied or ApplicationStatus.Interview;
     }
 
     private static double ResponseDays(JobApplication app)
@@ -189,8 +209,8 @@ public static class StatisticsCalculator
     private static List<AgingBucket> BuildPipelineAging(IReadOnlyList<JobApplication> apps, DateTimeOffset now)
     {
         var pending = apps
-            .Where(a => a.CurrentStatus == ApplicationStatus.Applied)
-            .Select(a => Math.Max(0, (int)(now.Date - a.AppliedAt.Date).TotalDays))
+            .Where(a => IsActiveStatus(a.CurrentStatus) && !a.HiredAt.HasValue)
+            .Select(a => Math.Max(0, (int)(now.Date - a.LastUpdatedAt.Date).TotalDays))
             .ToList();
 
         return AgingRanges
@@ -227,7 +247,7 @@ public static class StatisticsCalculator
     {
         foreach (var app in interviewed)
         {
-            var ordered = app.Interviews.OrderBy(i => i.Round).ThenBy(i => i.Date).ToList();
+            var ordered = app.Interviews.OrderBy(i => i.Date).ToList();
             for (var i = 1; i < ordered.Count; i++)
             {
                 yield return (ordered[i].Date - ordered[i - 1].Date).TotalDays;
@@ -361,6 +381,7 @@ public static class StatisticsCalculator
         var mature = apps.Where(a => a.AppliedAt <= matureCutoff).ToList();
         var matureResponded = mature.Count(HasRealResponse);
         var matureInterviewed = mature.Count(HasReachedInterview);
+        var matureHired = mature.Count(a => a.HiredAt.HasValue);
 
         return new OutcomeStat
         {
@@ -375,8 +396,12 @@ public static class StatisticsCalculator
             HireRate = Rate(hired, apps.Count),
             MedianResponseDays = Median(responded.Select(ResponseDays)),
             MatureTotal = mature.Count,
+            MatureResponded = matureResponded,
+            MatureInterviewed = matureInterviewed,
+            MatureHired = matureHired,
             MatureResponseRate = Rate(matureResponded, mature.Count),
-            MatureInterviewRate = Rate(matureInterviewed, mature.Count)
+            MatureInterviewRate = Rate(matureInterviewed, mature.Count),
+            MatureHireRate = Rate(matureHired, mature.Count)
         };
     }
 
@@ -389,5 +414,43 @@ public static class StatisticsCalculator
     private static double Rate(int part, int total)
     {
         return total == 0 ? 0 : Math.Round(part * 100.0 / total, 1);
+    }
+
+    /// <summary>
+    /// Keeps the top <paramref name="top"/> groups and merges the rest into a single
+    /// "Outros" row whose counts (and therefore rates) are recomputed from the tail.
+    /// </summary>
+    public static List<OutcomeStat> TopWithOthers(
+        IReadOnlyList<OutcomeStat> stats, int top, string othersLabel = "Outros")
+    {
+        if (stats.Count <= top)
+        {
+            return stats.ToList();
+        }
+
+        var head = stats.Take(top).ToList();
+        var tail = stats.Skip(top).ToList();
+
+        head.Add(new OutcomeStat
+        {
+            Label = othersLabel,
+            Total = tail.Sum(s => s.Total),
+            Responded = tail.Sum(s => s.Responded),
+            Interviewed = tail.Sum(s => s.Interviewed),
+            Hired = tail.Sum(s => s.Hired),
+            Ghosted = tail.Sum(s => s.Ghosted),
+            ResponseRate = Rate(tail.Sum(s => s.Responded), tail.Sum(s => s.Total)),
+            InterviewRate = Rate(tail.Sum(s => s.Interviewed), tail.Sum(s => s.Total)),
+            HireRate = Rate(tail.Sum(s => s.Hired), tail.Sum(s => s.Total)),
+            MatureTotal = tail.Sum(s => s.MatureTotal),
+            MatureResponded = tail.Sum(s => s.MatureResponded),
+            MatureInterviewed = tail.Sum(s => s.MatureInterviewed),
+            MatureHired = tail.Sum(s => s.MatureHired),
+            MatureResponseRate = Rate(tail.Sum(s => s.MatureResponded), tail.Sum(s => s.MatureTotal)),
+            MatureInterviewRate = Rate(tail.Sum(s => s.MatureInterviewed), tail.Sum(s => s.MatureTotal)),
+            MatureHireRate = Rate(tail.Sum(s => s.MatureHired), tail.Sum(s => s.MatureTotal))
+        });
+
+        return head;
     }
 }

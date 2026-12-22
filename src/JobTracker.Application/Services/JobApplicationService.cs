@@ -102,7 +102,7 @@ public class JobApplicationService
         var apps = await _repository.GetAllAsync();
 
         return apps
-            .Where(a => IsActiveStatus(a.CurrentStatus) && a.LastUpdatedAt < cutoff)
+            .Where(a => IsActive(a) && a.LastUpdatedAt < cutoff)
             .ToList();
     }
 
@@ -122,7 +122,7 @@ public class JobApplicationService
         var apps = await _repository.GetAllAsync();
 
         return apps
-            .Where(a => IsActiveStatus(a.CurrentStatus) &&
+            .Where(a => IsActive(a) &&
                         a.FollowUpAt.HasValue &&
                         a.FollowUpAt.Value <= nowValue)
             .OrderBy(a => a.FollowUpAt)
@@ -150,6 +150,11 @@ public class JobApplicationService
     private static bool IsActiveStatus(ApplicationStatus status)
     {
         return status is ApplicationStatus.Applied or ApplicationStatus.Interview;
+    }
+
+    private static bool IsActive(JobApplication app)
+    {
+        return IsActiveStatus(app.CurrentStatus) && !app.HiredAt.HasValue;
     }
 
     public async Task DeleteApplicationAsync(int id)
@@ -568,150 +573,71 @@ public class JobApplicationService
     public async Task<ApplicationStatistics> GetStatisticsAsync()
     {
         var apps = await _repository.GetAllAsync();
-        var stats = new ApplicationStatistics();
+        var detail = StatisticsCalculator.Calculate(apps);
 
-        stats.TotalApplications = apps.Count;
-        stats.RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected);
-        stats.InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview);
-        stats.GhostedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Ghosted);
-        stats.HiredCount = apps.Count(a => a.HiredAt.HasValue);
-        stats.InterviewReachedCount = apps.Count(HasReachedInterview);
-
-        stats.StatusCounts = apps
-            .GroupBy(a => a.CurrentStatus)
-            .Select(g => new StatusCount { Status = g.Key, Count = g.Count() })
-            .OrderBy(s => s.Status)
-            .ToList();
-
-        var respondedApps = apps.Where(a => a.StatusHistory.Any()).ToList();
-        stats.RespondedCount = respondedApps.Count;
-        if (apps.Count > 0)
+        var stats = new ApplicationStatistics
         {
-            stats.ResponseRate = Math.Round(respondedApps.Count * 100.0 / apps.Count, 1);
-            stats.InterviewRate = Math.Round(stats.InterviewReachedCount * 100.0 / apps.Count, 1);
-            stats.GhostRate = Math.Round(stats.GhostedCount * 100.0 / apps.Count, 1);
-        }
-
-        // Calculate average response time (from Applied to first status change)
-        if (respondedApps.Any())
-        {
-            double totalDays = 0;
-            foreach (var app in respondedApps)
-            {
-                var firstChange = app.StatusHistory.OrderBy(h => h.ChangedAt).First();
-                var days = (firstChange.ChangedAt - app.AppliedAt).TotalDays;
-                totalDays += days;
-            }
-            stats.AverageResponseDays = Math.Round(totalDays / respondedApps.Count, 1);
-        }
-
-        stats.AverageInterviewDays = AverageDaysToStatus(apps, ApplicationStatus.Interview);
-        stats.AverageRejectionDays = AverageDaysToStatus(apps, ApplicationStatus.Rejected);
-
-        stats.TopSources = apps
-            .Where(a => !string.IsNullOrWhiteSpace(a.Source))
-            .GroupBy(a => a.Source.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
-            .OrderByDescending(s => s.Count)
-            .ThenBy(s => s.Name)
-            .Take(5)
-            .ToList();
-
-        stats.TopTechTags = apps
-            .SelectMany(a => a.TechStack.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
-            .Select(t => t.Trim())
-            .Where(t => t.Length > 0)
-            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
-            .OrderByDescending(t => t.Count)
-            .ThenBy(t => t.Name)
-            .Take(5)
-            .ToList();
-
-        stats.MonthlyCounts = apps
-            .GroupBy(a => a.AppliedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
-            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
-            .OrderBy(m => m.Name)
-            .TakeLast(12)
-            .ToList();
-
-        stats.WorkModelCounts = apps
-            .GroupBy(a => a.WorkModel.ToString())
-            .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
-            .OrderByDescending(m => m.Count)
-            .ThenBy(m => m.Name)
-            .ToList();
-
-        stats.TopCompanies = apps
-            .Where(a => !string.IsNullOrWhiteSpace(a.CompanyName))
-            .GroupBy(a => TextNormalizer.Normalize(a.CompanyName), StringComparer.Ordinal)
-            .Select(g => new NameCount { Name = g.First().CompanyName.Trim(), Count = g.Count() })
-            .OrderByDescending(c => c.Count)
-            .ThenBy(c => c.Name)
-            .Take(5)
-            .ToList();
-
-        stats.SourceStats = apps
-            .Where(a => !string.IsNullOrWhiteSpace(a.Source))
-            .GroupBy(a => a.Source.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
-            {
-                var group = g.ToList();
-                var total = group.Count;
-                var responded = group.Count(a => a.StatusHistory.Any());
-                var interviewed = group.Count(HasReachedInterview);
-                return new SourceStat
-                {
-                    Name = g.Key,
-                    Total = total,
-                    ResponseRate = total == 0 ? 0 : Math.Round(responded * 100.0 / total, 1),
-                    InterviewRate = total == 0 ? 0 : Math.Round(interviewed * 100.0 / total, 1)
-                };
-            })
-            .OrderByDescending(s => s.Total)
-            .ThenBy(s => s.Name)
-            .Take(8)
-            .ToList();
+            TotalApplications = detail.TotalApplications,
+            RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected),
+            InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview),
+            RespondedCount = detail.RespondedCount,
+            InterviewReachedCount = detail.InterviewReachedCount,
+            GhostedCount = detail.GhostedCount,
+            HiredCount = detail.HiredCount,
+            ResponseRate = detail.ResponseRate,
+            InterviewRate = detail.InterviewRate,
+            GhostRate = detail.GhostRate,
+            AverageResponseDays = detail.ResponseTiming.MeanDays,
+            AverageInterviewDays = detail.InterviewTiming.MeanDays,
+            AverageRejectionDays = detail.RejectionTiming.MeanDays,
+            StatusCounts = apps
+                .GroupBy(a => a.CurrentStatus)
+                .Select(g => new StatusCount { Status = g.Key, Count = g.Count() })
+                .OrderBy(s => s.Status)
+                .ToList(),
+            TopSources = BuildTopCounts(apps
+                .Where(a => !string.IsNullOrWhiteSpace(a.Source))
+                .Select(a => a.Source.Trim()), 5),
+            TopTechTags = detail.TopTechTags,
+            MonthlyCounts = apps
+                .GroupBy(a => a.AppliedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
+                .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+                .OrderBy(m => m.Name)
+                .TakeLast(12)
+                .ToList(),
+            WorkModelCounts = apps
+                .GroupBy(a => a.WorkModel.ToString())
+                .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
+                .OrderByDescending(m => m.Count)
+                .ThenBy(m => m.Name)
+                .ToList(),
+            TopCompanies = apps
+                .Where(a => !string.IsNullOrWhiteSpace(a.CompanyName))
+                .GroupBy(a => TextNormalizer.Normalize(a.CompanyName), StringComparer.Ordinal)
+                .Select(g => new NameCount { Name = g.First().CompanyName.Trim(), Count = g.Count() })
+                .OrderByDescending(c => c.Count)
+                .ThenBy(c => c.Name)
+                .Take(5)
+                .ToList()
+        };
 
         return stats;
+    }
+
+    private static List<NameCount> BuildTopCounts(IEnumerable<string> values, int take)
+    {
+        return values
+            .GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new NameCount { Name = g.First(), Count = g.Count() })
+            .OrderByDescending(c => c.Count)
+            .ThenBy(c => c.Name)
+            .Take(take)
+            .ToList();
     }
 
     public async Task<DetailedStatistics> GetDetailedStatisticsAsync(int maturityDays = 30)
     {
         var apps = await _repository.GetAllAsync();
         return StatisticsCalculator.Calculate(apps, DateTimeOffset.UtcNow, maturityDays);
-    }
-
-    private static double AverageDaysToStatus(List<JobApplication> apps, ApplicationStatus status)
-    {
-        double totalDays = 0;
-        var count = 0;
-
-        foreach (var app in apps)
-        {
-            var firstChange = app.StatusHistory
-                .Where(h => h.ToStatus == status)
-                .OrderBy(h => h.ChangedAt)
-                .FirstOrDefault();
-            if (firstChange == null)
-            {
-                continue;
-            }
-
-            totalDays += (firstChange.ChangedAt - app.AppliedAt).TotalDays;
-            count++;
-        }
-
-        return count == 0 ? 0 : Math.Round(totalDays / count, 1);
-    }
-
-    private static bool HasReachedInterview(JobApplication app)
-    {
-        if (app.CurrentStatus == ApplicationStatus.Interview)
-        {
-            return true;
-        }
-
-        return app.StatusHistory.Any(h => h.ToStatus == ApplicationStatus.Interview);
     }
 }

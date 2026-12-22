@@ -50,8 +50,8 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 - Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/rejected/hired dates, and up to 5 interview dates.
 - Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date. A preview window shows the parsed rows before importing, and when duplicates differ a review window lists each field-by-field difference so you can keep the current version or update it per application. The result reports imported, updated, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
 - Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export the detailed statistics report to Markdown. CSV and TSV export escape formula-like cells for safety.
-- Reports page with KPIs (totals, response/interview/hire/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, source performance, top sources, top tech tags, top companies, and work model distribution.
-- Detailed reports with a conversion funnel and step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
+- Reports page with KPIs (totals, response/interview/hire/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, top sources, top tech tags, top companies, and work model distribution.
+- Detailed reports with a conversion funnel and step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
 - Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
 - Follow-up date per application, with overdue reminders shown separately from ghosting risk.
@@ -65,7 +65,7 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 
 ## Useful commands
 
-Restore, build, test (160 xUnit tests) and run the app in one line:
+Restore, build, test (158 xUnit tests) and run the app in one line:
 
 ```powershell
 dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop

@@ -209,16 +209,6 @@ public static class ExportService
         }
         builder.AppendLine();
 
-        builder.AppendLine("## Source performance");
-        builder.AppendLine();
-        builder.AppendLine("| Source | Applied | Response rate | Interview rate |");
-        builder.AppendLine("| --- | --- | --- | --- |");
-        foreach (var item in stats.SourceStats)
-        {
-            builder.AppendLine($"| {item.Name} | {item.Total} | {FormatNumber(item.ResponseRate)}% | {FormatNumber(item.InterviewRate)}% |");
-        }
-        builder.AppendLine();
-
         builder.AppendLine("## Top companies");
         builder.AppendLine();
         builder.AppendLine("| Company | Count |");
@@ -246,6 +236,8 @@ public static class ExportService
             builder.AppendLine($"- Mature applications (>= 30 days): {stats.MatureApplicationCount}");
             builder.AppendLine($"- Mature response rate: {FormatNumber(stats.MatureResponseRate)}%");
             builder.AppendLine($"- Mature interview rate: {FormatNumber(stats.MatureInterviewRate)}%");
+            builder.AppendLine($"- Mature ghost rate: {FormatNumber(stats.MatureGhostRate)}%");
+            builder.AppendLine($"- Mature hire rate: {FormatNumber(stats.MatureHireRate)}%");
         }
         builder.AppendLine();
 
@@ -264,9 +256,9 @@ public static class ExportService
 
         AppendTimingSection(builder, stats);
         AppendAgingSection(builder, stats);
-        AppendBreakdownSection(builder, "Source breakdown", stats.SourceBreakdown);
         AppendBreakdownSection(builder, "Work model breakdown", stats.WorkModelBreakdown);
         AppendBreakdownSection(builder, "Company breakdown", stats.CompanyBreakdown);
+        AppendBreakdownSection(builder, "Source breakdown", stats.SourceBreakdown);
         AppendBreakdownSection(builder, "Monthly cohort breakdown", stats.MonthlyBreakdown);
         AppendInterviewSection(builder, stats);
         AppendTransitionsSection(builder, stats);
@@ -309,9 +301,9 @@ public static class ExportService
             return;
         }
 
-        builder.AppendLine("## Pipeline aging (pending applications)");
+        builder.AppendLine("## Pipeline aging (days since last update, active applications)");
         builder.AppendLine();
-        builder.AppendLine("| Days since applied | Count |");
+        builder.AppendLine("| Days since last update | Count |");
         builder.AppendLine("| --- | --- |");
         foreach (var bucket in stats.PipelineAging.Where(b => b.Count > 0))
         {
@@ -329,11 +321,11 @@ public static class ExportService
 
         builder.AppendLine($"## {title}");
         builder.AppendLine();
-        builder.AppendLine("| Label | Total | Responded | Interviewed | Hired | Response % | Interview % | Hire % | Median response days | Mature response % | Mature interview % |");
-        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        builder.AppendLine("| Label | Total | Responded | Interviewed | Hired | Response % | Interview % | Hire % | Median response days | Mature total | Mature response % | Mature interview % | Mature hire % |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var item in items)
         {
-            builder.AppendLine($"| {EscapeMarkdown(item.Label)} | {item.Total} | {item.Responded} | {item.Interviewed} | {item.Hired} | {FormatNumber(item.ResponseRate)}% | {FormatNumber(item.InterviewRate)}% | {FormatNumber(item.HireRate)}% | {FormatNumber(item.MedianResponseDays)} | {FormatNumber(item.MatureResponseRate)}% | {FormatNumber(item.MatureInterviewRate)}% |");
+            builder.AppendLine($"| {EscapeMarkdown(item.Label)} | {item.Total} | {item.Responded} | {item.Interviewed} | {item.Hired} | {FormatNumber(item.ResponseRate)}% | {FormatNumber(item.InterviewRate)}% | {FormatNumber(item.HireRate)}% | {FormatNumber(item.MedianResponseDays)} | {item.MatureTotal} | {FormatNumber(item.MatureResponseRate)}% | {FormatNumber(item.MatureInterviewRate)}% | {FormatNumber(item.MatureHireRate)}% |");
         }
         builder.AppendLine();
     }
@@ -349,7 +341,7 @@ public static class ExportService
         builder.AppendLine();
         if (stats.InterviewRoundReach.Count > 0)
         {
-            builder.AppendLine($"- Applications reaching interview: average {FormatNumber(stats.AverageInterviewsPerInterviewedApp)} interviews per application");
+            builder.AppendLine($"- Applications reaching interview: {stats.InterviewedAppsWithRounds} with recorded rounds, average {FormatNumber(stats.AverageInterviewsPerAppWithRounds)} interviews per application with rounds");
             builder.AppendLine();
             builder.AppendLine("| Round reached | Applications |");
             builder.AppendLine("| --- | --- |");
@@ -394,17 +386,17 @@ public static class ExportService
             return;
         }
 
-        builder.AppendLine("## Salary");
+        builder.AppendLine("## Salary (advertised range)");
         builder.AppendLine();
-        builder.AppendLine($"- Offered salary coverage: {FormatNumber(salary.OfferedCoverageRate)}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
+        builder.AppendLine($"- Advertised salary range coverage: {FormatNumber(salary.OfferedCoverageRate)}% ({salary.OfferedCoveredCount}/{stats.TotalApplications})");
         if (salary.MinOffered.HasValue)
         {
-            builder.AppendLine($"- Offered range: {FormatNumber((double)salary.MinOffered.Value)} - {FormatNumber((double)salary.MaxOffered!.Value)}");
-            builder.AppendLine($"- Offered median (midpoint): {FormatNumber((double)salary.MedianOffered!.Value)}");
+            builder.AppendLine($"- Advertised range: {FormatNumber((double)salary.MinOffered.Value)} - {FormatNumber((double)salary.MaxOffered!.Value)}");
+            builder.AppendLine($"- Advertised median (midpoint): {FormatNumber((double)salary.MedianOffered!.Value)}");
         }
         if (salary.ComparedCount > 0)
         {
-            builder.AppendLine($"- Asked vs offered compared: {salary.ComparedCount} applications, median asked-minus-offered {FormatNumber((double)salary.MedianAskedMinusOffered!.Value)}");
+            builder.AppendLine($"- Asked vs advertised compared: {salary.ComparedCount} applications, median asked-minus-advertised {FormatNumber((double)salary.MedianAskedMinusOffered!.Value)}");
         }
         builder.AppendLine();
 

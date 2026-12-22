@@ -163,10 +163,6 @@ public class ExportServiceTests
             Transitions =
             {
                 new TransitionStat { FromStatus = ApplicationStatus.Applied, ToStatus = ApplicationStatus.Interview, Count = 2 }
-            },
-            SourceBreakdown =
-            {
-                new OutcomeStat { Label = "LinkedIn", Total = 2, Responded = 2, Interviewed = 1, ResponseRate = 100, InterviewRate = 50 }
             }
         };
         stats.Salary.OfferedCoveredCount = 2;
@@ -185,7 +181,6 @@ public class ExportServiceTests
         Assert.Contains("| Response | 3 | 5.5 | 4 | 2 | 9 |", md);
         Assert.Contains("## Pipeline aging", md);
         Assert.Contains("| 15-30 | 2 |", md);
-        Assert.Contains("## Source breakdown", md);
         Assert.Contains("## Status transitions", md);
         Assert.Contains("| Applied | Interview | 2 |", md);
         Assert.Contains("## Salary", md);
@@ -204,7 +199,7 @@ public class ExportServiceTests
         Assert.DoesNotContain("## Timing", md);
         Assert.DoesNotContain("## Salary", md);
         Assert.DoesNotContain("## Status transitions", md);
-        Assert.DoesNotContain("## Source breakdown", md);
+        Assert.DoesNotContain("## Work model breakdown", md);
         Assert.DoesNotContain("Mature applications", md);
     }
 }
