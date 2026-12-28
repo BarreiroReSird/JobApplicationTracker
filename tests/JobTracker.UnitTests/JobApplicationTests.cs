@@ -344,4 +344,70 @@ public class JobApplicationTests
                 null, null, null, null, app.AppliedAt,
                 new DateTimeOffset?[] { new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero) }));
     }
+
+    [Fact]
+    public void Constructor_NormalizesLinks_AddsHttpsAndLowercaseHost()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            postLink: "LinkedIn.com/Jobs/123", companyWebsite: "HTTP://Example.com");
+
+        Assert.Equal("https://linkedin.com/Jobs/123", app.PostLink);
+        Assert.Equal("http://example.com", app.CompanyWebsite);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidPostLink_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, postLink: "not a url"));
+
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, postLink: "ftp://example.com/file"));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithInvalidCompanyWebsite_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateDetails(null, null, null, null, companyWebsite: "not a url"));
+    }
+
+    [Fact]
+    public void UpdateStatus_ToInterview_SetsReplyReceivedAt()
+    {
+        var replyAt = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: replyAt);
+
+        Assert.Equal(replyAt, app.ReplyReceivedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToRejected_DoesNotSetReplyReceivedAt()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Rejected);
+
+        Assert.Null(app.ReplyReceivedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_InterviewAgain_KeepsFirstReplyReceivedAt()
+    {
+        var firstReply = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: firstReply);
+        app.UpdateStatus(ApplicationStatus.Ghosted, changedAt: firstReply.AddDays(10));
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: firstReply.AddDays(20));
+
+        Assert.Equal(firstReply, app.ReplyReceivedAt);
+    }
 }
