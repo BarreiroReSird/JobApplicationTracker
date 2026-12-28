@@ -53,6 +53,8 @@ public class JobApplication
 
     public DateTimeOffset? FollowUpAt { get; private set; }
 
+    public DateTimeOffset? ReplyReceivedAt { get; private set; }
+
     public DateTimeOffset? InterviewDate1 => GetInterviewDate(1);
 
     public DateTimeOffset? InterviewDate2 => GetInterviewDate(2);
@@ -132,8 +134,8 @@ public class JobApplication
         WorkModel = workModel;
         Location = NormalizeText(location);
         Source = NormalizeText(source);
-        PostLink = NormalizeText(postLink);
-        CompanyWebsite = NormalizeText(companyWebsite);
+        PostLink = NormalizeUrl(postLink, nameof(postLink));
+        CompanyWebsite = NormalizeUrl(companyWebsite, nameof(companyWebsite));
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
@@ -176,6 +178,11 @@ public class JobApplication
         if (newStatus == ApplicationStatus.Rejected)
         {
             RejectedAt = LastUpdatedAt;
+        }
+
+        if (newStatus == ApplicationStatus.Interview && !ReplyReceivedAt.HasValue)
+        {
+            ReplyReceivedAt = LastUpdatedAt;
         }
     }
 
@@ -232,8 +239,8 @@ public class JobApplication
         Location = NormalizeText(location);
         Source = NormalizeText(source);
         JobTitle = NormalizeText(jobTitle);
-        PostLink = NormalizeText(postLink);
-        CompanyWebsite = NormalizeText(companyWebsite);
+        PostLink = NormalizeUrl(postLink, nameof(postLink));
+        CompanyWebsite = NormalizeUrl(companyWebsite, nameof(companyWebsite));
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
@@ -315,8 +322,8 @@ public class JobApplication
         WorkModel = workModel;
         Location = NormalizeText(location);
         Source = NormalizeText(source);
-        PostLink = NormalizeText(postLink);
-        CompanyWebsite = NormalizeText(companyWebsite);
+        PostLink = NormalizeUrl(postLink, nameof(postLink));
+        CompanyWebsite = NormalizeUrl(companyWebsite, nameof(companyWebsite));
         TechStack = NormalizeText(techStack);
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
@@ -354,6 +361,29 @@ public class JobApplication
         return toStatus is ApplicationStatus.Interview
             or ApplicationStatus.Rejected
             or ApplicationStatus.Ghosted;
+    }
+
+    private static string NormalizeUrl(string? value, string paramName)
+    {
+        var trimmed = NormalizeText(value);
+        if (trimmed.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var candidate = trimmed.Contains("://", StringComparison.Ordinal)
+            ? trimmed
+            : $"https://{trimmed}";
+
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException($"{paramName} must be a valid http or https URL.", paramName);
+        }
+
+        var port = uri.IsDefaultPort ? string.Empty : $":{uri.Port}";
+        var path = uri.AbsolutePath == "/" ? string.Empty : uri.AbsolutePath;
+        return $"{uri.Scheme.ToLowerInvariant()}://{uri.Host.ToLowerInvariant()}{port}{path}{uri.Query}{uri.Fragment}";
     }
 
     private static string NormalizeText(string? value)

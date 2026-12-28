@@ -34,6 +34,13 @@ public static class DatabaseSchema
                 alter.CommandText = "ALTER TABLE \"JobApplications\" ADD COLUMN \"FollowUpAt\" TEXT NULL;";
                 alter.ExecuteNonQuery();
             }
+
+            if (!columns.Contains("ReplyReceivedAt"))
+            {
+                using var alter = connection.CreateCommand();
+                alter.CommandText = "ALTER TABLE \"JobApplications\" ADD COLUMN \"ReplyReceivedAt\" TEXT NULL;";
+                alter.ExecuteNonQuery();
+            }
         }
         finally
         {
