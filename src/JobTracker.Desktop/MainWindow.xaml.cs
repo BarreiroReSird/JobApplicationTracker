@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly AppSettings _settings = AppSettings.Load();
     private List<string> _defaultColumnOrder = new();
     private List<GhostItem> _ghosts = new();
+    private List<FollowUpItem> _followUps = new();
     private ApplicationStatistics? _reportStats;
 
     public MainWindow(JobApplicationService service)
@@ -69,6 +71,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplyTextAlignment();
         ApplyDensity();
         ApplyTheme();
+        SetActiveNav(NavDashboard);
         await LoadDataAsync();
         await LoadDashboardAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
@@ -320,12 +323,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void ImportFile_Click(object sender, RoutedEventArgs e)
     {
+        var allExtensions = string.Join(";", TabularFileReader.SupportedExtensions.Select(e => "*" + e));
         var dialog = new OpenFileDialog
         {
-            Filter = "Ficheiros suportados (*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf)|*.csv;*.tsv;*.xlsx;*.ods;*.html;*.htm;*.pdf|" +
-                     "CSV (*.csv)|*.csv|TSV (*.tsv)|*.tsv|Excel (*.xlsx)|*.xlsx|OpenDocument (*.ods)|*.ods|" +
-                     "HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|Todos os ficheiros (*.*)|*.*",
-            Title = "Importar candidaturas"
+            Filter = "Ficheiros suportados|" + allExtensions + "|" +
+                     "CSV/TSV (*.csv;*.tsv)|*.csv;*.tsv|" +
+                     "JSON (*.json;*.ndjson;*.jsonl)|*.json;*.ndjson;*.jsonl|" +
+                     "XML (*.xml)|*.xml|SQL (*.sql;*.dump)|*.sql;*.dump|" +
+                     "Excel (*.xlsx;*.xls;*.xlsm)|*.xlsx;*.xls;*.xlsm|" +
+                     "OpenDocument (*.ods)|*.ods|HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|" +
+                     "Parquet (*.parquet;*.parq)|*.parquet;*.parq|Avro (*.avro)|*.avro|BSON (*.bson)|*.bson|" +
+                     "Arquivo/backup (*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3)|*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3|" +
+                     "Todos os ficheiros (*.*)|*.*",
+            Title = "Importar candidaturas",
+            CheckFileExists = false,
+            ValidateNames = false
         };
 
         if (dialog.ShowDialog() != true)
@@ -352,6 +364,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
+        var preview = new ImportPreviewWindow(items, Path.GetFileName(dialog.FileName)) { Owner = this };
+        if (preview.ShowDialog() != true)
+        {
+            return;
+        }
+
         var result = await _service.ImportApplicationsAsync(items);
         MessageBox.Show(
             $"Importadas {result.Imported} candidatura(s). {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).",
@@ -363,14 +381,35 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private void ExportCsv_Click(object sender, RoutedEventArgs e)
+    private void ExportFile_Click(object sender, RoutedEventArgs e)
     {
-        ExportList(ExportService.ApplicationsToCsv, "csv", "JobTracker-Applications");
-    }
+        if (_filteredApps.Count == 0)
+        {
+            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
+            return;
+        }
 
-    private void ExportMarkdown_Click(object sender, RoutedEventArgs e)
-    {
-        ExportList(ExportService.ApplicationsToMarkdown, "md", "JobTracker-Applications");
+        var dialog = new SaveFileDialog
+        {
+            Filter = ApplicationFileExporter.GetFilter(),
+            FileName = $"JobTracker-Applications-{DateTime.Now:yyyyMMdd}.csv"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var bytes = ApplicationFileExporter.Export(_filteredApps, Path.GetExtension(dialog.FileName));
+            File.WriteAllBytes(dialog.FileName, bytes);
+            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Não foi possível exportar o ficheiro.\n\n{ex.Message}", "Falha na Exportação");
+        }
     }
 
     private async void NavDashboard_Click(object sender, MouseButtonEventArgs e)
@@ -564,6 +603,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         BackupService.OpenBackupsFolder();
     }
 
+    private async void SeedExamples_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(
+            "Adicionar candidaturas de exemplo? Só é possível quando a lista está vazia.",
+            "Confirmar",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var count = await _service.SeedExampleApplicationsAsync();
+        if (count == 0)
+        {
+            MessageBox.Show(
+                "A lista já tem candidaturas. Remove-as primeiro para carregar os exemplos.",
+                "Dados de Exemplo");
+            return;
+        }
+
+        await LoadDataAsync();
+        await LoadDashboardAsync();
+        await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        MessageBox.Show($"{count} candidaturas de exemplo adicionadas.", "Dados de Exemplo");
+    }
+
     private Border? _activeNav;
 
     private void BackupMaxBox_LostFocus(object sender, RoutedEventArgs e)
@@ -663,6 +729,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ? $"{_ghosts.Count} possível(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
             : "Alertas de Ghosting";
 
+        _followUps = (await _service.GetDueFollowUpsAsync())
+            .Select(f => new FollowUpItem(f))
+            .ToList();
+        DashFollowUpList.ItemsSource = _followUps;
+
+        var hasFollowUps = _followUps.Count > 0;
+        DashFollowUpList.Visibility = hasFollowUps ? Visibility.Visible : Visibility.Collapsed;
+        DashFollowUpEmpty.Visibility = hasFollowUps ? Visibility.Collapsed : Visibility.Visible;
+        DashFollowUpTitle.Text = hasFollowUps
+            ? $"{_followUps.Count} follow-up{(_followUps.Count == 1 ? "" : "s")} em atraso"
+            : "Follow-ups em atraso";
+
         DashStatusList.ItemsSource = stats.StatusCounts
             .Select(s => new ReportRow
             {
@@ -692,6 +770,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         await LoadDashboardAsync();
         await LoadDataAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+    }
+
+    private async void DashOpenFollowUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (DashFollowUpList.SelectedItem is not FollowUpItem selected)
+        {
+            MessageBox.Show("Seleciona primeiro uma candidatura na lista de follow-ups.", "Sem Seleção");
+            return;
+        }
+
+        var editWindow = new EditApplicationWindow(_service, selected.App) { Owner = this };
+        if (editWindow.ShowDialog() == true)
+        {
+            await LoadDashboardAsync();
+            await LoadDataAsync();
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        }
     }
 
     private void GoToReports_Click(object sender, RoutedEventArgs e)
@@ -928,18 +1023,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SaveExport(ExportService.StatisticsToMarkdown(stats), "md", "JobTracker-Summary");
     }
 
-    private void ExportList(Func<IEnumerable<JobApplication>, string> exporter, string extension, string defaultName)
-    {
-        if (_filteredApps.Count == 0)
-        {
-            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
-            return;
-        }
-
-        SaveExport(exporter(_filteredApps), extension, defaultName);
-    }
-
-    private void SaveExport(string content, string extension, string defaultName)
+    private void SaveExport(string content, string extension, string defaultName, bool includeBom = false)
     {
         var dialog = new SaveFileDialog
         {
@@ -949,7 +1033,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (dialog.ShowDialog() == true)
         {
-            File.WriteAllText(dialog.FileName, content);
+            var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: includeBom);
+            File.WriteAllText(dialog.FileName, content, encoding);
             MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
         }
     }
@@ -1021,5 +1106,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         public string Display =>
             $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualização)";
+    }
+
+    private class FollowUpItem
+    {
+        public JobApplication App { get; }
+
+        public FollowUpItem(JobApplication app)
+        {
+            App = app;
+        }
+
+        public string Display =>
+            $"{App.CompanyName} - {App.RoleTitle} (follow-up em {App.FollowUpAt:dd/MM/yyyy})";
     }
 }

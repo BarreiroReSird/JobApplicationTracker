@@ -51,6 +51,10 @@ public static class ThemePalette
             ["Chart2"] = "#10B981",
             ["BarTrack"] = "#F3F4F6",
             ["RowSelectedForeground"] = "#111827",
+            ["RowApplied"] = "#EFF6FF",
+            ["RowInterview"] = "#FFFBEB",
+            ["RowRejected"] = "#FEF2F2",
+            ["RowGhosted"] = "#F3F4F6",
         },
         [Black] = new()
         {
@@ -74,6 +78,10 @@ public static class ThemePalette
             ["Chart2"] = "#A3A3A3",
             ["BarTrack"] = "#1C1C1C",
             ["RowSelectedForeground"] = "#F5F5F5",
+            ["RowApplied"] = "#0F1B2D",
+            ["RowInterview"] = "#241E0B",
+            ["RowRejected"] = "#2A1111",
+            ["RowGhosted"] = "#1F1F1F",
         },
         [Discord] = new()
         {
@@ -97,6 +105,10 @@ public static class ThemePalette
             ["Chart2"] = "#57F287",
             ["BarTrack"] = "#1E1F22",
             ["RowSelectedForeground"] = "#DBDEE1",
+            ["RowApplied"] = "#1E2A3A",
+            ["RowInterview"] = "#2B2413",
+            ["RowRejected"] = "#2C1719",
+            ["RowGhosted"] = "#26272B",
         },
         [Warm] = new()
         {
@@ -120,6 +132,10 @@ public static class ThemePalette
             ["Chart2"] = "#CA8A04",
             ["BarTrack"] = "#EADFB9",
             ["RowSelectedForeground"] = "#3A2C0C",
+            ["RowApplied"] = "#F2E7C9",
+            ["RowInterview"] = "#F7E6BB",
+            ["RowRejected"] = "#F3D9C8",
+            ["RowGhosted"] = "#EADFB9",
         },
         [Cool] = new()
         {
@@ -143,6 +159,10 @@ public static class ThemePalette
             ["Chart2"] = "#0891B2",
             ["BarTrack"] = "#D3E5F4",
             ["RowSelectedForeground"] = "#0B2540",
+            ["RowApplied"] = "#DCEBF8",
+            ["RowInterview"] = "#E4EEFA",
+            ["RowRejected"] = "#E0E9F5",
+            ["RowGhosted"] = "#D8E7F4",
         }
     };
 
