@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using JobTracker.Application.Interfaces;
 using JobTracker.Application.Models;
 using JobTracker.Domain.Entities;
@@ -31,12 +31,30 @@ public class JobApplicationService
         string? companyWebsite = null,
         string? salaryRange = null,
         string? askedSalaryRange = null,
-        int? contractMonths = null)
+        int? contractMonths = null,
+        string? techStack = null,
+        string? notes = null,
+        DateTimeOffset? appliedAt = null,
+        IReadOnlyList<DateTimeOffset?>? interviewDates = null,
+        DateTimeOffset? followUpAt = null)
     {
         var app = new JobApplication(company, role, workModel, location, source,
+            techStack: techStack, notes: notes, appliedAt: appliedAt,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
             jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
-            contractMonths: contractMonths);
+            contractMonths: contractMonths, followUpAt: followUpAt);
+
+        if (interviewDates != null)
+        {
+            for (var round = 1; round <= interviewDates.Count && round <= 5; round++)
+            {
+                if (interviewDates[round - 1] is { } date)
+                {
+                    app.AddInterview(round, date);
+                }
+            }
+        }
+
         await _repository.AddAsync(app);
         await _repository.SaveChangesAsync();
     }
@@ -57,7 +75,7 @@ public class JobApplicationService
         await _repository.SaveChangesAsync();
     }
 
-    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 21, DateTimeOffset? now = null)
+    public async Task<List<JobApplication>> GetPossibleGhostsAsync(int inactiveDays = 60, DateTimeOffset? now = null)
     {
         if (inactiveDays <= 0)
         {
@@ -81,6 +99,37 @@ public class JobApplicationService
         app.UpdateStatus(ApplicationStatus.Ghosted, notes, changedAt);
         await _repository.UpdateAsync(app);
         await _repository.SaveChangesAsync();
+    }
+
+    public async Task<List<JobApplication>> GetDueFollowUpsAsync(DateTimeOffset? now = null)
+    {
+        var nowValue = now ?? DateTimeOffset.UtcNow;
+        var apps = await _repository.GetAllAsync();
+
+        return apps
+            .Where(a => IsActiveStatus(a.CurrentStatus) &&
+                        a.FollowUpAt.HasValue &&
+                        a.FollowUpAt.Value <= nowValue)
+            .OrderBy(a => a.FollowUpAt)
+            .ToList();
+    }
+
+    public async Task<int> SeedExampleApplicationsAsync()
+    {
+        var existing = await _repository.GetAllAsync();
+        if (existing.Count > 0)
+        {
+            return 0;
+        }
+
+        var samples = SampleApplications.Create();
+        foreach (var app in samples)
+        {
+            await _repository.AddAsync(app);
+        }
+
+        await _repository.SaveChangesAsync();
+        return samples.Count;
     }
 
     private static bool IsActiveStatus(ApplicationStatus status)
@@ -114,12 +163,19 @@ public class JobApplicationService
         var seen = existing
             .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
             .ToHashSet();
+        var seenLinks = existing
+            .Select(a => NormalizePostLink(a.PostLink))
+            .Where(link => link.Length > 0)
+            .ToHashSet();
         var result = new ImportResult();
 
         foreach (var item in items)
         {
             var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
-            if (!seen.Add(key))
+            var linkKey = NormalizePostLink(item.PostLink);
+            var isDuplicate = !seen.Add(key) ||
+                (linkKey.Length > 0 && !seenLinks.Add(linkKey));
+            if (isDuplicate)
             {
                 result.Duplicates++;
                 continue;
@@ -136,10 +192,14 @@ public class JobApplicationService
                     item.Source,
                     salaryRange: item.SalaryRange,
                     askedSalaryRange: item.AskedSalaryRange,
+                    techStack: item.TechStack,
+                    notes: item.Notes,
+                    contractMonths: item.ContractMonths,
                     appliedAt: item.AppliedAt,
                     jobTitle: item.JobTitle,
                     postLink: item.PostLink,
-                    companyWebsite: item.CompanyWebsite);
+                    companyWebsite: item.CompanyWebsite,
+                    followUpAt: item.FollowUpAt);
 
                 foreach (var (round, date) in item.InterviewDates)
                 {
@@ -151,9 +211,14 @@ public class JobApplicationService
                     app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
                 }
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
                 result.Invalid++;
+                result.Issues.Add(new ImportIssue
+                {
+                    RowNumber = item.RowNumber,
+                    Reason = ex.Message
+                });
                 continue;
             }
 
@@ -169,9 +234,30 @@ public class JobApplicationService
         return result;
     }
 
+    public async Task<JobApplication?> FindDuplicateAsync(string company, string role, DateTimeOffset appliedAt, int? excludeId = null)
+    {
+        var key = GetDedupKey(company, role, appliedAt);
+        var apps = await _repository.GetAllAsync();
+
+        return apps.FirstOrDefault(a =>
+            a.Id != excludeId &&
+            GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt) == key);
+    }
+
     private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
     {
         return $"{company.Trim().ToLowerInvariant()}|{role.Trim().ToLowerInvariant()}|{appliedAt:yyyy-MM-dd}";
+    }
+
+    private static string NormalizePostLink(string? postLink)
+    {
+        if (string.IsNullOrWhiteSpace(postLink))
+        {
+            return string.Empty;
+        }
+
+        var link = postLink.Trim().ToLowerInvariant();
+        return link.EndsWith('/') ? link[..^1] : link;
     }
 
     public async Task<ApplicationStatistics> GetStatisticsAsync()

@@ -29,7 +29,7 @@ public static class ApplicationTableImporter
                         continue;
                     }
 
-                    var item = MapRow(rows[r], columns);
+                    var item = MapRow(rows[r], columns, r + 1);
                     if (item != null)
                     {
                         items.Add(item);
@@ -63,7 +63,7 @@ public static class ApplicationTableImporter
         return columns;
     }
 
-    private static ImportedApplication? MapRow(List<string> fields, Dictionary<string, int> columns)
+    private static ImportedApplication? MapRow(List<string> fields, Dictionary<string, int> columns, int rowNumber)
     {
         string Get(string field)
         {
@@ -83,6 +83,7 @@ public static class ApplicationTableImporter
         var appliedAt = ParseDate(Get("applied"));
         var rejectionDate = ParseDate(Get("rejected"));
         var hiredDate = ParseDate(Get("hired"));
+        var followUpAt = ParseDate(Get("followup"));
 
         var interviewDates = new Dictionary<int, DateTimeOffset>();
         for (var round = 1; round <= 5; round++)
@@ -113,6 +114,7 @@ public static class ApplicationTableImporter
             appliedAt.HasValue ||
             rejectionDate.HasValue ||
             hiredDate.HasValue ||
+            followUpAt.HasValue ||
             interviewDates.Count > 0;
 
         if (!hasAnyData)
@@ -157,6 +159,10 @@ public static class ApplicationTableImporter
             CompanyWebsite = CleanValue(Get("companywebsite")),
             SalaryRange = CleanValue(Get("salary")),
             AskedSalaryRange = CleanValue(Get("askedsalary")),
+            TechStack = CleanValue(Get("techstack")),
+            ContractMonths = ParseContractMonths(Get("contractmonths")),
+            FollowUpAt = followUpAt,
+            Notes = CleanValue(Get("notes")),
             AppliedAt = appliedAtValue,
             Status = status,
             StatusChangedAt = status switch
@@ -165,8 +171,28 @@ public static class ApplicationTableImporter
                 ApplicationStatus.Interview => firstInterviewDate ?? appliedAtValue,
                 _ => null
             },
-            InterviewDates = interviewDates
+            InterviewDates = interviewDates,
+            RowNumber = rowNumber
         };
+    }
+
+    private static int? ParseContractMonths(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var months))
+        {
+            return months >= 0 ? months : null;
+        }
+
+        var digits = new string(trimmed.TakeWhile(char.IsDigit).ToArray());
+        return int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out months) && months >= 0
+            ? months
+            : null;
     }
 
     private static DateTimeOffset? ParseDate(string value)
@@ -353,6 +379,10 @@ public static class ApplicationTableImporter
         ["datacontratacao"] = "hired",
         ["contratacao"] = "hired",
         ["hiredat"] = "hired",
+        ["datafollowup"] = "followup",
+        ["datadefollowup"] = "followup",
+        ["followup"] = "followup",
+        ["followupat"] = "followup",
         ["ndeentrevistas"] = "interviewcount",
         ["nodeentrevistas"] = "interviewcount",
         ["ndentrevistas"] = "interviewcount",
