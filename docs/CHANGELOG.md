@@ -2,6 +2,18 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
+## 2026-12-28
+
+### Added
+
+- `ReplyReceivedAt` on applications, set automatically on the first transition to `Interview` so the first positive reply does not depend only on status history. Existing databases get the new column on startup.
+- Import issue details: invalid rows now report the file row number and the reason in `ImportResult.Issues`.
+- Import deduplication also checks the normalized post link, catching duplicates inside the same file and against existing entries.
+
+### Changed
+
+- `PostLink` and `CompanyWebsite` must be valid `http`/`https` URLs. A missing scheme defaults to `https`, the scheme and host are normalized to lowercase, and invalid values are rejected on save and counted as invalid rows on import.
+
 ## 2026-12-15
 
 ### Added

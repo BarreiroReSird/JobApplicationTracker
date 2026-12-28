@@ -1,5 +1,11 @@
 # LOG.md
 
+## [2026-12-28] - feat: URL validation and reply received tracking
+
+- **Done:** PostLink and CompanyWebsite are validated as http/https URLs in the domain entity, default to https when the scheme is missing, and are normalized to lowercase scheme and host before saving. Added ReplyReceivedAt, set on the first transition to Interview, with a startup column upgrade for existing databases. Import invalid rows now carry the file row number and reason, and import dedup also matches normalized post links. Updated README, changelog and test count (125 xUnit tests).
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Application/Models/ImportIssue.cs, src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next item from TASKS-V2.
+
 ## [2026-12-15] - docs: sync README, changelog and log with the multi-format release
 
 - **Done:** Updated the README import and export feature lists, the CLI notes and the test count (114 xUnit tests), added a 2026-12-15 changelog section for the multi-format import/export work, and logged the feature entry that was missing from the work log.

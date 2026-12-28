@@ -46,8 +46,8 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 - Add, edit (double-click a row), filter, search, and delete applications.
 - Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
-- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
+- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/reply-received/rejected/hired dates, and up to 5 interview dates. Post link and company website must be valid http/https URLs and are normalized before saving.
+- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date or by normalized post link, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows with the row number and reason for each invalid row. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
 - Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export statistics to Markdown. CSV and TSV export escape formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
 - Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
@@ -63,30 +63,34 @@ The desktop interface is in European Portuguese (pt-PT). The code, README and te
 
 ## Useful commands
 
-Restore, build, test (114 xUnit tests) and run the app in one line:
+### Create the app shortcut (recommended)
 
-```powershell
-dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
-```
-
-To publish a release build and create a shortcut on the project root, run this one line:
+This builds the app in Release mode and creates a `JobTracker.lnk` shortcut on the project root, so you can open the app like any other Windows program. Run this one line in PowerShell from the project folder:
 
 ```powershell
 dotnet publish src/JobTracker.Desktop -c Release; $d="$PWD\src\JobTracker.Desktop\bin\Release\net10.0-windows\publish"; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut("$PWD\JobTracker.lnk"); $s.TargetPath="$d\JobTracker.Desktop.exe"; $s.WorkingDirectory=$d; $s.Save()
 ```
 
-This creates `JobTracker.lnk` in the project root. The app still runs from the `publish` folder, but the database, settings and backups live in `local/private-data`, outside the build output. The app needs the .NET 10 runtime on the target machine.
+The app still runs from the `publish` folder, but the database, settings and backups live in `local/private-data`, outside the build output. The app needs the .NET 10 runtime on the target machine.
 
-CLI examples:
+### Build, test and run from source
+
+To restore, build, test (125 xUnit tests) and run the app in one line:
 
 ```powershell
-dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --project src/JobTracker.CLI -- ghosts 30
+dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
 ```
 
 To build, test, and run the app in one step:
 
 ```powershell
 dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
+```
+
+### CLI examples
+
+```powershell
+dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --project src/JobTracker.CLI -- ghosts 30
 ```
 
 ## Project layout
@@ -101,7 +105,7 @@ dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 
 ## Data model
 
-The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round).
+The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, reply received, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round).
 
 The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected` is terminal. `Ghosted` can move back to `Interview` or `Rejected` if the company replies. Date rules are enforced in the entity: `AppliedAt` cannot be in the future, `RejectedAt`/`HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 
