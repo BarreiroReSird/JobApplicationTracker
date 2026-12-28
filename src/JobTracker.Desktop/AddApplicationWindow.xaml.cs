@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.Services;
+using JobTracker.Application.Services;
 using JobTracker.Domain.Enums;
 using System.Windows;
 
@@ -13,6 +13,7 @@ public partial class AddApplicationWindow : Window
         InitializeComponent();
         _service = service;
         WorkModelBox.ItemsSource = Enum.GetValues(typeof(WorkModel));
+        AppliedAtPicker.SelectedDate = DateTime.Today;
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -40,22 +41,62 @@ public partial class AddApplicationWindow : Window
             return;
         }
 
-        await _service.AddApplicationAsync(
-            CompanyBox.Text,
-            RoleBox.Text,
-            selectedModel,
-            LocationBox.Text,
-            SourceBox.Text,
-            JobTitleBox.Text,
-            PostLinkBox.Text,
-            CompanyWebsiteBox.Text,
-            SalaryBox.Text,
-            AskedSalaryBox.Text,
-            contractMonths
-        );
+        var appliedAt = new DateTimeOffset(AppliedAtPicker.SelectedDate ?? DateTime.Today, TimeSpan.Zero);
+        var duplicate = await _service.FindDuplicateAsync(
+            CompanyBox.Text, RoleBox.Text, appliedAt);
+        if (duplicate != null)
+        {
+            var answer = MessageBox.Show(
+                $"Já existe uma candidatura para {duplicate.CompanyName} - {duplicate.RoleTitle} na mesma data.\n\nPode ser a mesma vaga ou uma oportunidade diferente. Queres adicionar mesmo assim?",
+                "Possível Duplicado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
 
-        DialogResult = true;
-        Close();
+        var interviewDates = new List<DateTimeOffset?>
+        {
+            ToUtcDate(Interview1Picker.SelectedDate),
+            ToUtcDate(Interview2Picker.SelectedDate),
+            ToUtcDate(Interview3Picker.SelectedDate),
+            ToUtcDate(Interview4Picker.SelectedDate),
+            ToUtcDate(Interview5Picker.SelectedDate)
+        };
+
+        try
+        {
+            await _service.AddApplicationAsync(
+                CompanyBox.Text,
+                RoleBox.Text,
+                selectedModel,
+                LocationBox.Text,
+                SourceBox.Text,
+                JobTitleBox.Text,
+                PostLinkBox.Text,
+                CompanyWebsiteBox.Text,
+                SalaryBox.Text,
+                AskedSalaryBox.Text,
+                contractMonths,
+                TechStackBox.Text,
+                NotesBox.Text,
+                appliedAt,
+                interviewDates,
+                ToUtcDate(FollowUpPicker.SelectedDate)
+            );
+
+            DialogResult = true;
+            Close();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            MessageBox.Show(ex.Message, "Erro de Validação");
+        }
+    }
+
+    private static DateTimeOffset? ToUtcDate(DateTime? date)
+    {
+        return date.HasValue ? new DateTimeOffset(date.Value, TimeSpan.Zero) : null;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
