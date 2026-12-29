@@ -462,7 +462,7 @@ public class JobApplicationService
 
         for (var round = 1; round <= 5; round++)
         {
-            snapshot[$"Entrevista {round}"] = FormatDate(GetInterviewDate(app, round));
+            snapshot[$"Interview {round}"] = FormatDate(GetInterviewDate(app, round));
         }
 
         return snapshot;
@@ -479,7 +479,7 @@ public class JobApplicationService
 
         for (var round = 1; round <= 5; round++)
         {
-            snapshot[$"Entrevista {round}"] = FormatDate(
+            snapshot[$"Interview {round}"] = FormatDate(
                 item.InterviewDates.TryGetValue(round, out var date) ? date : null);
         }
 
@@ -495,21 +495,21 @@ public class JobApplicationService
     {
         return new Dictionary<string, string>
         {
-            ["Empresa"] = companyName.Trim(),
-            ["Cargo"] = roleTitle.Trim(),
-            ["Presença"] = WorkModelName(workModel),
-            ["Localização"] = location.Trim(),
-            ["Origem"] = source.Trim(),
-            ["Link da Vaga"] = postLink.Trim(),
-            ["Site da Empresa"] = companyWebsite.Trim(),
+            ["Company"] = companyName.Trim(),
+            ["Role"] = roleTitle.Trim(),
+            ["Work Model"] = WorkModelName(workModel),
+            ["Location"] = location.Trim(),
+            ["Source"] = source.Trim(),
+            ["Job Link"] = postLink.Trim(),
+            ["Company Website"] = companyWebsite.Trim(),
             ["Tech Stack"] = techStack.Trim(),
-            ["Salário"] = salaryRange.Trim(),
-            ["Salário pedido"] = askedSalaryRange.Trim(),
-            ["Meses de contrato"] = contractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            ["Notas"] = notes.Trim(),
+            ["Salary"] = salaryRange.Trim(),
+            ["Asked Salary"] = askedSalaryRange.Trim(),
+            ["Contract Months"] = contractMonths?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            ["Notes"] = notes.Trim(),
             ["Follow-up"] = FormatDate(followUpAt),
-            ["Candidatura"] = FormatDate(appliedAt),
-            ["Estado"] = statusName
+            ["Applied"] = FormatDate(appliedAt),
+            ["Status"] = statusName
         };
     }
 
@@ -534,10 +534,10 @@ public class JobApplicationService
     {
         return status switch
         {
-            ApplicationStatus.Applied => "Enviada",
-            ApplicationStatus.Interview => "Em Entrevistas",
-            ApplicationStatus.Rejected => "Rejeitado",
-            ApplicationStatus.Ghosted => "Sem Resposta",
+            ApplicationStatus.Applied => "Applied",
+            ApplicationStatus.Interview => "In Interview",
+            ApplicationStatus.Rejected => "Rejected",
+            ApplicationStatus.Ghosted => "No Response",
             _ => status.ToString()
         };
     }
@@ -546,9 +546,9 @@ public class JobApplicationService
     {
         return model switch
         {
-            WorkModel.Remote => "Remoto",
-            WorkModel.Hybrid => "Híbrido",
-            WorkModel.OnSite => "Presencial",
+            WorkModel.Remote => "Remote",
+            WorkModel.Hybrid => "Hybrid",
+            WorkModel.OnSite => "On-site",
             _ => model.ToString()
         };
     }

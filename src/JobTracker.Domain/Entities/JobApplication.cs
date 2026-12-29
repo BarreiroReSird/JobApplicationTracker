@@ -67,7 +67,7 @@ public class JobApplication
 
     public string HiredDisplay => HiredAt.HasValue
         ? HiredAt.Value.ToString("yyyy-MM-dd")
-        : RejectedAt.HasValue ? "Cancelado" : string.Empty;
+        : RejectedAt.HasValue ? "Cancelled" : string.Empty;
 
     public int DaysElapsed
     {

@@ -18,23 +18,23 @@ public static class SampleApplications
             techStack: ".NET, C#",
             salaryRange: "35k - 45k",
             askedSalaryRange: "40k",
-            notes: "Candidatura de exemplo com entrevista marcada.",
+            notes: "Sample application with a scheduled interview.",
             appliedAt: today.AddDays(-18),
             postLink: "https://example.com/acme-dotnet",
             companyWebsite: "https://example.com/acme",
             followUpAt: today.AddDays(-2));
         interview.AddInterview(1, today.AddDays(-6));
-        interview.UpdateStatus(ApplicationStatus.Interview, "Exemplo de entrevista", today.AddDays(-6));
+        interview.UpdateStatus(ApplicationStatus.Interview, "Sample interview", today.AddDays(-6));
 
         var applied = new JobApplication(
             "Globex",
             "Frontend Developer",
             WorkModel.Hybrid,
             location: "Porto",
-            source: "Site da empresa",
+            source: "Company website",
             techStack: "JavaScript, React",
             salaryRange: "30k - 38k",
-            notes: "Candidatura de exemplo à espera de resposta.",
+            notes: "Sample application waiting for a response.",
             appliedAt: today.AddDays(-9),
             companyWebsite: "https://example.com/globex",
             followUpAt: today.AddDays(3));
@@ -43,13 +43,13 @@ public static class SampleApplications
             "Initech",
             "Backend Engineer",
             WorkModel.Remote,
-            location: "Remoto",
-            source: "Referência",
+            location: "Remote",
+            source: "Referral",
             techStack: "Java, Spring",
-            notes: "Candidatura de exemplo sem resposta.",
+            notes: "Sample application with no response.",
             appliedAt: today.AddDays(-45),
             followUpAt: today.AddDays(-25));
-        ghosted.UpdateStatus(ApplicationStatus.Ghosted, "Exemplo de follow-up sem resposta", today.AddDays(-20));
+        ghosted.UpdateStatus(ApplicationStatus.Ghosted, "Sample follow-up with no response", today.AddDays(-20));
 
         var rejected = new JobApplication(
             "Umbrella",
@@ -58,10 +58,10 @@ public static class SampleApplications
             location: "Braga",
             source: "LinkedIn",
             techStack: "Testing, SQL",
-            notes: "Candidatura de exemplo rejeitada.",
+            notes: "Sample application that was rejected.",
             appliedAt: today.AddDays(-30),
             followUpAt: today.AddDays(-12));
-        rejected.UpdateStatus(ApplicationStatus.Rejected, "Exemplo de rejeição", today.AddDays(-10));
+        rejected.UpdateStatus(ApplicationStatus.Rejected, "Sample rejection", today.AddDays(-10));
 
         var dueToday = new JobApplication(
             "Adatum",
@@ -70,7 +70,7 @@ public static class SampleApplications
             location: "Lisboa",
             source: "Indeed",
             techStack: "SQL, Power BI",
-            notes: "Candidatura de exemplo com follow-up para hoje.",
+            notes: "Sample application with a follow-up due today.",
             appliedAt: today.AddDays(-5),
             companyWebsite: "https://example.com/adatum",
             followUpAt: today);

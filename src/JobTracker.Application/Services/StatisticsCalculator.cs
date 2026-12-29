@@ -85,7 +85,7 @@ public static class StatisticsCalculator
             matureCutoff);
 
         stats.SourceBreakdown = BuildBreakdown(
-            apps.Select(a => (Label: string.IsNullOrWhiteSpace(a.Source) ? "(sem fonte)" : a.Source.Trim(), App: a)),
+            apps.Select(a => (Label: string.IsNullOrWhiteSpace(a.Source) ? "(no source)" : a.Source.Trim(), App: a)),
             StringComparer.OrdinalIgnoreCase,
             matureCutoff);
 
@@ -273,7 +273,7 @@ public static class StatisticsCalculator
 
     private static readonly string[] SalaryBandOrder =
     {
-        "<2000", "2000-2999", "3000-3999", "4000-4999", "5000+", "(sem salário)"
+        "<2000", "2000-2999", "3000-3999", "4000-4999", "5000+", "(no salary)"
     };
 
     private static SalaryStatistics BuildSalaryStats(IReadOnlyList<JobApplication> apps, DateTimeOffset matureCutoff)
@@ -334,7 +334,7 @@ public static class StatisticsCalculator
     {
         if (!salary.HasValue)
         {
-            return "(sem salário)";
+            return "(no salary)";
         }
 
         var mid = salary.Value.Midpoint;
@@ -418,10 +418,10 @@ public static class StatisticsCalculator
 
     /// <summary>
     /// Keeps the top <paramref name="top"/> groups and merges the rest into a single
-    /// "Outros" row whose counts (and therefore rates) are recomputed from the tail.
+    /// "Others" row whose counts (and therefore rates) are recomputed from the tail.
     /// </summary>
     public static List<OutcomeStat> TopWithOthers(
-        IReadOnlyList<OutcomeStat> stats, int top, string othersLabel = "Outros")
+        IReadOnlyList<OutcomeStat> stats, int top, string othersLabel = "Others")
     {
         if (stats.Count <= top)
         {
