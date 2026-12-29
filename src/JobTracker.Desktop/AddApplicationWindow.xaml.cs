@@ -72,7 +72,6 @@ public partial class AddApplicationWindow : Window
                 selectedModel,
                 LocationBox.Text,
                 SourceBox.Text,
-                JobTitleBox.Text,
                 PostLinkBox.Text,
                 CompanyWebsiteBox.Text,
                 SalaryBox.Text,

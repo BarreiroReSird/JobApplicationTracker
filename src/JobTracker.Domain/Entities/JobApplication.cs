@@ -13,8 +13,6 @@ public class JobApplication
 
     public int? CompanyId { get; private set; }
 
-    public string JobTitle { get; private set; } = string.Empty;
-
     public string RoleTitle { get; private set; } = string.Empty;
 
     public WorkModel WorkModel { get; private set; }
@@ -96,7 +94,6 @@ public class JobApplication
         string? askedSalaryRange = null,
         string? notes = null,
         DateTimeOffset? appliedAt = null,
-        string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
         int? contractMonths = null,
@@ -131,7 +128,6 @@ public class JobApplication
         }
 
         CompanyName = normalizedCompanyName;
-        JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
         WorkModel = workModel;
         Location = NormalizeText(location);
@@ -236,7 +232,6 @@ public class JobApplication
         string? notes = null,
         DateTimeOffset? updatedAt = null,
         string? askedSalaryRange = null,
-        string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
         int? contractMonths = null,
@@ -250,7 +245,6 @@ public class JobApplication
 
         Location = NormalizeText(location);
         Source = NormalizeText(source);
-        JobTitle = NormalizeText(jobTitle);
         PostLink = NormalizeUrl(postLink, nameof(postLink));
         CompanyWebsite = NormalizeUrl(companyWebsite, nameof(companyWebsite));
         TechStack = NormalizeText(techStack);
@@ -264,7 +258,6 @@ public class JobApplication
 
     public void Update(
         string companyName,
-        string? jobTitle,
         string roleTitle,
         WorkModel workModel,
         string? location,
@@ -329,7 +322,6 @@ public class JobApplication
         }
 
         CompanyName = normalizedCompanyName;
-        JobTitle = NormalizeText(jobTitle);
         RoleTitle = normalizedRoleTitle;
         WorkModel = workModel;
         Location = NormalizeText(location);

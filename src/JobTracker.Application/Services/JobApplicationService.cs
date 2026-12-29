@@ -27,7 +27,6 @@ public class JobApplicationService
         WorkModel workModel,
         string location,
         string source,
-        string? jobTitle = null,
         string? postLink = null,
         string? companyWebsite = null,
         string? salaryRange = null,
@@ -42,7 +41,7 @@ public class JobApplicationService
         var app = new JobApplication(company, role, workModel, location, source,
             techStack: techStack, notes: notes, appliedAt: appliedAt,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
-            jobTitle: jobTitle, postLink: postLink, companyWebsite: companyWebsite,
+            postLink: postLink, companyWebsite: companyWebsite,
             contractMonths: contractMonths, followUpAt: followUpAt);
 
         if (interviewDates != null)
@@ -270,7 +269,6 @@ public class JobApplicationService
                     notes: item.Notes,
                     contractMonths: item.ContractMonths,
                     appliedAt: item.AppliedAt,
-                    jobTitle: item.JobTitle,
                     postLink: item.PostLink,
                     companyWebsite: item.CompanyWebsite,
                     followUpAt: item.FollowUpAt);
@@ -411,7 +409,7 @@ public class JobApplicationService
     private static Dictionary<string, string> Snapshot(JobApplication app)
     {
         var snapshot = BaseSnapshot(
-            app.CompanyName, app.JobTitle, app.RoleTitle, app.WorkModel,
+            app.CompanyName, app.RoleTitle, app.WorkModel,
             app.Location, app.Source, app.PostLink, app.CompanyWebsite,
             app.TechStack, app.SalaryRange, app.AskedSalaryRange,
             app.ContractMonths, app.Notes, app.FollowUpAt, app.AppliedAt,
@@ -428,7 +426,7 @@ public class JobApplicationService
     private static Dictionary<string, string> Snapshot(ImportedApplication item)
     {
         var snapshot = BaseSnapshot(
-            item.CompanyName, item.JobTitle, item.RoleTitle, item.WorkModel,
+            item.CompanyName, item.RoleTitle, item.WorkModel,
             item.Location, item.Source, item.PostLink, item.CompanyWebsite,
             item.TechStack, item.SalaryRange, item.AskedSalaryRange,
             item.ContractMonths, item.Notes, item.FollowUpAt, item.AppliedAt,
@@ -444,7 +442,7 @@ public class JobApplicationService
     }
 
     private static Dictionary<string, string> BaseSnapshot(
-        string companyName, string jobTitle, string roleTitle, WorkModel workModel,
+        string companyName, string roleTitle, WorkModel workModel,
         string location, string source, string postLink, string companyWebsite,
         string techStack, string salaryRange, string askedSalaryRange,
         int? contractMonths, string notes, DateTimeOffset? followUpAt,
@@ -453,7 +451,6 @@ public class JobApplicationService
         return new Dictionary<string, string>
         {
             ["Empresa"] = companyName.Trim(),
-            ["Vaga"] = jobTitle.Trim(),
             ["Cargo"] = roleTitle.Trim(),
             ["Presença"] = WorkModelName(workModel),
             ["Localização"] = location.Trim(),
@@ -521,7 +518,6 @@ public class JobApplicationService
 
         app.Update(
             item.CompanyName,
-            item.JobTitle,
             item.RoleTitle,
             item.WorkModel,
             item.Location,

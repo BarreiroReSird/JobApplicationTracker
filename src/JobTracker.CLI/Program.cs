@@ -19,6 +19,7 @@ await using var context = new AppDbContext(options);
 await context.Database.EnsureCreatedAsync();
 DatabaseSchema.EnsureCurrentColumns(context);
 DatabaseSchema.EnsureCompanies(context);
+DatabaseSchema.EnsureMergedTitle(context);
 CompanyBackfill.Backfill(context);
 
 var repository = new JobApplicationRepository(context);

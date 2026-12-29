@@ -348,9 +348,6 @@
                         <DataGridTextColumn Header="Empresa" Binding="{Binding CompanyName}" Width="Auto">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Vaga" Binding="{Binding JobTitle}" Width="Auto">
-                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
                         <DataGridTextColumn Header="Cargo" Binding="{Binding RoleTitle}" Width="Auto">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}"/></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>

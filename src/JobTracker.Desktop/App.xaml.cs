@@ -61,6 +61,7 @@ public partial class App : System.Windows.Application
                 dbContext.Database.EnsureCreated();
                 DatabaseSchema.EnsureCurrentColumns(dbContext);
                 DatabaseSchema.EnsureCompanies(dbContext);
+                DatabaseSchema.EnsureMergedTitle(dbContext);
                 CompanyBackfill.Backfill(dbContext);
             }
 

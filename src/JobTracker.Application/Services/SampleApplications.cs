@@ -20,7 +20,6 @@ public static class SampleApplications
             askedSalaryRange: "40k",
             notes: "Candidatura de exemplo com entrevista marcada.",
             appliedAt: today.AddDays(-18),
-            jobTitle: ".NET Developer",
             postLink: "https://example.com/acme-dotnet",
             companyWebsite: "https://example.com/acme",
             followUpAt: today.AddDays(-2));
@@ -37,7 +36,6 @@ public static class SampleApplications
             salaryRange: "30k - 38k",
             notes: "Candidatura de exemplo à espera de resposta.",
             appliedAt: today.AddDays(-9),
-            jobTitle: "Frontend Developer",
             companyWebsite: "https://example.com/globex",
             followUpAt: today.AddDays(3));
 
@@ -50,7 +48,6 @@ public static class SampleApplications
             techStack: "Java, Spring",
             notes: "Candidatura de exemplo sem resposta.",
             appliedAt: today.AddDays(-45),
-            jobTitle: "Backend Engineer",
             followUpAt: today.AddDays(-25));
         ghosted.UpdateStatus(ApplicationStatus.Ghosted, "Exemplo de follow-up sem resposta", today.AddDays(-20));
 
@@ -63,7 +60,6 @@ public static class SampleApplications
             techStack: "Testing, SQL",
             notes: "Candidatura de exemplo rejeitada.",
             appliedAt: today.AddDays(-30),
-            jobTitle: "QA Analyst",
             followUpAt: today.AddDays(-12));
         rejected.UpdateStatus(ApplicationStatus.Rejected, "Exemplo de rejeição", today.AddDays(-10));
 
@@ -76,7 +72,6 @@ public static class SampleApplications
             techStack: "SQL, Power BI",
             notes: "Candidatura de exemplo com follow-up para hoje.",
             appliedAt: today.AddDays(-5),
-            jobTitle: "Data Analyst",
             companyWebsite: "https://example.com/adatum",
             followUpAt: today);
 

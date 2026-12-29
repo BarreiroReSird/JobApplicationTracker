@@ -150,7 +150,6 @@ public static class ApplicationTableImporter
         return new ImportedApplication
         {
             CompanyName = company,
-            JobTitle = jobTitle,
             RoleTitle = role,
             WorkModel = MapWorkModel(Get("workmodel")),
             Location = CleanValue(Get("location")),

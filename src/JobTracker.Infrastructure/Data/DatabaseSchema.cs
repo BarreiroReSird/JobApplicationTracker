@@ -23,6 +23,25 @@ public static class DatabaseSchema
         });
     }
 
+    public static void EnsureMergedTitle(AppDbContext context)
+    {
+        WithOpenConnection(context, connection =>
+        {
+            var columns = GetColumns(connection, "JobApplications");
+
+            if (!columns.Contains("JobTitle"))
+            {
+                return;
+            }
+
+            Execute(connection,
+                "UPDATE \"JobApplications\" SET \"RoleTitle\" = \"JobTitle\" " +
+                "WHERE (\"RoleTitle\" IS NULL OR TRIM(\"RoleTitle\") = '') " +
+                "AND \"JobTitle\" IS NOT NULL AND TRIM(\"JobTitle\") != '';");
+            Execute(connection, "ALTER TABLE \"JobApplications\" DROP COLUMN \"JobTitle\";");
+        });
+    }
+
     public static void EnsureCompanies(AppDbContext context)
     {
         WithOpenConnection(context, connection =>

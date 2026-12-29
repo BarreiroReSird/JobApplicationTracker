@@ -20,7 +20,7 @@ public static class ExportService
 
     public static readonly string[] ApplicationFields =
     {
-        "Company", "JobTitle", "Role", "WorkModel", "Location", "Source", "PostLink",
+        "Company", "Role", "WorkModel", "Location", "Source", "PostLink",
         "CompanyWebsite", "TechStack", "SalaryRange", "AskedSalaryRange", "ContractMonths",
         "Status", "AppliedAt", "RejectedAt", "Interview1At", "Interview2At", "Interview3At",
         "Interview4At", "Interview5At", "HiredAt", "FollowUpAt", "InterviewCount", "LastUpdatedAt"
@@ -31,7 +31,6 @@ public static class ExportService
         return new[]
         {
             app.CompanyName,
-            app.JobTitle,
             app.RoleTitle,
             app.WorkModel.ToString(),
             app.Location,
@@ -114,8 +113,8 @@ public static class ExportService
     public static string ApplicationsToMarkdown(IEnumerable<JobApplication> apps)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("| Company | Job Title | Role | Work Model | Location | Source | Status | Applied At | Rejected At | Interview Dates | Hired At | Follow Up |");
-        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        builder.AppendLine("| Company | Role | Work Model | Location | Source | Status | Applied At | Rejected At | Interview Dates | Hired At | Follow Up |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 
         foreach (var app in apps)
         {
@@ -126,7 +125,6 @@ public static class ExportService
             var row = string.Join(" | ", new[]
             {
                 EscapeMarkdown(app.CompanyName),
-                EscapeMarkdown(app.JobTitle),
                 EscapeMarkdown(app.RoleTitle),
                 app.WorkModel.ToString(),
                 EscapeMarkdown(app.Location),

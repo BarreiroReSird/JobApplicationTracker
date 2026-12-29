@@ -5,7 +5,6 @@ namespace JobTracker.Application.Models;
 public class ImportedApplication
 {
     public string CompanyName { get; set; } = string.Empty;
-    public string JobTitle { get; set; } = string.Empty;
     public string RoleTitle { get; set; } = string.Empty;
     public WorkModel WorkModel { get; set; }
     public string Location { get; set; } = string.Empty;

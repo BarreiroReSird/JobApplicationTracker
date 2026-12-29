@@ -27,11 +27,6 @@
                 </StackPanel>
 
                 <StackPanel Margin="0,0,0,12">
-                    <TextBlock Text="Vaga (anúncio)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                    <TextBox x:Name="JobTitleBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
-                </StackPanel>
-
-                <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Cargo *" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                     <TextBox x:Name="RoleBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
                 </StackPanel>

@@ -211,7 +211,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             result = result.Where(a =>
                 SearchNormalizer.Normalize(a.CompanyName).Contains(term, StringComparison.Ordinal) ||
-                SearchNormalizer.Normalize(a.JobTitle).Contains(term, StringComparison.Ordinal) ||
                 SearchNormalizer.Normalize(a.RoleTitle).Contains(term, StringComparison.Ordinal) ||
                 SearchNormalizer.Normalize(a.Location).Contains(term, StringComparison.Ordinal) ||
                 SearchNormalizer.Normalize(a.Source).Contains(term, StringComparison.Ordinal) ||

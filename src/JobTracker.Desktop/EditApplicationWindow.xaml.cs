@@ -25,7 +25,6 @@ public partial class EditApplicationWindow : Window
         StatusBox.SelectedItem = app.CurrentStatus;
 
         CompanyBox.Text = app.CompanyName;
-        JobTitleBox.Text = app.JobTitle;
         RoleBox.Text = app.RoleTitle;
         LocationBox.Text = app.Location;
         SourceBox.Text = app.Source;
@@ -106,7 +105,6 @@ public partial class EditApplicationWindow : Window
         {
             _app.Update(
                 CompanyBox.Text,
-                JobTitleBox.Text,
                 RoleBox.Text,
                 selectedModel,
                 LocationBox.Text,
