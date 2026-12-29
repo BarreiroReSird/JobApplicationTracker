@@ -44,7 +44,7 @@ The desktop interface, code, README and tests are in English. The importer still
 ## Features
 
 - Add, edit (double-click a row), filter, search, and delete applications.
-- Warns before saving when company, role, and applied date match an existing application.
+- Warns before saving when company, role, and applied or saved date match an existing application.
 - Status flow: `Considering` (saved, not yet applied), `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
 - Fields per application: company, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, saved/applied/follow-up/reply-received/rejected/hired dates, and up to 5 interview dates. Post link and company website must be valid http/https URLs and are normalized before saving.
 - Shared company records: each application links to a `Company` keyed by normalized name (case, accent and whitespace insensitive), reused by add, edit and import, and backfilled for existing databases on startup.

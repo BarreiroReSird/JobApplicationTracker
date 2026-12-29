@@ -1,5 +1,11 @@
 # LOG.md
 
+## [2026-12-29] - docs: sync documentation after the Considering status
+
+- **Done:** Reviewed the public docs and the private planning files after the `Considering` status shipped. Fixed the README duplicate warning to mention the saved date used by `Considering` rows, added decision D-021 explaining why `Considering` is tracked but excluded from totals, rates, funnels and breakdowns until applied, and updated the private backlog: the saved-status item was removed as done, the dashboard attention item now refers to `Considering` postings, and the screenshot task notes that the current screenshots predate the new status. No code changed.
+- **Files touched:** README.md, docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
 ## [2026-12-29] - feat: add Considering status for jobs not yet applied
 
 - **Done:** Added the `Considering` status for vacancies saved to review before applying. `JobApplication` now keeps a separate `SavedAt` date, the add window can create applications directly in this state (saved date instead of applied date, no interview fields), and the edit window can move them to `Applied` while recording the real applied date. The status filter, grid colors, dashboard status list and pt-PT UI labels include the new state. Statistics count `Considering` separately and exclude it from totals, rates, funnels and breakdowns until applied; ghosting alerts ignore it and due follow-ups include it. Import maps "considering"/"pondering"/"saved"/"shortlist"/"watchlist"/"to apply" values to the new status, exports keep the status name, and existing databases get the `SavedAt` column on startup. Updated README, changelog and decisions log. 196 tests pass.
