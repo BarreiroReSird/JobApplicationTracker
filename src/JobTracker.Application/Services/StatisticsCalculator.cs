@@ -23,7 +23,13 @@ public static class StatisticsCalculator
     {
         var nowValue = now ?? DateTimeOffset.UtcNow;
         var matureCutoff = nowValue - TimeSpan.FromDays(maturityDays);
-        var stats = new DetailedStatistics { TotalApplications = apps.Count };
+        var consideringCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Considering);
+        apps = apps.Where(a => a.CurrentStatus != ApplicationStatus.Considering).ToList();
+        var stats = new DetailedStatistics
+        {
+            TotalApplications = apps.Count,
+            ConsideringCount = consideringCount
+        };
 
         if (apps.Count == 0)
         {

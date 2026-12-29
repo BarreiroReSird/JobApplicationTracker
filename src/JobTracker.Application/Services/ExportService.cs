@@ -148,6 +148,7 @@ public static class ExportService
         builder.AppendLine("# Job Application Statistics");
         builder.AppendLine();
         builder.AppendLine($"- Total applications: {stats.TotalApplications}");
+        builder.AppendLine($"- Considering (not yet applied): {stats.ConsideringCount}");
         builder.AppendLine($"- Response rate: {FormatNumber(stats.ResponseRate)}%");
         builder.AppendLine($"- Interview rate: {FormatNumber(stats.InterviewRate)}%");
         builder.AppendLine($"- Ghost rate: {FormatNumber(stats.GhostRate)}%");
@@ -225,6 +226,7 @@ public static class ExportService
         builder.AppendLine("# JobTracker Detailed Report");
         builder.AppendLine();
         builder.AppendLine($"- Total applications: {stats.TotalApplications}");
+        builder.AppendLine($"- Considering (not yet applied): {stats.ConsideringCount}");
         builder.AppendLine($"- Response rate: {FormatNumber(stats.ResponseRate)}%");
         builder.AppendLine($"- Interview rate: {FormatNumber(stats.InterviewRate)}%");
         builder.AppendLine($"- Hire rate: {FormatNumber(stats.HireRate)}%");

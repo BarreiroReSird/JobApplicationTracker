@@ -76,7 +76,7 @@ static void PrintUsage()
     Console.WriteLine();
     Console.WriteLine("Database path: set JOBTRACKER_DB or use local/private-data/jobtracker.db.");
     Console.WriteLine("Work models: Remote, OnSite, Hybrid");
-    Console.WriteLine("Statuses: Applied, Interview, Rejected, Ghosted");
+    Console.WriteLine("Statuses: Considering, Applied, Interview, Rejected, Ghosted");
 }
 
 static async Task ListApplications(JobApplicationService service)
@@ -179,7 +179,7 @@ static async Task UpdateStatus(JobApplicationService service, string[] args)
         !Enum.TryParse<ApplicationStatus>(args[1], ignoreCase: true, out var status))
     {
         Console.WriteLine("Usage: status <id> <status>");
-        Console.WriteLine("Statuses: Applied, Interview, Rejected, Ghosted");
+        Console.WriteLine("Statuses: Considering, Applied, Interview, Rejected, Ghosted");
         return;
     }
 
@@ -259,6 +259,7 @@ static async Task ShowStats(JobApplicationService service)
     var stats = await service.GetDetailedStatisticsAsync();
 
     Console.WriteLine($"Total applications: {stats.TotalApplications}");
+    Console.WriteLine($"Considering (not yet applied): {stats.ConsideringCount}");
     Console.WriteLine($"Response rate: {stats.ResponseRate}%  |  Interview rate: {stats.InterviewRate}%  |  Hire rate: {stats.HireRate}%  |  Ghost rate: {stats.GhostRate}%");
     if (stats.MatureApplicationCount > 0)
     {

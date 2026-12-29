@@ -20,6 +20,13 @@ public static class DatabaseSchema
             {
                 Execute(connection, "ALTER TABLE \"JobApplications\" ADD COLUMN \"ReplyReceivedAt\" TEXT NULL;");
             }
+
+            if (!columns.Contains("SavedAt"))
+            {
+                Execute(connection, "ALTER TABLE \"JobApplications\" ADD COLUMN \"SavedAt\" TEXT NULL;");
+                Execute(connection,
+                    "UPDATE \"JobApplications\" SET \"SavedAt\" = \"AppliedAt\" WHERE \"SavedAt\" IS NULL;");
+            }
         });
     }
 

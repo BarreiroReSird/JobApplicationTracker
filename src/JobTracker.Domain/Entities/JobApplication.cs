@@ -35,6 +35,8 @@ public class JobApplication
 
     public DateTimeOffset AppliedAt { get; private set; }
 
+    public DateTimeOffset SavedAt { get; private set; }
+
     public DateTimeOffset? RejectedAt { get; private set; }
 
     public DateTimeOffset? HiredAt { get; private set; }
@@ -97,7 +99,9 @@ public class JobApplication
         string? postLink = null,
         string? companyWebsite = null,
         int? contractMonths = null,
-        DateTimeOffset? followUpAt = null)
+        DateTimeOffset? followUpAt = null,
+        DateTimeOffset? savedAt = null,
+        ApplicationStatus status = ApplicationStatus.Applied)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -116,15 +120,9 @@ public class JobApplication
             throw new ArgumentException("Work model must be a valid work model.", nameof(workModel));
         }
 
-        var appliedAtValue = appliedAt ?? DateTimeOffset.UtcNow;
-        if (appliedAtValue == default)
+        if (status is not (ApplicationStatus.Applied or ApplicationStatus.Considering))
         {
-            throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
-        }
-
-        if (appliedAtValue.Date > DateTimeOffset.UtcNow.Date)
-        {
-            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+            throw new ArgumentException("Initial status must be Applied or Considering.", nameof(status));
         }
 
         CompanyName = normalizedCompanyName;
@@ -140,12 +138,59 @@ public class JobApplication
         ContractMonths = contractMonths;
         FollowUpAt = followUpAt?.ToUniversalTime();
         Notes = NormalizeText(notes);
-        CurrentStatus = ApplicationStatus.Applied;
+        CurrentStatus = status;
+
+        if (status == ApplicationStatus.Considering)
+        {
+            var savedAtValue = savedAt ?? appliedAt ?? DateTimeOffset.UtcNow;
+            if (savedAtValue == default)
+            {
+                throw new ArgumentException("Saved at must be a valid timestamp.", nameof(savedAt));
+            }
+
+            if (savedAtValue.Date > DateTimeOffset.UtcNow.Date)
+            {
+                throw new ArgumentException("Saved at cannot be in the future.", nameof(savedAt));
+            }
+
+            SavedAt = savedAtValue.ToUniversalTime();
+            AppliedAt = SavedAt;
+            LastUpdatedAt = SavedAt;
+            return;
+        }
+
+        var appliedAtValue = appliedAt ?? DateTimeOffset.UtcNow;
+        if (appliedAtValue == default)
+        {
+            throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
+        }
+
+        if (appliedAtValue.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
+        var savedAtOrApplied = savedAt ?? appliedAtValue;
+        if (savedAtOrApplied == default)
+        {
+            throw new ArgumentException("Saved at must be a valid timestamp.", nameof(savedAt));
+        }
+
+        if (savedAtOrApplied.Date > DateTimeOffset.UtcNow.Date)
+        {
+            throw new ArgumentException("Saved at cannot be in the future.", nameof(savedAt));
+        }
+
+        SavedAt = savedAtOrApplied.ToUniversalTime();
         AppliedAt = appliedAtValue.ToUniversalTime();
         LastUpdatedAt = AppliedAt;
     }
 
-    public void UpdateStatus(ApplicationStatus newStatus, string? notes = null, DateTimeOffset? changedAt = null)
+    public void UpdateStatus(
+        ApplicationStatus newStatus,
+        string? notes = null,
+        DateTimeOffset? changedAt = null,
+        DateTimeOffset? appliedAt = null)
     {
         if (!Enum.IsDefined(typeof(ApplicationStatus), newStatus))
         {
@@ -169,6 +214,23 @@ public class JobApplication
         }
 
         ValidateTimestamp(changedAtValue, nameof(changedAt));
+
+        DateTimeOffset? appliedAtValue = null;
+        if (appliedAt.HasValue)
+        {
+            if (appliedAt.Value == default)
+            {
+                throw new ArgumentException("Applied at must be a valid timestamp.", nameof(appliedAt));
+            }
+
+            ValidateTimestamp(appliedAt.Value, nameof(appliedAt));
+            appliedAtValue = appliedAt.Value.ToUniversalTime();
+        }
+
+        if (newStatus == ApplicationStatus.Applied && CurrentStatus == ApplicationStatus.Considering)
+        {
+            AppliedAt = appliedAtValue ?? changedAtValue.ToUniversalTime();
+        }
 
         var history = new StatusHistory(Id, CurrentStatus, newStatus, notes, changedAtValue);
         _statusHistory.Add(history);
@@ -280,7 +342,8 @@ public class JobApplication
         int? contractMonths = null,
         DateTimeOffset? rejectedAt = null,
         DateTimeOffset? hiredAt = null,
-        DateTimeOffset? followUpAt = null)
+        DateTimeOffset? followUpAt = null,
+        DateTimeOffset? savedAt = null)
     {
         var normalizedCompanyName = NormalizeText(companyName);
         if (string.IsNullOrEmpty(normalizedCompanyName))
@@ -307,6 +370,19 @@ public class JobApplication
         if (appliedAt.Date > DateTimeOffset.UtcNow.Date)
         {
             throw new ArgumentException("Applied at cannot be in the future.", nameof(appliedAt));
+        }
+
+        if (savedAt.HasValue)
+        {
+            if (savedAt.Value == default)
+            {
+                throw new ArgumentException("Saved at must be a valid timestamp.", nameof(savedAt));
+            }
+
+            if (savedAt.Value.Date > DateTimeOffset.UtcNow.Date)
+            {
+                throw new ArgumentException("Saved at cannot be in the future.", nameof(savedAt));
+            }
         }
 
         if (rejectedAt.HasValue && rejectedAt.Value.Date < appliedAt.Date)
@@ -339,6 +415,7 @@ public class JobApplication
         SalaryRange = NormalizeText(salaryRange);
         AskedSalaryRange = NormalizeText(askedSalaryRange);
         Notes = NormalizeText(notes);
+        SavedAt = savedAt?.ToUniversalTime() ?? SavedAt;
         AppliedAt = appliedAt.ToUniversalTime();
         ContractMonths = contractMonths;
         FollowUpAt = followUpAt?.ToUniversalTime();
@@ -359,6 +436,11 @@ public class JobApplication
 
     private static bool IsTransitionAllowed(ApplicationStatus fromStatus, ApplicationStatus toStatus)
     {
+        if (fromStatus == ApplicationStatus.Considering)
+        {
+            return toStatus == ApplicationStatus.Applied;
+        }
+
         if (fromStatus == ApplicationStatus.Rejected)
         {
             return false;

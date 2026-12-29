@@ -36,13 +36,16 @@ public class JobApplicationService
         string? notes = null,
         DateTimeOffset? appliedAt = null,
         IReadOnlyList<DateTimeOffset?>? interviewDates = null,
-        DateTimeOffset? followUpAt = null)
+        DateTimeOffset? followUpAt = null,
+        ApplicationStatus status = ApplicationStatus.Applied,
+        DateTimeOffset? savedAt = null)
     {
         var app = new JobApplication(company, role, workModel, location, source,
             techStack: techStack, notes: notes, appliedAt: appliedAt,
             salaryRange: salaryRange, askedSalaryRange: askedSalaryRange,
             postLink: postLink, companyWebsite: companyWebsite,
-            contractMonths: contractMonths, followUpAt: followUpAt);
+            contractMonths: contractMonths, followUpAt: followUpAt,
+            savedAt: savedAt, status: status);
 
         if (interviewDates != null)
         {
@@ -121,7 +124,7 @@ public class JobApplicationService
         var apps = await _repository.GetAllAsync();
 
         return apps
-            .Where(a => IsActive(a) &&
+            .Where(a => (IsActive(a) || a.CurrentStatus == ApplicationStatus.Considering) &&
                         a.FollowUpAt.HasValue &&
                         a.FollowUpAt.Value <= nowValue)
             .OrderBy(a => a.FollowUpAt)
@@ -191,7 +194,7 @@ public class JobApplicationService
     {
         var existing = await _repository.GetAllAsync();
         var seen = existing
-            .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .Select(a => GetDedupKey(a.CompanyName, a.RoleTitle, GetDedupDate(a)))
             .ToHashSet();
         var seenLinks = existing
             .Select(a => NormalizePostLink(a.PostLink))
@@ -199,7 +202,7 @@ public class JobApplicationService
             .ToHashSet();
         var existingApps = new HashSet<JobApplication>(existing);
         var appsByKey = existing
-            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, GetDedupDate(a)))
             .ToDictionary(g => g.Key, g => g.First());
         var appsByLink = existing
             .Select(a => (Link: NormalizePostLink(a.PostLink), App: a))
@@ -292,19 +295,27 @@ public class JobApplicationService
                     techStack: item.TechStack,
                     notes: item.Notes,
                     contractMonths: item.ContractMonths,
-                    appliedAt: item.AppliedAt,
+                    appliedAt: item.Status == ApplicationStatus.Considering ? null : item.AppliedAt,
                     postLink: item.PostLink,
                     companyWebsite: item.CompanyWebsite,
-                    followUpAt: item.FollowUpAt);
+                    followUpAt: item.FollowUpAt,
+                    savedAt: item.AppliedAt,
+                    status: item.Status == ApplicationStatus.Considering
+                        ? ApplicationStatus.Considering
+                        : ApplicationStatus.Applied);
 
                 foreach (var (round, date) in item.InterviewDates)
                 {
                     app.AddInterview(round, date);
                 }
 
-                if (item.Status != ApplicationStatus.Applied)
+                if (item.Status != app.CurrentStatus)
                 {
-                    app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
+                    app.UpdateStatus(
+                        item.Status,
+                        "Imported from file",
+                        item.StatusChangedAt ?? item.AppliedAt,
+                        item.Status == ApplicationStatus.Applied ? item.AppliedAt : null);
                 }
 
                 company = await ResolveCompanyAsync(item);
@@ -360,7 +371,7 @@ public class JobApplicationService
     {
         var existing = await _repository.GetAllAsync();
         var appsByKey = existing
-            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
+            .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, GetDedupDate(a)))
             .ToDictionary(g => g.Key, g => g.First());
         var appsByLink = existing
             .Select(a => (Link: NormalizePostLink(a.PostLink), App: a))
@@ -534,6 +545,7 @@ public class JobApplicationService
     {
         return status switch
         {
+            ApplicationStatus.Considering => "Considering",
             ApplicationStatus.Applied => "Applied",
             ApplicationStatus.Interview => "In Interview",
             ApplicationStatus.Rejected => "Rejected",
@@ -578,13 +590,18 @@ public class JobApplicationService
             item.ContractMonths,
             app.RejectedAt,
             app.HiredAt,
-            item.FollowUpAt);
+            item.FollowUpAt,
+            savedAt: item.Status == ApplicationStatus.Considering ? item.AppliedAt : null);
 
         if (item.Status != app.CurrentStatus)
         {
             try
             {
-                app.UpdateStatus(item.Status, "Imported from file", item.StatusChangedAt ?? item.AppliedAt);
+                app.UpdateStatus(
+                    item.Status,
+                    "Imported from file",
+                    item.StatusChangedAt ?? item.AppliedAt,
+                    item.Status == ApplicationStatus.Applied ? item.AppliedAt : null);
             }
             catch (InvalidOperationException)
             {
@@ -593,14 +610,14 @@ public class JobApplicationService
         }
     }
 
-    public async Task<JobApplication?> FindDuplicateAsync(string company, string role, DateTimeOffset appliedAt, int? excludeId = null)
+    public async Task<JobApplication?> FindDuplicateAsync(string company, string role, DateTimeOffset? appliedAt, int? excludeId = null)
     {
         var key = GetDedupKey(company, role, appliedAt);
         var apps = await _repository.GetAllAsync();
 
         return apps.FirstOrDefault(a =>
             a.Id != excludeId &&
-            GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt) == key);
+            GetDedupKey(a.CompanyName, a.RoleTitle, GetDedupDate(a)) == key);
     }
 
     private async Task<Company> GetOrCreateCompanyAsync(string companyName)
@@ -618,9 +635,15 @@ public class JobApplicationService
         return company;
     }
 
-    private static string GetDedupKey(string company, string role, DateTimeOffset appliedAt)
+    private static DateTimeOffset GetDedupDate(JobApplication app)
     {
-        return $"{TextNormalizer.Normalize(company)}|{TextNormalizer.Normalize(role)}|{appliedAt:yyyy-MM-dd}";
+        return app.CurrentStatus == ApplicationStatus.Considering ? app.SavedAt : app.AppliedAt;
+    }
+
+    private static string GetDedupKey(string company, string role, DateTimeOffset? appliedAt)
+    {
+        var dateKey = appliedAt?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+        return $"{TextNormalizer.Normalize(company)}|{TextNormalizer.Normalize(role)}|{dateKey}";
     }
 
     private static string NormalizePostLink(string? postLink)
@@ -638,16 +661,20 @@ public class JobApplicationService
     {
         var apps = await _repository.GetAllAsync();
         var detail = StatisticsCalculator.Calculate(apps);
+        var applications = apps
+            .Where(a => a.CurrentStatus != ApplicationStatus.Considering)
+            .ToList();
 
         var stats = new ApplicationStatistics
         {
             TotalApplications = detail.TotalApplications,
-            RejectedCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Rejected),
-            InterviewCount = apps.Count(a => a.CurrentStatus == ApplicationStatus.Interview),
+            RejectedCount = applications.Count(a => a.CurrentStatus == ApplicationStatus.Rejected),
+            InterviewCount = applications.Count(a => a.CurrentStatus == ApplicationStatus.Interview),
             RespondedCount = detail.RespondedCount,
             InterviewReachedCount = detail.InterviewReachedCount,
             GhostedCount = detail.GhostedCount,
             HiredCount = detail.HiredCount,
+            ConsideringCount = detail.ConsideringCount,
             ResponseRate = detail.ResponseRate,
             InterviewRate = detail.InterviewRate,
             GhostRate = detail.GhostRate,
@@ -659,23 +686,23 @@ public class JobApplicationService
                 .Select(g => new StatusCount { Status = g.Key, Count = g.Count() })
                 .OrderBy(s => s.Status)
                 .ToList(),
-            TopSources = BuildTopCounts(apps
+            TopSources = BuildTopCounts(applications
                 .Where(a => !string.IsNullOrWhiteSpace(a.Source))
                 .Select(a => a.Source.Trim()), 5),
             TopTechTags = detail.TopTechTags,
-            MonthlyCounts = apps
+            MonthlyCounts = applications
                 .GroupBy(a => a.AppliedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
                 .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
                 .OrderBy(m => m.Name)
                 .TakeLast(12)
                 .ToList(),
-            WorkModelCounts = apps
+            WorkModelCounts = applications
                 .GroupBy(a => a.WorkModel.ToString())
                 .Select(g => new NameCount { Name = g.Key, Count = g.Count() })
                 .OrderByDescending(m => m.Count)
                 .ThenBy(m => m.Name)
                 .ToList(),
-            TopCompanies = apps
+            TopCompanies = applications
                 .Where(a => !string.IsNullOrWhiteSpace(a.CompanyName))
                 .GroupBy(a => TextNormalizer.Normalize(a.CompanyName), StringComparer.Ordinal)
                 .Select(g => new NameCount { Name = g.First().CompanyName.Trim(), Count = g.Count() })

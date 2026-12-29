@@ -11,6 +11,7 @@ public class ApplicationStatistics
     public int InterviewReachedCount { get; set; }
     public int GhostedCount { get; set; }
     public int HiredCount { get; set; }
+    public int ConsideringCount { get; set; }
     public double AverageResponseDays { get; set; }
     public double AverageInterviewDays { get; set; }
     public double AverageRejectionDays { get; set; }

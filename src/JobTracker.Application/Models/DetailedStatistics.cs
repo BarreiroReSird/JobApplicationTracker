@@ -9,6 +9,7 @@ public class DetailedStatistics
     public int InterviewReachedCount { get; set; }
     public int HiredCount { get; set; }
     public int GhostedCount { get; set; }
+    public int ConsideringCount { get; set; }
     public int MatureApplicationCount { get; set; }
     public double ResponseRate { get; set; }
     public double InterviewRate { get; set; }

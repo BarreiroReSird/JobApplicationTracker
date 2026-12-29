@@ -279,6 +279,16 @@ public static class ApplicationTableImporter
             return ApplicationStatus.Ghosted;
         }
 
+        if (state.Contains("consider", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("ponder", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("saved", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("shortlist", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("watchlist", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("to apply", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApplicationStatus.Considering;
+        }
+
         return ApplicationStatus.Applied;
     }
 
