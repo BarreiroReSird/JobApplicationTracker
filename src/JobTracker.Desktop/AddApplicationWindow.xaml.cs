@@ -11,6 +11,7 @@ public partial class AddApplicationWindow : Window
     public AddApplicationWindow(JobApplicationService service)
     {
         InitializeComponent();
+        WindowFit.FitToWorkArea(this);
         _service = service;
         WorkModelBox.ItemsSource = Enum.GetValues(typeof(WorkModel));
         AppliedAtPicker.SelectedDate = DateTime.Today;

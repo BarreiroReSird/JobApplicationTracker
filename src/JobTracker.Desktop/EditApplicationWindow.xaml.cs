@@ -13,6 +13,7 @@ public partial class EditApplicationWindow : Window
     public EditApplicationWindow(JobApplicationService service, JobApplication app)
     {
         InitializeComponent();
+        WindowFit.FitToWorkArea(this);
         _service = service;
         _app = app;
 

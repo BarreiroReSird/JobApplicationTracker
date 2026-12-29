@@ -48,6 +48,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _service = service;
         Loaded += MainWindow_Loaded;
         ReportsView.SizeChanged += (_, _) => UpdateReportsLayout();
+        DashboardView.SizeChanged += (_, _) => UpdateDashboardLayout();
+    }
+
+    private void UpdateDashboardLayout()
+    {
+        if (DashboardView.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        ApplyReportGridLayout(DashAlertsGrid, DashboardView.ActualWidth < 800 ? 1 : 2);
+    }
+
+    private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < 900;
+        SidebarColumn.Width = new GridLength(narrow ? 64 : 220);
+
+        var navMargin = new Thickness(narrow ? 8 : 15, 2, narrow ? 8 : 15, 2);
+        var navPadding = new Thickness(narrow ? 8 : 15, 10, narrow ? 8 : 15, 10);
+        foreach (var nav in new[] { NavDashboard, NavApplications, NavReports, NavSettings })
+        {
+            nav.Margin = navMargin;
+            nav.Padding = navPadding;
+        }
+
+        var labelVisibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        NavDashLabel.Visibility = labelVisibility;
+        NavAppsLabel.Visibility = labelVisibility;
+        NavReportsLabel.Visibility = labelVisibility;
+        NavSettingsLabel.Visibility = labelVisibility;
+
+        var contentMargin = new Thickness(narrow ? 12 : 30);
+        ApplicationsView.Margin = contentMargin;
+        DashboardView.Margin = contentMargin;
+        ReportsView.Margin = contentMargin;
+        SettingsView.Margin = contentMargin;
     }
 
     private void UpdateReportsLayout()

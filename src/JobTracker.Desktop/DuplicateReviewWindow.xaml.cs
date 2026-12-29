@@ -13,6 +13,7 @@ public partial class DuplicateReviewWindow : Window
     public DuplicateReviewWindow(List<ImportDuplicate> duplicates)
     {
         InitializeComponent();
+        WindowFit.FitToWorkArea(this);
         SummaryText.Text =
             $"{duplicates.Count} candidatura(s) repetida(s) com diferenças encontradas. " +
             "Seleciona as que queres atualizar. As restantes mantêm a versão atual.";

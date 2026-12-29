@@ -10,6 +10,7 @@ public partial class ColumnOrderWindow : Window
     public ColumnOrderWindow(IEnumerable<string> headers)
     {
         InitializeComponent();
+        WindowFit.FitToWorkArea(this);
         _headers = new ObservableCollection<string>(headers);
         HeaderList.ItemsSource = _headers;
     }
