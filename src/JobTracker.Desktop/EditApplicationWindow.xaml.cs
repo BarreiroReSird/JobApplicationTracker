@@ -38,6 +38,7 @@ public partial class EditApplicationWindow : Window
         NotesBox.Text = app.Notes;
 
         AppliedAtPicker.SelectedDate = app.AppliedAt.UtcDateTime;
+        FollowUpPicker.SelectedDate = app.FollowUpAt?.UtcDateTime;
         RejectedAtPicker.SelectedDate = app.RejectedAt?.UtcDateTime;
         HiredAtPicker.SelectedDate = app.HiredAt?.UtcDateTime;
         Interview1Picker.SelectedDate = app.InterviewDate1?.UtcDateTime;
@@ -78,6 +79,20 @@ public partial class EditApplicationWindow : Window
             contractMonths = months;
         }
 
+        var appliedAt = new DateTimeOffset(appliedDate, TimeSpan.Zero);
+        var duplicate = await _service.FindDuplicateAsync(
+            CompanyBox.Text, RoleBox.Text, appliedAt, excludeId: _app.Id);
+        if (duplicate != null)
+        {
+            var answer = MessageBox.Show(
+                $"Já existe outra candidatura para {duplicate.CompanyName} - {duplicate.RoleTitle} na mesma data.\n\nPode ser a mesma vaga ou uma oportunidade diferente. Queres guardar mesmo assim?",
+                "Possível Duplicado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
         var interviewDates = new List<DateTimeOffset?>
         {
             ToUtcDate(Interview1Picker.SelectedDate),
@@ -102,11 +117,12 @@ public partial class EditApplicationWindow : Window
                 SalaryBox.Text,
                 AskedSalaryBox.Text,
                 NotesBox.Text,
-                new DateTimeOffset(appliedDate, TimeSpan.Zero),
+                appliedAt,
                 interviewDates,
                 contractMonths,
                 ToUtcDate(RejectedAtPicker.SelectedDate),
-                ToUtcDate(HiredAtPicker.SelectedDate));
+                ToUtcDate(HiredAtPicker.SelectedDate),
+                ToUtcDate(FollowUpPicker.SelectedDate));
 
             if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
             {

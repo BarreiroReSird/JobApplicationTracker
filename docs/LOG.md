@@ -1,4 +1,166 @@
-﻿# LOG.md
+# LOG.md
+
+## [2026-12-28] - feat: URL validation and reply received tracking
+
+- **Done:** PostLink and CompanyWebsite are validated as http/https URLs in the domain entity, default to https when the scheme is missing, and are normalized to lowercase scheme and host before saving. Added ReplyReceivedAt, set on the first transition to Interview, with a startup column upgrade for existing databases. Import invalid rows now carry the file row number and reason, and import dedup also matches normalized post links. Updated README, changelog and test count (125 xUnit tests).
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Application/Models/ImportIssue.cs, src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next item from TASKS-V2.
+
+## [2026-12-15] - docs: sync README, changelog and log with the multi-format release
+
+- **Done:** Updated the README import and export feature lists, the CLI notes and the test count (114 xUnit tests), added a 2026-12-15 changelog section for the multi-format import/export work, and logged the feature entry that was missing from the work log.
+- **Files touched:** README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-15] - feat: multi-format import and export for all supported formats
+
+- **Done:** Extended the shared tabular readers with JSON/NDJSON, XML, SQL dumps, Excel binary (.xls/.xlsm), Parquet, Avro, BSON, SQLite databases and archives (.zip/.bacpac/.bak/.db/.sqlite), and added folder import. Added a format-agnostic ApplicationFileExporter with per-format writers and wired single import and export dialogs in the desktop app and the CLI export command. Added round-trip unit tests and a Formats CI workflow that exports and reimports every format.
+- **Files touched:** src/JobTracker.Application/Import/, src/JobTracker.Application/Export/, src/JobTracker.Application/Services/ApplicationFileExporter.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/MultiFormatTransferTests.cs, .github/workflows/formats.yml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-11] - docs: add application screenshots to the README
+
+- **Done:** Captured the dashboard, applications list, reports and settings views from the published build and embedded them in a new Screenshots section in the README.
+- **Files touched:** README.md, docs/screenshots/dashboard.png, docs/screenshots/applications.png, docs/screenshots/reports.png, docs/screenshots/settings.png, docs/LOG.md
+- **Next step:** Commit the documentation updates and create the v0.1.0-alpha.1 tag.
+
+## [2026-12-11] - docs: replace CSV sample with pt-PT and English versions
+
+- **Done:** Removed the old sample file and added two clean UTF-8 samples that the importer accepts: JAT-Importer-Sample-pt.csv with Portuguese headers and JAT-Importer-Sample-en.csv with English headers. Both cover all supported columns and import with the expected statuses.
+- **Files touched:** csv-files/JAT-Importer-Sample.csv, csv-files/JAT-Importer-Sample-pt.csv, csv-files/JAT-Importer-Sample-en.csv, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Push the branch and open a pull request.
+
+## [2026-12-11] - feat: add shared custom styles for common controls
+
+- **Done:** Created a shared ControlStyles dictionary merged in App.xaml with custom templates for Button, TextBox, ComboBox, ListBoxItem and ToolTip, all driven by the color palettes. Removed the duplicated button styles from the dialog windows, fixed the ComboBox template so the drop-down arrow no longer overlaps the selected text, and gave the settings drop-downs a minimum width.
+- **Files touched:** src/JobTracker.Desktop/Themes/ControlStyles.xaml, src/JobTracker.Desktop/App.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/EditApplicationWindow.xaml, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/ColumnOrderWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Commit the new CSV sample files and continue with the backlog.
+
+## [2026-12-11] - ci: simplify workflows for a stable first run
+
+- **Done:** Removed the NuGet cache option from setup-dotnet because the repo has no packages.lock.json, and removed the CodeQL workflow until code scanning is enabled in the repository settings. Kept the test workflow and the publish workflow.
+- **Files touched:** .github/workflows/tests.yml, .github/workflows/publish.yml, .github/workflows/codeql.yml, docs/LOG.md
+- **Next step:** Push the branch and confirm the test run is green in the Actions tab.
+
+## [2026-12-11] - ci: add GitHub Actions workflows
+
+- **Done:** Added a test workflow that restores, builds and runs the xUnit suite on every push and pull request, a publish workflow that packages the Release build as an artifact and creates a GitHub Release on version tags, and a CodeQL workflow for static security analysis of the C# code.
+- **Files touched:** .github/workflows/tests.yml, .github/workflows/publish.yml, .github/workflows/codeql.yml, docs/LOG.md
+- **Next step:** Push the branch and open a pull request to run the new workflows.
+
+## [2026-12-11] - docs: make README commands single-line and document data model
+
+- **Done:** Rewrote the README command blocks as single lines like the publish command, noted that the desktop interface is in pt-PT, mentioned the 97 xUnit tests, and added a short data model section with the status cycle and date rules.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Sync CHANGELOG and LOG after each change and pick the next backlog item.
+
+## [2026-12-11] - docs: explain architecture choices in README
+
+- **Done:** Expanded the architecture section to cover domain rules, the EnsureCreated schema approach, the private data folder resolution and how the CLI shares the database and settings.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - feat: validate application dates in the domain
+
+- **Done:** Added date rules to JobApplication: AppliedAt cannot be in the future, RejectedAt and HiredAt cannot be before AppliedAt, and interview dates cannot be before AppliedAt. The add application window now shows validation errors instead of failing. Added unit tests and adjusted fixtures that used inconsistent dates.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item, like URL validation or the Needs Attention dashboard section.
+
+## [2026-12-11] - fix: align ghost threshold between app and CLI
+
+- **Done:** The CLI ghosts command now reads GhostInactiveDays from settings.json and the service default matches the app setting, so both entry points use the same threshold instead of a hardcoded 21 days.
+- **Files touched:** src/JobTracker.CLI/Program.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - feat: store app data in a private folder outside the build
+
+- **Done:** Added DataPaths in Infrastructure, which walks up from the exe until it finds a local folder and uses local/private-data for the database, settings, column order, backups and error log. The CLI resolves the same database path, and old snapshots were moved out of the project root and publish folder.
+- **Files touched:** src/JobTracker.Infrastructure/DataPaths.cs, src/JobTracker.Desktop/AppPaths.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - fix: highlight Inicio nav item on startup
+
+- **Done:** The palette settings handler ran during window load and marked Candidaturas as active while the dashboard was visible. The startup code now sets the Inicio nav item explicitly after the theme is applied.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next backlog item from the validation or UX groups.
+
+## [2026-12-11] - feat: complete optional release features
+
+- **Done:** Added status row colors, follow-up dates with overdue Dashboard reminders and import/export support, CLI status and ghost list commands, optional sample data and a splash screen with assembly branding. Existing databases get the new FollowUpAt column on startup. Added tests for follow-up filtering, seed data and the new export columns. Build passes with 0 warnings and all 90 tests pass.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Application/Services/SampleApplications.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Desktop/EditApplicationWindow.xaml, src/JobTracker.Desktop/EditApplicationWindow.xaml.cs, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/JobTracker.Desktop.csproj, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Desktop/SplashWindow.xaml, src/JobTracker.Desktop/SplashWindow.xaml.cs, src/JobTracker.Desktop/ThemePalette.cs, src/JobTracker.CLI/Program.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Review the next version backlog and pick the highest value item.
+
+## [2026-12-11] - fix: clarify CSV export button labels
+
+- **Done:** Renamed the two CSV buttons to "Exportar CSV (programas)" and "Exportar CSV (Excel)" and added tooltips that explain which one to use. Updated the changelog wording.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like row colors by status or CLI status commands.
+
+## [2026-12-11] - feat: add Excel friendly CSV export
+
+- **Done:** Added a semicolon separated CSV export with a UTF-8 BOM for Excel pt-PT, plus a new export button in the applications toolbar. The regular comma separated CSV export is unchanged. Added a unit test for the semicolon delimiter and escaping, and updated the README and changelog.
+- **Files touched:** src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like row colors by status or CLI status commands.
+
+## [2026-12-11] - feat: include notes and status history in CSV backups
+
+- **Done:** Added a backup CSV export that keeps notes and status history, and switched automatic backups to use it. The normal CSV export keeps the same columns as before. Added a unit test for the new columns and updated the backup wording in the README and changelog.
+- **Files touched:** src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Desktop/BackupService.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick another optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - test: use neutral sample data in unit tests
+
+- **Done:** Replaced test fixture values that came from real applications with neutral placeholders, including company names, locations and links.
+- **Files touched:** tests/JobTracker.UnitTests/ApplicationFileImporterTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/LOG.md
+- **Next step:** Continue with the next item in the backlog.
+
+## [2026-12-11] - docs: neutralize early project history wording
+
+- **Done:** Reworded a few early history lines and a gitignore comment so the story reads as one continuous project with neutral wording.
+- **Files touched:** docs/CHANGELOG.md, docs/LOG.md, .gitignore
+- **Next step:** Continue with the next item in the backlog.
+
+## [2026-12-11] - fix: keep tech stack, contract months and notes on file import
+
+- **Done:** The table importer recognized the tech stack, contract months and notes headers but never mapped them, so imported rows lost those fields. Added the properties to ImportedApplication, mapped the columns, passed them to the JobApplication constructor and added unit tests.
+- **Files touched:** src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/ApplicationFileImporterTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: polish README for release quality
+
+- **Done:** Added a changelog link and a license section to the README, fixed the salary field wording and updated the project layout description to mention multi-format import.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: add shortcut command for published exe
+
+- **Done:** Updated the README publish steps to a single command that publishes the app and creates a JobTracker.lnk shortcut on the project root pointing to the published exe.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - fix: make add application form scrollable and complete
+
+- **Done:** Rebuilt the add application window with a scrollable form like the edit window, so all fields and the action buttons are always reachable. Added the missing fields: tech stack, notes, applied date and up to five interview dates. Extended AddApplicationAsync with optional parameters for them. The duplicate check now uses the chosen applied date.
+- **Files touched:** src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Application/Services/JobApplicationService.cs, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: add publish command to README
+
+- **Done:** Documented dotnet publish for the desktop app and where the published files are written.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - feat: add import preview and duplicate warning
+
+- **Done:** File imports now open a preview window with the parsed rows and a confirm or cancel choice before writing to the database. Adding or editing an application now warns when company, role and applied date match an existing entry, with an option to continue anyway. Added FindDuplicateAsync to the application service and unit tests for it.
+- **Files touched:** src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/ImportPreviewWindow.xaml.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Desktop/EditApplicationWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like Excel friendly CSV export or CLI status commands.
+
+## [2026-12-11] - docs: mark app as work in progress and fix dashboard feature list
+
+- **Done:** Added a status note at the top of the README saying the app is functional but still a work in progress. Corrected the dashboard feature list to match what the dashboard actually shows.
+- **Files touched:** README.md, docs/LOG.md
+- **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
 
 ## [2026-12-11] - docs: refresh changelog and trim completed backlog
 
@@ -116,15 +278,15 @@
 
 ## [2026-11-19] - feat: add JobTracker.Desktop WPF window project
 
-- **Done:** Removed samples/HelloWindow and created JobTracker.Desktop WPF project linked to JobTracker.sln and JobTracker.Domain.
-- **Files touched:** JobTracker.sln, samples/HelloWindow/, src/JobTracker.Desktop/
+- **Done:** Removed the early sample window and created JobTracker.Desktop WPF project linked to JobTracker.sln and JobTracker.Domain.
+- **Files touched:** JobTracker.sln, the early sample window project, src/JobTracker.Desktop/
 - **Next step:** Create StatusHistory entity in JobTracker.Domain.
 
 ## [2026-11-19] - docs: align workflow docs and window-first roadmap
 
 - **Done:** Updated workflow guides for a desktop window from the start, B1 English, no em-dashes, and pre-commit doc updates.
 - **Files touched:** workflow docs
-- **Next step:** Decide whether to keep or remove samples/HelloWindow and create the StatusHistory entity.
+- **Next step:** Decide whether to keep or remove the early sample window and create the StatusHistory entity.
 
 ## [2026-11-19] - feat: add ApplicationStatus and WorkModel enums
 

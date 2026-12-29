@@ -1,45 +1,95 @@
 # Changelog
 
-All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD. The project does not use semantic version numbers yet.
+All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
-## Unreleased
+## 2026-12-28
 
 ### Added
 
+- `ReplyReceivedAt` on applications, set automatically on the first transition to `Interview` so the first positive reply does not depend only on status history. Existing databases get the new column on startup.
+- Import issue details: invalid rows now report the file row number and the reason in `ImportResult.Issues`.
+- Import deduplication also checks the normalized post link, catching duplicates inside the same file and against existing entries.
+
+### Changed
+
+- `PostLink` and `CompanyWebsite` must be valid `http`/`https` URLs. A missing scheme defaults to `https`, the scheme and host are normalized to lowercase, and invalid values are rejected on save and counted as invalid rows on import.
+
+## 2026-12-15
+
+### Added
+
+- Multi-format import for JSON/NDJSON, XML, SQL dumps, Excel binary files (`.xls`, `.xlsm`), Parquet, Avro, BSON, SQLite databases and archives (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`), on top of the existing CSV, TSV, `.xlsx`, OpenDocument, HTML and PDF support.
+- Folder import: the shared importer and the CLI `import` command accept a directory and read every supported file inside it.
+- Format-agnostic export to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON and Markdown through a single export dialog in the desktop app and the CLI `export` command.
+- New packages for the additional readers and writers (Parquet, Avro, BSON and Excel binary support).
+- A Formats CI workflow that runs the format unit tests and exports then reimports every format through the CLI on each push and pull request.
+
+### Changed
+
+- The desktop import and export buttons now use single dialogs that cover all supported formats instead of per-format buttons.
+- The CLI `export` command picks the output format from the file extension.
+- CSV and TSV remain the only formats that escape formula-like cells; the Excel friendly semicolon CSV button was removed with the per-format export buttons.
+
+## 2026-12-11 - v0.1.0
+
+First alpha pre-release. Everything below ships in this tag.
+
+### Added
+
+- Follow-up date per application, with overdue follow-up reminders on the Dashboard and support in import, CSV export and backups.
+- Subtle grid row colors by status, with the accent color for the selected row.
+- CLI commands `status <id> <status>` and `ghosts [days]`.
+- Optional sample data button in settings, available only when the list is empty.
+- Splash screen on startup and assembly metadata for release builds.
+- Automatic upgrade for the new `FollowUpAt` column in existing databases.
 - Multi-format import for CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables and PDF files.
 - Shared tabular readers for delimited text, Excel, OpenDocument, HTML and PDF.
 - Portuguese and English header detection for imported tables.
+- Shared custom styles for buttons, text boxes, drop-downs, list items and tooltips, consistent across all five color palettes.
+- pt-PT and English CSV import samples covering all supported columns.
 - Tolerant text decoding for CSV, TSV and HTML imports, including UTF-8 BOM, UTF-16, UTF-32 and Latin-1 fallback.
+- Excel friendly CSV export with semicolon separators and a UTF-8 BOM for Excel pt-PT.
 - Detailed import results with imported, duplicate and invalid row counts.
-- Automatic backups on startup, close and after data changes. Backups keep a SQLite recovery copy and a readable CSV copy, with a configurable limit.
+- Automatic backups on startup, close and after data changes. Backups keep a SQLite recovery copy and a readable CSV copy that now includes notes and status history, with a configurable limit.
 - Grid improvements: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment and compact density.
 - Five color palettes and appearance settings applied to the main and secondary windows.
 - Settings reorganization with grouped cards for ghosting, appearance, grid defaults, backups and general info.
 - Working CLI commands: `list`, `add`, `import`, `export` and `stats`.
-- Stable app data files next to the executable for the database, settings, column order, error log and backups.
+- App data files for the database, settings, column order, error log and backups, resolved to `local/private-data` outside the build output.
+- Date validation rules in the domain: `AppliedAt` cannot be in the future, `RejectedAt` and `HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 - Accent and whitespace-insensitive search.
+- Import preview window that shows the parsed rows before committing an import.
+- Duplicate warning when adding or editing an application with the same company, role and applied date as an existing one.
+- Add application window now has a scrollable form with all fields, including tech stack, notes, applied date and interview dates.
 - Unit tests for file import, import results, text decoding, export safety and search normalization.
 - New packages: ClosedXML, HtmlAgilityPack and PdfPig.
 
 ### Changed
 
 - The import button now accepts all supported file types instead of CSV only.
+- The export toolbar now has two clear CSV buttons, one for other programs and one for Excel pt-PT.
+- The CLI help now lists the status update and ghost list commands.
+- CSV and backup exports include the follow-up date.
 - Career CSV import now uses the shared table importer.
 - Imported rows with missing company or role use clear placeholders.
 - Rows with invalid dates fall back to other available dates or the current date.
 - Imported status notes now say "Imported from file" instead of "Imported from CSV".
 - CSV export escapes cells that start with formula-like characters.
 - Appearance and grid settings apply immediately.
-- The CLI uses `JOBTRACKER_DB` or a `jobtracker.db` file next to the executable.
+- The CLI uses `JOBTRACKER_DB` or `local/private-data/jobtracker.db`, and its `ghosts` command defaults to `GhostInactiveDays` from `settings.json`, the same threshold the app uses.
 
 ### Fixed
 
 - Dashboard layout: the status distribution card no longer overlaps the ghosting alerts panel.
+- Add application window: the save and cancel buttons were unreachable because the form had no scroll area.
+- File import now keeps the tech stack, contract months and notes columns instead of dropping them.
+- Startup now highlights the Inicio nav item to match the visible dashboard.
+- The add application window shows validation errors in a message box instead of failing on invalid dates.
 
 ### Notes
 
 - PDF import is best-effort and works better with column-based layouts.
-- CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
+- CSV backups include notes and status history. The SQLite backup remains the exact recovery copy.
 
 ## 2026-12-07
 
@@ -76,7 +126,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 ### Removed
 
 - Offer status removed from the application status flow.
-- HelloWindow sample replaced by the main WPF window.
+- The early sample window was replaced by the main WPF window.
 
 ### Changed
 
@@ -91,4 +141,4 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Application status and work model enums.
 - StatusHistory entity with status transition validation.
 - JobTracker.Desktop WPF project.
-- HelloWindow sample app.
+- Initial sample window app.

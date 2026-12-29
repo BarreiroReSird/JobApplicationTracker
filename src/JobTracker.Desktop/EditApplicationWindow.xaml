@@ -9,38 +9,6 @@
     <Window.Resources>
         <local:StatusTextConverter x:Key="StatusText"/>
         <local:WorkModelTextConverter x:Key="WorkModelText"/>
-        <Style x:Key="BaseButton" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource Accent}"/>
-            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="20,10"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentHover}"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
-        <Style x:Key="CancelButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Background" Value="{DynamicResource CancelBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CancelForeground}"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CancelHover}"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
     </Window.Resources>
 
     <Grid Margin="25">
@@ -134,6 +102,12 @@
                 <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Data de Candidatura *" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                     <DatePicker x:Name="AppliedAtPicker"/>
+                </StackPanel>
+
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Data de Follow-up" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <DatePicker x:Name="FollowUpPicker"/>
+                    <TextBlock Text="Opcional. Usa para lembrar quando deves voltar a contactar." FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <Grid Margin="0,0,0,12">

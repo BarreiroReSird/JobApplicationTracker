@@ -2,11 +2,15 @@
 
 A simple .NET desktop app to track job applications, status changes, interview dates, and basic response metrics.
 
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for the release history.
+
+> **Status:** the app is functional and usable, but it is still a work in progress. Some features may change and parts of the UI are still being refined.
+
 The main app is a WPF window in `src/JobTracker.Desktop`. Business rules stay in `src/JobTracker.Domain`, use cases in `src/JobTracker.Application`, and SQLite access in `src/JobTracker.Infrastructure`.
 
 ## Why this project exists
 
-I apply to jobs often and I used a spreadsheet to track applications, but it was hard to see status changes, response times, and which sources worked best. This app keeps the same data in a small Windows desktop program with clear status rules and simple statistics.
+I am going through a phase with many job applications, and I used a spreadsheet to track them, but it was hard to see status changes, response times, and which sources worked best. This app keeps the same data in a small Windows desktop program with clear status rules and simple statistics.
 
 ## Requirements
 
@@ -23,30 +27,58 @@ dotnet run --project src/JobTracker.Desktop
 
 Or open `JobTracker.sln` in Visual Studio Community or VS Code, set `JobTracker.Desktop` as the startup project, and press `F5`.
 
-The SQLite database (`jobtracker.db`) is created automatically next to the app on first run. No setup or config file is needed.
+The SQLite database (`jobtracker.db`) is created automatically in `local/private-data` on first run. No setup or config file is needed.
+
+The desktop interface is in European Portuguese (pt-PT). The code, README and tests are in English.
+
+## Screenshots
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Applications list](docs/screenshots/applications.png)
+
+![Reports](docs/screenshots/reports.png)
+
+![Settings](docs/screenshots/settings.png)
 
 ## Features
 
 - Add, edit (double-click a row), filter, search, and delete applications.
+- Warns before saving when company, role, and applied date match an existing application.
 - Status flow: `Applied`, `Interview`, `Rejected`, `Ghosted`. Status changes are validated and recorded in a history table.
-- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, cited and asked salary, contract months, applied/rejected/hired dates, and up to 5 interview dates.
-- Import applications from CSV, TSV, Excel (`.xlsx`), OpenDocument (`.ods`), HTML tables, or PDF. Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date, and the result reports imported, duplicate, and invalid rows. PDF import is best-effort and works better with column-based layouts.
-- Export the list to CSV or Markdown, and export statistics to Markdown. CSV export escapes formula-like cells for safety.
+- Fields per application: company, job title, role, work model (remote/hybrid/on-site), location, source, post link, company website, tech stack, offered and asked salary, contract months, applied/follow-up/reply-received/rejected/hired dates, and up to 5 interview dates. Post link and company website must be valid http/https URLs and are normalized before saving.
+- Import applications from CSV, TSV, JSON/NDJSON, XML, SQL dumps, Excel (`.xlsx`, `.xls`, `.xlsm`), OpenDocument (`.ods`), HTML tables, PDF, Parquet, Avro, BSON, SQLite databases and backup files (`.zip`, `.bacpac`, `.bak`, `.db`, `.sqlite`). Portuguese and English headers are detected automatically. Text files are decoded tolerantly across common encodings. Rows are deduplicated by company, role, and applied date or by normalized post link, a preview window shows the parsed rows before importing, and the result reports imported, duplicate, and invalid rows with the row number and reason for each invalid row. PDF import is best-effort and works better with column-based layouts. The CLI `import` command also accepts a folder and reads every supported file inside it.
+- Export the filtered list to CSV, TSV, JSON, NDJSON, XML, SQL, Excel (`.xlsx`), Parquet, Avro, BSON or Markdown from a single save dialog, and export statistics to Markdown. CSV and TSV export escape formula-like cells for safety.
 - Reports page with KPIs (totals, response/interview/ghost rates, hired count, average days to response/interview/rejection), status breakdown, applications per month, hiring funnel, source performance, top sources, top tech tags, top companies, and work model distribution.
-- Dashboard stats: total applications, response rate, interview rate, average days to response, status counts, top sources, top tech tags.
+- Dashboard stats: total applications, response/interview/ghost rates, average days to response, ghosting alerts, overdue follow-ups, status distribution, and recent applications.
 - Ghosting alerts for active applications with no status change for a configurable number of days.
+- Follow-up date per application, with overdue reminders shown separately from ghosting risk.
+- Grid rows use a subtle color per status, and the selected row uses the accent color.
+- Optional sample data button in settings, available only when the list is empty.
+- Splash screen on startup and assembly metadata for release builds.
 - Accent and whitespace-insensitive search across all text fields.
 - Grid extras: hide columns that are empty for every row, manual column sorting with direction indicators, default sort, text alignment, and compact density.
 - Five color palettes plus grid and backup settings in the settings page.
-- Automatic backups on startup, close, and after data changes. Each backup keeps a SQLite copy for recovery and a CSV copy for people, with a configurable limit.
+- Automatic backups on startup, close, and after data changes. Each backup keeps a SQLite copy for recovery and a CSV copy with notes and status history for reading, with a configurable limit.
 
 ## Useful commands
 
+### Create the app shortcut (recommended)
+
+This builds the app in Release mode and creates a `JobTracker.lnk` shortcut on the project root, so you can open the app like any other Windows program. Run this one line in PowerShell from the project folder:
+
 ```powershell
-dotnet restore JobTracker.sln
-dotnet build JobTracker.sln
-dotnet test JobTracker.sln
-dotnet run --project src/JobTracker.Desktop
+dotnet publish src/JobTracker.Desktop -c Release; $d="$PWD\src\JobTracker.Desktop\bin\Release\net10.0-windows\publish"; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut("$PWD\JobTracker.lnk"); $s.TargetPath="$d\JobTracker.Desktop.exe"; $s.WorkingDirectory=$d; $s.Save()
+```
+
+The app still runs from the `publish` folder, but the database, settings and backups live in `local/private-data`, outside the build output. The app needs the .NET 10 runtime on the target machine.
+
+### Build, test and run from source
+
+To restore, build, test (125 xUnit tests) and run the app in one line:
+
+```powershell
+dotnet restore JobTracker.sln; dotnet build JobTracker.sln; dotnet test JobTracker.sln; dotnet run --project src/JobTracker.Desktop
 ```
 
 To build, test, and run the app in one step:
@@ -55,25 +87,45 @@ To build, test, and run the app in one step:
 dotnet build; dotnet test; dotnet run --project src/JobTracker.Desktop
 ```
 
+### CLI examples
+
+```powershell
+dotnet run --project src/JobTracker.CLI -- status 1 Interview; dotnet run --project src/JobTracker.CLI -- ghosts 30
+```
+
 ## Project layout
 
 - `src/JobTracker.Domain`: entities (`JobApplication`, `StatusHistory`, `Interview`), enums, and business rules.
-- `src/JobTracker.Application`: use cases, CSV import, export, ghosting check, and statistics.
+- `src/JobTracker.Application`: use cases, multi-format file import, export, ghosting check, and statistics.
 - `src/JobTracker.Infrastructure`: EF Core SQLite access and repository.
 - `src/JobTracker.Desktop`: WPF windows (main list, add, edit).
-- `src/JobTracker.CLI`: console commands for `list`, `add`, `import`, `export`, and `stats`. Set `JOBTRACKER_DB` to share a database path.
+- `src/JobTracker.CLI`: console commands for `list`, `add`, `status`, `ghosts`, `import`, `export`, and `stats`. `import` accepts a file or a folder, and `export` picks the format from the file extension. Set `JOBTRACKER_DB` to override the database path (default: `local/private-data/jobtracker.db`).
 - `tests/JobTracker.UnitTests`: xUnit tests.
-- `csv-files/`: sample CSV files for import/export.
+- `csv-files/`: sample CSV files for import testing, in pt-PT and English.
+
+## Data model
+
+The main entity is `JobApplication`: company, job title, role, work model, location, source, links, tech stack, salary ranges, contract months, key dates (applied, follow-up, reply received, rejected, hired), up to 5 interview dates and notes. Two child collections hang off it: `StatusHistory` (every status change with timestamp and notes) and `Interviews` (one row per round).
+
+The status cycle is `Applied` -> `Interview`, `Rejected` or `Ghosted`. `Rejected` is terminal. `Ghosted` can move back to `Interview` or `Rejected` if the company replies. Date rules are enforced in the entity: `AppliedAt` cannot be in the future, `RejectedAt`/`HiredAt` cannot be before `AppliedAt`, and interview dates cannot be before `AppliedAt`.
 
 ## Architecture choices
 
 - Clean layering: the UI never touches the database directly. The window calls `JobApplicationService`, which uses `IJobApplicationRepository`.
-- Status transitions live in the domain entity, so invalid moves are rejected in one place and recorded in `StatusHistory`.
-- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations.
+- Status transitions and date rules live in the domain entity, so invalid moves and impossible dates are rejected in one place and recorded in `StatusHistory`. Both the desktop app and the CLI go through the same rules.
+- SQLite via EF Core with `EnsureCreated`, so a fresh database is made on first run without migrations. New columns are added by `DatabaseSchema.EnsureCurrentColumns` on startup, which keeps the schema upgrade path small and explicit for a single-user local app.
+- App data lives outside the build output. `DataPaths` walks up from the exe until it finds a `local/` folder and uses `local/private-data`, so the database, settings, backups and error log stay private, out of git, and survive republishing. If the app runs outside the project folder, it falls back to files next to the exe.
+- The CLI shares the same database and rules as the desktop app. It resolves `local/private-data/jobtracker.db` the same way, honors `JOBTRACKER_DB` as an override, and reads `GhostInactiveDays` from `settings.json` so both entry points agree on the ghosting threshold.
 
 ## Limits
 
 - Local single-user app. No login, sync, or cloud.
-- The database schema is created once by `EnsureCreated`. If the model changes, delete `jobtracker.db` and re-import your CSV.
-- CSV backups are readable snapshots and do not include every detail like notes and full status history. The SQLite backup is the recovery copy.
+- The database schema is created once by `EnsureCreated`. The `FollowUpAt` column is upgraded on startup; for other model changes, delete `local/private-data/jobtracker.db` and re-import your CSV.
+- CSV backups include the main fields, notes and status history. The SQLite backup remains the exact recovery copy and should be used to restore the database.
 - No scraping of job boards. Import is manual via file.
+- Not every import format round-trips perfectly. PDF and some binary formats are read on a best-effort basis.
+- The DatePicker calendar popup and scroll bars still use the default Windows style.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

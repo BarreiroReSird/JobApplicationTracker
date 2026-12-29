@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.Interfaces;
+using JobTracker.Application.Interfaces;
 using JobTracker.Application.Services;
 using JobTracker.Infrastructure.Data;
 using JobTracker.Infrastructure.Repositories;
@@ -33,6 +33,8 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        SplashWindow? splash = null;
+
         try
         {
             var serviceCollection = new ServiceCollection();
@@ -49,20 +51,26 @@ public partial class App : System.Windows.Application
 
             ThemePalette.Apply(AppSettings.Load().ColorPalette);
 
-            // Ensure database is created
+            splash = new SplashWindow();
+            splash.Show();
+
+            // Ensure database is created and upgraded for existing files.
             using (var scope = ServiceProvider.CreateScope())
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 dbContext.Database.EnsureCreated();
+                DatabaseSchema.EnsureCurrentColumns(dbContext);
             }
 
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
+            splash.Close();
 
             base.OnStartup(e);
         }
         catch (Exception ex)
         {
+            splash?.Close();
             WriteErrorLog(ex.ToString());
             MessageBox.Show($"Erro ao iniciar: {ex.Message}\nVer error.log para detalhes.", "Erro");
             Shutdown();

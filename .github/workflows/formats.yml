@@ -1,0 +1,83 @@
+name: Formats
+
+# Verifies every supported import and export format on every push to any
+# branch, and on pull requests. Two checks run in parallel:
+#   1. The format unit tests (MultiFormatTransferTests).
+#   2. An end-to-end CLI matrix that exports the same applications to each
+#      format, imports the file back into a fresh database and checks the
+#      row count. Windows runner is required because the CLI depends on
+#      the WPF desktop project chain through the solution layout.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  format-tests:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test format readers and writers
+        run: dotnet test tests/JobTracker.UnitTests --filter "FullyQualifiedName~MultiFormatTransferTests"
+
+  cli-format-matrix:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build CLI
+        run: dotnet build src/JobTracker.CLI -c Debug
+
+      - name: Export and reimport every format
+        shell: pwsh
+        run: |
+          $cli = "src/JobTracker.CLI/bin/Debug/net10.0/JobTracker.CLI.dll"
+          $workspace = $env:GITHUB_WORKSPACE
+
+          # Seed a source database with two applications.
+          $env:JOBTRACKER_DB = "$workspace/db-source.db"
+          dotnet $cli add "Acme" "Developer" Remote "Lisbon" LinkedIn
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet $cli add "Globex" "DevOps" Hybrid "Porto" "Company site"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          # Export formats. Markdown is export-only and checked for content.
+          $exportFormats = @("csv", "tsv", "json", "ndjson", "xml", "sql", "xlsx", "parquet", "avro", "bson", "md")
+          foreach ($ext in $exportFormats) {
+            $file = "$workspace/out.$ext"
+            dotnet $cli export $file
+            if ($LASTEXITCODE -ne 0) { Write-Error "Export failed for .$ext"; exit 1 }
+            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+              Write-Error "Export for .$ext produced an empty file"; exit 1
+            }
+            Write-Host "Export .$ext OK ($((Get-Item $file).Length) bytes)"
+          }
+
+          # Importable formats: reimport into a fresh database and verify.
+          $importFormats = @("csv", "tsv", "json", "ndjson", "xml", "sql", "xlsx", "parquet", "avro", "bson")
+          foreach ($ext in $importFormats) {
+            $env:JOBTRACKER_DB = "$workspace/db-$ext.db"
+            dotnet $cli import "$workspace/out.$ext"
+            if ($LASTEXITCODE -ne 0) { Write-Error "Import failed for .$ext"; exit 1 }
+            $list = (dotnet $cli list) -join "`n"
+            if ($LASTEXITCODE -ne 0 -or $list -notmatch "2 application") {
+              Write-Error "Import for .$ext did not restore 2 applications"; exit 1
+            }
+            Write-Host "Import .$ext OK"
+          }

@@ -1,0 +1,34 @@
+name: Tests
+
+# Runs the full solution build and the xUnit test suite on every push
+# to any branch, and on pull requests. Windows runner is required
+# because the solution contains the WPF project (net10.0-windows).
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore JobTracker.sln
+
+      - name: Build
+        run: dotnet build JobTracker.sln --no-restore
+
+      # --no-build reuses the binaries from the Build step, so the test
+      # project does not get compiled twice. dotnet test only runs the
+      # xUnit project; the WPF app is build-checked but not executed.
+      - name: Test
+        run: dotnet test JobTracker.sln --no-build
