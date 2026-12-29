@@ -403,6 +403,23 @@ public class StatisticsCalculatorTests
         Assert.Equal(16.7, others.MatureResponseRate);
     }
 
+    [Fact]
+    public void Calculate_ConsideringApplications_AreCountedSeparatelyAndExcludedFromRates()
+    {
+        var appliedAt = Now.AddDays(-40);
+        var applied = new JobApplication("A", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        applied.UpdateStatus(ApplicationStatus.Rejected, changedAt: appliedAt.AddDays(10));
+        var considering = new JobApplication("B", "Dev", WorkModel.Remote,
+            savedAt: Now.AddDays(-10), status: ApplicationStatus.Considering);
+
+        var stats = StatisticsCalculator.Calculate(new[] { applied, considering }, Now);
+
+        Assert.Equal(1, stats.TotalApplications);
+        Assert.Equal(1, stats.ConsideringCount);
+        Assert.Equal(100, stats.ResponseRate);
+        Assert.Equal(1, stats.Funnel.Single(f => f.Label == "Total").Count);
+    }
+
     private static JobApplication CreateHired(int applyDaysAgo, int interviewDaysAgo, int hiredDaysAgo)
     {
         var appliedAt = Now.AddDays(-applyDaysAgo);

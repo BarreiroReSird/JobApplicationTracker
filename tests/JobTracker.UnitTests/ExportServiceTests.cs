@@ -21,6 +21,20 @@ public class ExportServiceTests
     }
 
     [Fact]
+    public void ApplicationsToCsv_ConsideringApplication_WritesConsideringStatus()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Acme", "Developer", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        var csv = ExportService.ApplicationsToCsv(new[] { app });
+        var row = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1];
+
+        Assert.Contains("Considering", row);
+        Assert.Contains("2026-11-01", row);
+    }
+
+    [Fact]
     public void ApplicationsToCsv_EscapesQuotes()
     {
         var app = new JobApplication("Say \"Hi\" Corp", "Dev", WorkModel.Hybrid);

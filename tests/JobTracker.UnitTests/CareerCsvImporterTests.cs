@@ -82,6 +82,18 @@ public class CareerCsvImporterTests
     }
 
     [Fact]
+    public void Parse_ConsideringRow_MapsStatus()
+    {
+        var csv = Header + "\n" + DataRow("Acme", "Dev", "17/11/2026", "A considerar") + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal(ApplicationStatus.Considering, item.Status);
+        Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.AppliedAt);
+    }
+
+    [Fact]
     public void Parse_RowWithInvalidDate_UsesFallbackDate()
     {
         var row = ",,Company,Dev,Dev,not-a-date,Sem resposta,,,,,,,,,,,,,,No Vácuo";

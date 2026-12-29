@@ -932,6 +932,92 @@ public class JobApplicationServiceTests
         Assert.All(apps, a => Assert.Contains(companies, c => c.Id == a.CompanyId));
     }
 
+    [Fact]
+    public async Task AddApplicationAsync_WithConsideringStatus_StoresSavedDate()
+    {
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+        var savedAt = Now.AddDays(-5);
+
+        await service.AddApplicationAsync(
+            "Company", "Developer", WorkModel.Remote, "Lisboa", "LinkedIn",
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Equal(savedAt, app.SavedAt);
+        Assert.Equal(savedAt, app.AppliedAt);
+    }
+
+    [Fact]
+    public async Task GetPossibleGhostsAsync_ConsideringApplication_DoesNotReturnIt()
+    {
+        var considering = new JobApplication("Company", "Developer", WorkModel.Remote,
+            savedAt: Now.AddDays(-90), status: ApplicationStatus.Considering);
+        var service = CreateService(considering);
+
+        var ghosts = await service.GetPossibleGhostsAsync(now: Now);
+
+        Assert.Empty(ghosts);
+    }
+
+    [Fact]
+    public async Task GetDueFollowUpsAsync_ConsideringApplication_ReturnsItWhenDue()
+    {
+        var considering = new JobApplication("Company", "Developer", WorkModel.Remote,
+            followUpAt: Now.AddDays(-1), savedAt: Now.AddDays(-10),
+            status: ApplicationStatus.Considering);
+        var service = CreateService(considering);
+
+        var followUps = await service.GetDueFollowUpsAsync(now: Now);
+
+        Assert.Single(followUps);
+        Assert.Same(considering, followUps[0]);
+    }
+
+    [Fact]
+    public async Task GetStatisticsAsync_ConsideringApplication_CountsSeparately()
+    {
+        var applied = new JobApplication("Company A", "Dev", WorkModel.Remote);
+        var considering = new JobApplication("Company B", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+        var service = CreateService(applied, considering);
+
+        var stats = await service.GetStatisticsAsync();
+
+        Assert.Equal(1, stats.TotalApplications);
+        Assert.Equal(1, stats.ConsideringCount);
+        Assert.Contains(stats.StatusCounts, s => s.Status == ApplicationStatus.Considering && s.Count == 1);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_ConsideringStatus_UsesSavedDate()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = savedAt,
+                Status = ApplicationStatus.Considering
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(1, result.Imported);
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Equal(savedAt, app.SavedAt);
+        Assert.Equal(savedAt, app.AppliedAt);
+        Assert.Empty(app.StatusHistory);
+    }
+
     private static JobApplicationService CreateService(params JobApplication[] apps)
     {
         var repository = new FakeJobApplicationRepository();

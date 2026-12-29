@@ -426,4 +426,71 @@ public class JobApplicationTests
         Assert.Throws<ArgumentException>(() =>
             app.UpdateDetails(null, null, null, null, updatedAt: DateTimeOffset.UtcNow.AddDays(1)));
     }
+
+    [Fact]
+    public void Constructor_WithConsideringStatus_SetsSavedAndAppliedDates()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Equal(savedAt, app.SavedAt);
+        Assert.Equal(savedAt, app.AppliedAt);
+        Assert.Empty(app.StatusHistory);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidInitialStatus_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, status: ApplicationStatus.Interview));
+    }
+
+    [Fact]
+    public void Constructor_WithFutureSavedAt_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote,
+                savedAt: DateTimeOffset.UtcNow.AddDays(1), status: ApplicationStatus.Considering));
+    }
+
+    [Fact]
+    public void GetAllowedNextStatuses_FromConsidering_ReturnsOnlyApplied()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+
+        var allowed = app.GetAllowedNextStatuses();
+
+        Assert.Equal(new[] { ApplicationStatus.Applied }, allowed);
+    }
+
+    [Fact]
+    public void UpdateStatus_ConsideringToApplied_SetsAppliedAtAndKeepsSavedAt()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var appliedAt = new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        app.UpdateStatus(ApplicationStatus.Applied, changedAt: appliedAt, appliedAt: appliedAt);
+
+        Assert.Equal(ApplicationStatus.Applied, app.CurrentStatus);
+        Assert.Equal(appliedAt, app.AppliedAt);
+        Assert.Equal(savedAt, app.SavedAt);
+        var history = Assert.Single(app.StatusHistory);
+        Assert.Equal(ApplicationStatus.Considering, history.FromStatus);
+        Assert.Equal(ApplicationStatus.Applied, history.ToStatus);
+    }
+
+    [Fact]
+    public void UpdateStatus_AppliedToConsidering_IsNotAllowed()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            app.UpdateStatus(ApplicationStatus.Considering));
+    }
 }
