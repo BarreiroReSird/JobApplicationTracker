@@ -487,6 +487,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         MessageBox.Show(message, "Import Complete");
         await LoadDataAsync();
+        if (_activeNav == NavDashboard)
+        {
+            await LoadDashboardAsync();
+        }
+        else if (_activeNav == NavReports)
+        {
+            await LoadReportsAsync();
+        }
+
         if (result.Imported > 0 || result.Updated > 0)
         {
             await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
