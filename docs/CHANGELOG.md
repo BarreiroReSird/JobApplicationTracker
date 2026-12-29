@@ -21,6 +21,8 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Sample data is linked to shared companies when it is seeded, so it does not depend on the startup backfill.
 - `error.log` now appends errors with a timestamp and rotates to `error-<timestamp>.log` when it grows past 512 KB, instead of overwriting the previous error. WPF dispatcher and unobserved task exceptions are logged too.
 - Closing the window no longer fails if saving the column order cannot write the file.
+- The conversion funnel in the detailed report is now an outcome breakdown: Total, Responded, Rejected, No response, Interviewed, In progress and Hired. Each application lands in exactly one bucket, so rejected, silent and still-active applications are all visible, and hired applications that passed through Rejected are not counted twice. Interview records count as interview evidence even when the status history has no interview entry.
+- The funnel, pipeline aging and interview round report lists now show counts only, without the proportional bars they had before.
 
 ### Fixed
 
@@ -30,6 +32,8 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 
 ### Removed
 
+- The `PercentOfPrevious` field on funnel steps and the percent-of-previous column from the desktop funnel, the Markdown export and the CLI `stats` output.
+- The proportional bars in the funnel, pipeline aging and interview round report lists.
 - The "Vaga (anúncio)" field from the add and edit windows, the "Vaga" column from the applications grid and the import preview, the `JobTitle` property from the domain and import models, and the `JobTitle` column from CSV, TSV, JSON, NDJSON, XML, SQL, Excel, Parquet, Avro and BSON exports.
 
 ## 2026-12-28
