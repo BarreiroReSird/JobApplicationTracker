@@ -17,7 +17,7 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 - **Date:** 2026-11-20, updated 2026-12-11 and 2026-12-16
 - **Context:** This is a local single-user app. It should run without a database server, setup scripts or a migration pipeline.
 - **Decision:** Use SQLite with EF Core and `Database.EnsureCreated` for a fresh database. Add later schema changes in `DatabaseSchema` on startup. The current upgrades add `FollowUpAt`, create the `Companies` table and `CompanyId` column, and `CompanyBackfill` links existing applications to companies.
-- **Trade-offs and difficulties:** `EnsureCreated` does not migrate an existing database. New columns and tables need explicit SQL upgrade code, and `CompanyId` needs a second save so generated company ids exist before applications are linked. Other model changes still require deleting the database and re-importing data.
+- **Trade-offs and difficulties:** `EnsureCreated` does not migrate an existing database. New columns and tables need explicit SQL upgrade code, and `CompanyId` needs a second save so generated company ids exist before applications are linked. Other model changes still require deleting the database and re-importing data. The upgrade steps are not wrapped in a transaction, so a file copy is taken before they run (see D-019).
 - **Consequences:** The app stays easy to run, but every model change needs a clear upgrade decision and the limits must stay documented in the README.
 
 ## D-003: App data lives outside the build output
@@ -123,3 +123,35 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 - **Decision:** Keep only `RoleTitle` as the single title. `JobTitle` was removed from the entity, import model, service signatures, UI and export fields. On startup, `DatabaseSchema.EnsureMergedTitle` copies `JobTitle` into `RoleTitle` when the role is empty and drops the old column. Import column aliases for `vaga`/`jobtitle` still feed the role as a fallback when `cargo` is empty.
 - **Trade-offs and difficulties:** Old export files lose the separate `JobTitle` column, and databases with different values in the two fields keep only `RoleTitle`. The import fallback keeps old CSV files working without a separate field.
 - **Consequences:** One title field everywhere: forms, grid, dedup key, statistics and all export formats. The database schema stays simpler with no dual title columns.
+
+## D-016: Status and detail timestamps cannot be in the future
+
+- **Date:** 2026-12-29
+- **Context:** `UpdateStatus` accepted any `changedAt` value and `UpdateDetails` accepted any `updatedAt` value. A future date would put the application in the future, break response-time statistics and hide it from ghosting alerts forever.
+- **Decision:** The domain rejects timestamps after `DateTimeOffset.UtcNow` in `UpdateStatus` and `UpdateDetails`. The check compares UTC instants, not calendar dates, because imports and tests often use dates without a time part.
+- **Trade-offs and difficulties:** A status change cannot be recorded before the application date either, but that rule was not added because existing imports and tests rely on `StatusChangedAt` falling back to `AppliedAt` and on fixed test dates.
+- **Consequences:** History and `LastUpdatedAt` stay believable. The CLI and desktop app show the validation message instead of saving bad data.
+
+## D-017: Duplicate review matches by post link too
+
+- **Date:** 2026-12-29
+- **Context:** Import deduplication already treated a normalized post link as a duplicate, but the duplicate review window only matched company, role and applied date. A row that only shared the link was always skipped and could never be updated.
+- **Decision:** `FindDuplicateImportsAsync` also looks up existing applications and earlier rows in the file by normalized post link, and `ImportApplicationsAsync` can update the matched application when the user chooses to. Updates that fail validation now add an `ImportIssue` with the row number.
+- **Trade-offs and difficulties:** A link match can pair rows with different companies or roles, so the field-by-field comparison is what tells the user whether the update is safe.
+- **Consequences:** Link-only duplicates appear in the review window and can be corrected from the file. The dedup key stays unchanged.
+
+## D-018: Folder imports report skipped files instead of hiding them
+
+- **Date:** 2026-12-29
+- **Context:** `ApplicationFileImporter.ImportDirectory` caught every exception and continued, so a corrupt file in a folder disappeared without any message.
+- **Decision:** Add `ImportWithIssues`, which returns the imported items plus a `SkippedFiles` list with the file name and reason. The desktop import shows the skipped names and the CLI `import` command prints a warning per file. `Import` keeps its old signature for single files and existing callers.
+- **Trade-offs and difficulties:** Entries inside archives that cannot be read are still skipped silently, because archive readers return tables without file names.
+- **Consequences:** Users know which files were ignored and why, without changing the normal import flow.
+
+## D-019: Copy the database file before schema upgrades
+
+- **Date:** 2026-12-29
+- **Context:** Startup runs `ALTER TABLE` and `DROP COLUMN` through `DatabaseSchema`. A failure in the middle could leave a damaged database with no recent copy, because automatic backups only ran after the window loaded.
+- **Decision:** `DatabaseBackup.CopyFile` copies `jobtracker.db` into the backups folder before `EnsureCreated` and the schema steps, in both the desktop app and the CLI. The copy is a plain file copy, which is safe because the app is single-user and the database is not in WAL mode.
+- **Trade-offs and difficulties:** The copy does not check integrity and is not pruned by the backup limit. If WAL mode is added later, this must switch to the SQLite backup API.
+- **Consequences:** Every startup that changes the schema has a file copy from just before the change. The automatic SQLite and CSV backups stay as they were.

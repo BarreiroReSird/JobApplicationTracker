@@ -4,10 +4,29 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 
 ## 2026-12-29
 
+### Added
+
+- Timestamp validation in the domain: `UpdateStatus` and `UpdateDetails` now reject dates in the future, so status history and `LastUpdatedAt` cannot be set ahead of the current time.
+- Duplicate review and duplicate updates now also match applications by normalized post link, so a row that only shares the link with an existing application can be reviewed and updated instead of being silently skipped.
+- Folder and archive imports now report files that cannot be read. `ApplicationFileImporter.ImportWithIssues` returns a `SkippedFiles` list, the desktop import shows the skipped file names, and the CLI `import` command prints a warning per skipped file.
+- Automatic database copy before schema upgrades run on startup, in both the desktop app and the CLI, so the database has a recent copy before any `ALTER TABLE` or column drop.
+- Unit tests for the new rules (180 tests in total).
+
 ### Changed
 
 - Merged the job posting title into the role field. `JobApplication` and `ImportedApplication` now keep a single `RoleTitle` ("Cargo"). Existing databases copy `JobTitle` into `RoleTitle` when the role is empty and drop the old column on startup.
 - Import files that still have "Vaga", "JobTitle" or "Cargo" columns keep working. The value is used for the role, and "Cargo" wins when both columns have values.
+- Duplicate updates that fail validation now add an entry to `ImportResult.Issues` with the row number and reason, like other invalid rows.
+- `DeleteAllApplicationsAsync` also removes companies that no application uses anymore.
+- Sample data is linked to shared companies when it is seeded, so it does not depend on the startup backfill.
+- `error.log` now appends errors with a timestamp and rotates to `error-<timestamp>.log` when it grows past 512 KB, instead of overwriting the previous error. WPF dispatcher and unobserved task exceptions are logged too.
+- Closing the window no longer fails if saving the column order cannot write the file.
+
+### Fixed
+
+- The changelog entry for 2026-12-22 wrongly said that source performance statistics were removed. They are still in the Reports page, the detailed Markdown report and the CLI `stats` output; only the old "Funil de Contratação" panel was removed.
+- The old `csv-files/JAT-Importer-Sample.csv` file was removed. The pt-PT and English samples are the supported ones.
+- The desktop assembly version now matches the release tags (`0.2.0`).
 
 ### Removed
 
@@ -42,8 +61,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 
 ### Removed
 
-- Source performance statistics from the Reports page, Markdown reports and CLI `stats` output. Top source counts remain in the summary.
-- The duplicate "Funil de Contratação" panel that listed Rejected and Ghosted as funnel steps, along with the source outcome breakdown panel.
+- The duplicate "Funil de Contratação" panel that listed Rejected and Ghosted as funnel steps. The source outcome breakdown panel ("Desempenho por Fonte") stays in the Reports page.
 
 ## 2026-12-16
 
@@ -58,7 +76,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Application deduplication and group comparisons use normalized company and role names, so accent, case and whitespace variants match each other.
 - Top companies and report breakdowns group by normalized company name.
 
-## 2026-12-15
+## 2026-12-15 - v0.2.0
 
 ### Added
 

@@ -1,16 +1,22 @@
 # LOG.md
 
+## [2026-12-29] - docs: sync public docs and harden startup, import and error handling
+
+- **Done:** Synced the README, CHANGELOG, DECISIONS and this log with the current code. Fixed the changelog entry that wrongly said source performance statistics were removed, removed the old `csv-files/JAT-Importer-Sample.csv`, aligned the desktop assembly version with the release tags (`0.2.0`), and removed references to private planning files from this log. Added robustness fixes: `UpdateStatus` and `UpdateDetails` reject future timestamps, duplicate review and updates also match by normalized post link, folder and archive imports report skipped files through `ApplicationFileImporter.ImportWithIssues`, the database file is copied before schema upgrades on startup in the desktop app and the CLI, `DeleteAllApplicationsAsync` removes unused companies, sample data is linked to companies when seeded, `error.log` appends with rotation and logs WPF and task exceptions, and saving the column order no longer blocks closing. Added unit tests; 180 tests pass. Regenerated the README screenshots from the current build.
+- **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Application/Import/ApplicationFileImporter.cs, src/JobTracker.Application/Models/SkippedFile.cs, src/JobTracker.Application/Interfaces/IJobApplicationRepository.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.Desktop/ErrorLog.cs, src/JobTracker.Desktop/BackupService.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, src/JobTracker.Infrastructure/Data/DatabaseBackup.cs, src/JobTracker.Infrastructure/Repositories/JobApplicationRepository.cs, src/JobTracker.Desktop/JobTracker.Desktop.csproj, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/MultiFormatTransferTests.cs, csv-files/JAT-Importer-Sample.csv, README.md, docs/CHANGELOG.md, docs/DECISIONS.md, docs/LOG.md, docs/screenshots/
+- **Next step:** Pick the next robustness item, like wrapping the schema upgrade steps in a transaction or adding integration tests with a real SQLite database.
+
 ## [2026-12-29] - refactor: merge job title into role title
 
 - **Done:** Removed `JobTitle` ("Vaga") and kept `RoleTitle` ("Cargo") as the single title field. Updated the domain entity, service signatures, import model, duplicate snapshots, CSV/Markdown export headers, all export writers through `ApplicationFields`, the add/edit windows, the grid column, the import preview, the search filter and `SampleApplications`. Import still accepts "Vaga"/"JobTitle" columns as a fallback when "Cargo" is empty. Added `DatabaseSchema.EnsureMergedTitle`, which copies `JobTitle` into empty `RoleTitle` values and drops the old column on startup in the desktop app and the CLI. Updated unit tests; 173 tests pass.
 - **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Application/Services/SampleApplications.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/AddApplicationWindow.xaml, src/JobTracker.Desktop/AddApplicationWindow.xaml.cs, src/JobTracker.Desktop/EditApplicationWindow.xaml, src/JobTracker.Desktop/EditApplicationWindow.xaml.cs, src/JobTracker.Desktop/ImportPreviewWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, tests/JobTracker.UnitTests/MultiFormatTransferTests.cs, docs/CHANGELOG.md, docs/DECISIONS.md, docs/LOG.md
-- **Next step:** Pick the next item from TASKS-V2.
+- **Next step:** Pick the next improvement.
 
 ## [2026-12-28] - feat: URL validation and reply received tracking
 
 - **Done:** PostLink and CompanyWebsite are validated as http/https URLs in the domain entity, default to https when the scheme is missing, and are normalized to lowercase scheme and host before saving. Added ReplyReceivedAt, set on the first transition to Interview, with a startup column upgrade for existing databases. Import invalid rows now carry the file row number and reason, and import dedup also matches normalized post links. Updated README, changelog and test count (125 xUnit tests).
 - **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Application/Models/ImportIssue.cs, src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
-- **Next step:** Pick the next item from TASKS-V2.
+- **Next step:** Pick the next improvement.
 
 ## [2026-12-22] - refactor: remove source performance and clean up reports
 
@@ -222,9 +228,9 @@
 - **Files touched:** README.md, docs/LOG.md
 - **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
 
-## [2026-12-11] - docs: refresh changelog and trim completed backlog
+## [2026-12-11] - docs: refresh changelog and clean up finished work
 
-- **Done:** Updated the public changelog with the dashboard layout fix and refreshed the work log after the import, backup, grid, theme and CLI update. Removed completed items from the private task backlog and kept only optional future ideas.
+- **Done:** Updated the public changelog with the dashboard layout fix and refreshed the work log after the import, backup, grid, theme and CLI update. Removed completed items from the task list and kept only optional future ideas.
 - **Files touched:** docs/CHANGELOG.md, docs/LOG.md
 - **Next step:** Pick an optional idea, like import preview or duplicate warning on manual add.
 
@@ -258,16 +264,16 @@
 - **Files touched:** docs/CHANGELOG.md, docs/LOG.md
 - **Next step:** Pick the first quick win, likely stable app data paths.
 
-## [2026-12-09] - docs: move work log to docs and add task backlog
+## [2026-12-09] - docs: move work log to docs and add task list
 
-- **Done:** Moved the work log to docs/LOG.md so it can stay with public project docs. Added a prioritized task backlog for future improvements and updated workflow docs to point to the new log location.
-- **Files touched:** docs/LOG.md, workflow planning docs
+- **Done:** Moved the work log to docs/LOG.md so it can stay with public project docs. Added a prioritized task list for future improvements and updated the project docs to point to the new log location.
+- **Files touched:** docs/LOG.md, project planning docs
 - **Next step:** Pick the first quick win, likely stable app data paths.
 
 ## [2026-11-20] - docs: complete phase 5 tests review and README
 
 - **Done:** Verified xUnit coverage for status transitions, ghosting rule, and statistics (52 tests passing). Rewrote README with current features, setup steps, architecture choices, and limits. Marked phase 5 items done in the roadmap.
-- **Files touched:** README.md, workflow roadmap
+- **Files touched:** README.md, project plan
 - **Next step:** Optional seed data option from phase 2.
 
 ## [2026-11-20] - feat: add delete and delete all to main window
@@ -318,10 +324,10 @@
 - **Files touched:** src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
 - **Next step:** Complete statistics (funnel, rates, top sources and tags) in Phase 3.
 
-## [2026-11-20] - docs: sync roadmap with implemented phases
+## [2026-11-20] - docs: sync project plan with implemented phases
 
 - **Done:** Marked SQLite setup and ghosting detection as done in the roadmap. Noted that seed data is still pending in Phase 2.
-- **Files touched:** workflow roadmap, work log
+- **Files touched:** project plan, work log
 - **Next step:** Complete statistics in Phase 3.
 
 ## [2026-11-19] - feat: add JobApplication entity with status transition rules
@@ -342,10 +348,10 @@
 - **Files touched:** JobTracker.sln, the early sample window project, src/JobTracker.Desktop/
 - **Next step:** Create StatusHistory entity in JobTracker.Domain.
 
-## [2026-11-19] - docs: align workflow docs and window-first roadmap
+## [2026-11-19] - docs: align project docs and window-first plan
 
-- **Done:** Updated workflow guides for a desktop window from the start, B1 English, no em-dashes, and pre-commit doc updates.
-- **Files touched:** workflow docs
+- **Done:** Updated the project docs for a desktop window from the start, B1 English, no em-dashes, and doc updates before each commit.
+- **Files touched:** project docs
 - **Next step:** Decide whether to keep or remove the early sample window and create the StatusHistory entity.
 
 ## [2026-11-19] - feat: add ApplicationStatus and WorkModel enums
