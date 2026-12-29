@@ -853,12 +853,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ? $"{_followUps.Count} overdue follow-up{(_followUps.Count == 1 ? "" : "s")}"
             : "Overdue Follow-ups";
 
+        var trackedTotal = stats.TotalApplications + stats.ConsideringCount;
         DashStatusList.ItemsSource = stats.StatusCounts
             .Select(s => new ReportRow
             {
                 Label = s.Status.ToString(),
                 CountText = s.Count.ToString(),
-                BarWidth = BarWidth(s.Count, stats.TotalApplications)
+                BarWidth = BarWidth(s.Count, trackedTotal)
             })
             .ToList();
 

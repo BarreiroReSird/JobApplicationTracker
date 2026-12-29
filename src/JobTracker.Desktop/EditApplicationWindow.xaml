@@ -95,7 +95,7 @@
                 </StackPanel>
 
                 <StackPanel Margin="0,0,0,12">
-                    <TextBlock Text="Applied Date *" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="AppliedAtLabel" Text="Applied Date *" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                     <DatePicker x:Name="AppliedAtPicker"/>
                 </StackPanel>
 
@@ -105,6 +105,7 @@
                     <TextBlock Text="Optional. Use it to remember when to follow up again." FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 
+                <StackPanel x:Name="OutcomeDatesPanel">
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -122,7 +123,9 @@
                     <TextBlock Grid.Column="0" Text="Hired" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Width="80"/>
                     <DatePicker Grid.Column="1" x:Name="HiredAtPicker"/>
                 </Grid>
+                </StackPanel>
 
+                <StackPanel x:Name="InterviewsPanel">
                 <TextBlock Text="Interviews" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,8"/>
 
                 <Grid Margin="0,0,0,12">
@@ -165,6 +168,7 @@
                     <TextBlock Grid.Column="0" Text="Interview 5" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Width="80"/>
                     <DatePicker Grid.Column="1" x:Name="Interview5Picker"/>
                 </Grid>
+                </StackPanel>
 
                 <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Notes" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>

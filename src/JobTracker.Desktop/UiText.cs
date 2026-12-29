@@ -8,6 +8,7 @@ public static class UiText
     {
         return status switch
         {
+            ApplicationStatus.Considering => "Considering",
             ApplicationStatus.Applied => "Applied",
             ApplicationStatus.Interview => "In Interview",
             ApplicationStatus.Rejected => "Rejected",

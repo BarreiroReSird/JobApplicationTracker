@@ -7,6 +7,7 @@
         TextElement.Foreground="{DynamicResource TextPrimary}">
 
     <Window.Resources>
+        <local:StatusTextConverter x:Key="StatusText"/>
         <local:WorkModelTextConverter x:Key="WorkModelText"/>
     </Window.Resources>
 
@@ -21,6 +22,17 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Status" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="StatusBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" SelectionChanged="StatusBox_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource StatusText}}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
                 <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Company *" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                     <TextBox x:Name="CompanyBox" Padding="8,6" BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
@@ -83,7 +95,7 @@
                 </StackPanel>
 
                 <StackPanel Margin="0,0,0,12">
-                    <TextBlock Text="Applied Date" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="AppliedAtLabel" Text="Applied Date" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                     <DatePicker x:Name="AppliedAtPicker"/>
                 </StackPanel>
 
@@ -93,6 +105,7 @@
                     <TextBlock Text="Optional. Use it to remember when to follow up again." FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 
+                <StackPanel x:Name="InterviewsPanel">
                 <TextBlock Text="Interviews" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,5,0,8"/>
 
                 <Grid Margin="0,0,0,12">
@@ -135,6 +148,7 @@
                     <TextBlock Grid.Column="0" Text="Interview 5" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Width="80"/>
                     <DatePicker Grid.Column="1" x:Name="Interview5Picker"/>
                 </Grid>
+                </StackPanel>
 
                 <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Notes" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>

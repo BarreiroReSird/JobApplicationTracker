@@ -249,6 +249,9 @@
                                 <DataTrigger Binding="{Binding CurrentStatus}" Value="Applied">
                                     <Setter Property="Background" Value="{DynamicResource RowApplied}"/>
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Considering">
+                                    <Setter Property="Background" Value="{DynamicResource RowConsidering}"/>
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding CurrentStatus}" Value="Interview">
                                     <Setter Property="Background" Value="{DynamicResource RowInterview}"/>
                                 </DataTrigger>
@@ -297,6 +300,9 @@
                                                     <DataTrigger Binding="{Binding CurrentStatus}" Value="Applied">
                                                         <Setter Property="Background" Value="#DBEAFE"/>
                                                     </DataTrigger>
+                                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Considering">
+                                                        <Setter Property="Background" Value="#EDE9FE"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding CurrentStatus}" Value="Interview">
                                                         <Setter Property="Background" Value="#FEF3C7"/>
                                                     </DataTrigger>
@@ -316,6 +322,9 @@
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding CurrentStatus}" Value="Applied">
                                                             <Setter Property="Foreground" Value="#1E40AF"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="Considering">
+                                                            <Setter Property="Foreground" Value="#5B21B6"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding CurrentStatus}" Value="Interview">
                                                             <Setter Property="Foreground" Value="#92400E"/>
@@ -617,7 +626,7 @@
                             <StackPanel>
                                 <TextBlock Text="Total Applications" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportTotalText" Text="0" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                                <TextBlock Text="all records" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
+                                <TextBlock Text="applied records" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
                         <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">

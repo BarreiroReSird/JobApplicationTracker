@@ -2,6 +2,7 @@ using JobTracker.Application.Services;
 using JobTracker.Domain.Entities;
 using JobTracker.Domain.Enums;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace JobTracker.Desktop;
 
@@ -24,6 +25,7 @@ public partial class EditApplicationWindow : Window
         statusOptions.AddRange(app.GetAllowedNextStatuses());
         StatusBox.ItemsSource = statusOptions;
         StatusBox.SelectedItem = app.CurrentStatus;
+        StatusBox.SelectionChanged += StatusBox_SelectionChanged;
 
         CompanyBox.Text = app.CompanyName;
         RoleBox.Text = app.RoleTitle;
@@ -37,7 +39,9 @@ public partial class EditApplicationWindow : Window
         ContractMonthsBox.Text = app.ContractMonths?.ToString() ?? string.Empty;
         NotesBox.Text = app.Notes;
 
-        AppliedAtPicker.SelectedDate = app.AppliedAt.UtcDateTime;
+        AppliedAtPicker.SelectedDate = (app.CurrentStatus == ApplicationStatus.Considering
+            ? app.SavedAt
+            : app.AppliedAt).UtcDateTime;
         FollowUpPicker.SelectedDate = app.FollowUpAt?.UtcDateTime;
         RejectedAtPicker.SelectedDate = app.RejectedAt?.UtcDateTime;
         HiredAtPicker.SelectedDate = app.HiredAt?.UtcDateTime;
@@ -46,6 +50,29 @@ public partial class EditApplicationWindow : Window
         Interview3Picker.SelectedDate = app.InterviewDate3?.UtcDateTime;
         Interview4Picker.SelectedDate = app.InterviewDate4?.UtcDateTime;
         Interview5Picker.SelectedDate = app.InterviewDate5?.UtcDateTime;
+
+        UpdateStatusDependentFields();
+    }
+
+    private void StatusBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateStatusDependentFields();
+    }
+
+    private void UpdateStatusDependentFields()
+    {
+        var considering = StatusBox.SelectedItem is ApplicationStatus status &&
+                          status == ApplicationStatus.Considering;
+        AppliedAtLabel.Text = considering ? "Saved Date *" : "Applied Date *";
+        InterviewsPanel.Visibility = considering ? Visibility.Collapsed : Visibility.Visible;
+        OutcomeDatesPanel.Visibility = considering ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!considering &&
+            _app.CurrentStatus == ApplicationStatus.Considering &&
+            AppliedAtPicker.SelectedDate == _app.SavedAt.UtcDateTime.Date)
+        {
+            AppliedAtPicker.SelectedDate = DateTime.Today;
+        }
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -62,9 +89,14 @@ public partial class EditApplicationWindow : Window
             return;
         }
 
+        var selectedStatus = StatusBox.SelectedItem is ApplicationStatus status
+            ? status
+            : _app.CurrentStatus;
+        var isConsidering = selectedStatus == ApplicationStatus.Considering;
+
         if (AppliedAtPicker.SelectedDate is not DateTime appliedDate)
         {
-            MessageBox.Show("The Applied Date is required.", "Validation Error");
+            MessageBox.Show($"The {(isConsidering ? "Saved" : "Applied")} Date is required.", "Validation Error");
             return;
         }
 
@@ -93,14 +125,16 @@ public partial class EditApplicationWindow : Window
             }
         }
 
-        var interviewDates = new List<DateTimeOffset?>
-        {
-            ToUtcDate(Interview1Picker.SelectedDate),
-            ToUtcDate(Interview2Picker.SelectedDate),
-            ToUtcDate(Interview3Picker.SelectedDate),
-            ToUtcDate(Interview4Picker.SelectedDate),
-            ToUtcDate(Interview5Picker.SelectedDate)
-        };
+        var interviewDates = isConsidering
+            ? new List<DateTimeOffset?>()
+            : new List<DateTimeOffset?>
+            {
+                ToUtcDate(Interview1Picker.SelectedDate),
+                ToUtcDate(Interview2Picker.SelectedDate),
+                ToUtcDate(Interview3Picker.SelectedDate),
+                ToUtcDate(Interview4Picker.SelectedDate),
+                ToUtcDate(Interview5Picker.SelectedDate)
+            };
 
         try
         {
@@ -119,13 +153,17 @@ public partial class EditApplicationWindow : Window
                 appliedAt,
                 interviewDates,
                 contractMonths,
-                ToUtcDate(RejectedAtPicker.SelectedDate),
-                ToUtcDate(HiredAtPicker.SelectedDate),
-                ToUtcDate(FollowUpPicker.SelectedDate));
+                isConsidering ? null : ToUtcDate(RejectedAtPicker.SelectedDate),
+                isConsidering ? null : ToUtcDate(HiredAtPicker.SelectedDate),
+                ToUtcDate(FollowUpPicker.SelectedDate),
+                savedAt: isConsidering ? appliedAt : null);
 
             if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
             {
-                _app.UpdateStatus(newStatus, "Status updated in the edit window");
+                _app.UpdateStatus(
+                    newStatus,
+                    "Status updated in the edit window",
+                    appliedAt: newStatus == ApplicationStatus.Applied ? appliedAt : null);
             }
 
             await _service.UpdateApplicationAsync(_app);
