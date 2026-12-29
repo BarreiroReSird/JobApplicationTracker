@@ -168,6 +168,8 @@ public class JobApplication
             throw new ArgumentException("Changed at must be a valid timestamp.", nameof(changedAt));
         }
 
+        ValidateTimestamp(changedAtValue, nameof(changedAt));
+
         var history = new StatusHistory(Id, CurrentStatus, newStatus, notes, changedAtValue);
         _statusHistory.Add(history);
         CurrentStatus = newStatus;
@@ -241,6 +243,11 @@ public class JobApplication
         if (updatedAtValue == default)
         {
             throw new ArgumentException("Updated at must be a valid timestamp.", nameof(updatedAt));
+        }
+
+        if (updatedAtValue.ToUniversalTime() > DateTimeOffset.UtcNow)
+        {
+            throw new ArgumentException("Updated at cannot be in the future.", nameof(updatedAt));
         }
 
         Location = NormalizeText(location);
@@ -365,6 +372,14 @@ public class JobApplication
         return toStatus is ApplicationStatus.Interview
             or ApplicationStatus.Rejected
             or ApplicationStatus.Ghosted;
+    }
+
+    private static void ValidateTimestamp(DateTimeOffset value, string paramName)
+    {
+        if (value.ToUniversalTime() > DateTimeOffset.UtcNow)
+        {
+            throw new ArgumentException("Changed at cannot be in the future.", paramName);
+        }
     }
 
     private static string NormalizeUrl(string? value, string paramName)

@@ -408,4 +408,22 @@ public class JobApplicationTests
 
         Assert.Equal(firstReply, app.ReplyReceivedAt);
     }
+
+    [Fact]
+    public void UpdateStatus_WithFutureChangedAt_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateStatus(ApplicationStatus.Interview, changedAt: DateTimeOffset.UtcNow.AddDays(1)));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithFutureUpdatedAt_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateDetails(null, null, null, null, updatedAt: DateTimeOffset.UtcNow.AddDays(1)));
+    }
 }
