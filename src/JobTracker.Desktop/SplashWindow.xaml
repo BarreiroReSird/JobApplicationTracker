@@ -30,12 +30,12 @@
                     <TextBlock Text="JT" FontSize="26" FontWeight="Bold" Foreground="#1E3A8A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Text="JobTracker" FontSize="30" FontWeight="Bold" Foreground="#FFFFFF"/>
-                <TextBlock Text="Gestor de Candidaturas" FontSize="14" Foreground="#DBEAFE" Margin="0,6,0,0"/>
+                <TextBlock Text="Application Tracker" FontSize="14" Foreground="#DBEAFE" Margin="0,6,0,0"/>
             </StackPanel>
 
             <StackPanel Grid.Row="1">
                 <ProgressBar IsIndeterminate="True" Height="4" Background="#1E40AF" Foreground="#BFDBFE" BorderThickness="0"/>
-                <TextBlock Text="A preparar os teus dados..." FontSize="11" Foreground="#DBEAFE" Margin="0,10,0,0"/>
+                <TextBlock Text="Preparing your data..." FontSize="11" Foreground="#DBEAFE" Margin="0,10,0,0"/>
             </StackPanel>
         </Grid>
     </Border>

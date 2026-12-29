@@ -79,7 +79,7 @@ public partial class App : System.Windows.Application
         {
             splash?.Close();
             ErrorLog.Write(ex.ToString());
-            MessageBox.Show($"Erro ao iniciar: {ex.Message}\nVer error.log para detalhes.", "Erro");
+            MessageBox.Show($"Failed to start: {ex.Message}\nSee error.log for details.", "Error");
             Shutdown();
         }
     }

@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyTitle>JobTracker</AssemblyTitle>
     <Product>JobTracker</Product>
-    <Description>Gestor de candidaturas de emprego</Description>
+    <Description>Job application tracker</Description>
     <Company>JobTracker</Company>
     <Version>0.2.0</Version>
     <FileVersion>0.2.0.0</FileVersion>

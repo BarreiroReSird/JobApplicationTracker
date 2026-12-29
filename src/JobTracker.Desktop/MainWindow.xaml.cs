@@ -139,7 +139,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        StatusFilterBox.Items.Add("Todos os Estados");
+        StatusFilterBox.Items.Add("All Statuses");
         foreach (var status in Enum.GetValues<ApplicationStatus>())
         {
             StatusFilterBox.Items.Add(status);
@@ -181,7 +181,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var coreHeaders = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Empresa", "Cargo", "Estado", "Candidatura"
+            "Company", "Role", "Status", "Applied"
         };
 
         foreach (var column in ApplicationsGrid.Columns)
@@ -358,7 +358,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            SelectedAppText.Text = "Seleciona uma candidatura";
+            SelectedAppText.Text = "Select an application";
             return;
         }
 
@@ -412,7 +412,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var allExtensions = string.Join(";", TabularFileReader.SupportedExtensions.Select(e => "*" + e));
         var dialog = new OpenFileDialog
         {
-            Filter = "Ficheiros suportados|" + allExtensions + "|" +
+            Filter = "Supported files|" + allExtensions + "|" +
                      "CSV/TSV (*.csv;*.tsv)|*.csv;*.tsv|" +
                      "JSON (*.json;*.ndjson;*.jsonl)|*.json;*.ndjson;*.jsonl|" +
                      "XML (*.xml)|*.xml|SQL (*.sql;*.dump)|*.sql;*.dump|" +
@@ -420,8 +420,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                      "OpenDocument (*.ods)|*.ods|HTML (*.html;*.htm)|*.html;*.htm|PDF (*.pdf)|*.pdf|" +
                      "Parquet (*.parquet;*.parq)|*.parquet;*.parq|Avro (*.avro)|*.avro|BSON (*.bson)|*.bson|" +
                      "Arquivo/backup (*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3)|*.zip;*.bacpac;*.bak;*.db;*.sqlite;*.sqlite3|" +
-                     "Todos os ficheiros (*.*)|*.*",
-            Title = "Importar candidaturas",
+                     "All files (*.*)|*.*",
+            Title = "Import applications",
             CheckFileExists = false,
             ValidateNames = false
         };
@@ -440,14 +440,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Não foi possível ler o ficheiro selecionado.\n\n{ex.Message}",
-                "Falha na Importação");
+                $"Could not read the selected file.\n\n{ex.Message}",
+                "Import Failed");
             return;
         }
 
         if (items.Count == 0)
         {
-            MessageBox.Show("Não foram encontradas candidaturas válidas neste ficheiro.", "Falha na Importação");
+            MessageBox.Show("No valid applications were found in this file.", "Import Failed");
             return;
         }
 
@@ -471,21 +471,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var result = await _service.ImportApplicationsAsync(items, duplicatesToUpdate);
-        var message = $"Importadas {result.Imported} candidatura(s).";
+        var message = $"Imported {result.Imported} application(s).";
         if (result.Updated > 0)
         {
-            message += $" {result.Updated} atualizada(s).";
+            message += $" {result.Updated} updated.";
         }
 
-        message += $" {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).";
+        message += $" {result.Duplicates} duplicate(s), {result.Invalid} invalid row(s) skipped.";
         if (skippedFiles.Count > 0)
         {
             var names = string.Join(", ", skippedFiles.Select(f => f.FileName).Take(5));
-            message += $" {skippedFiles.Count} ficheiro(s) ignorado(s): {names}" +
+            message += $" {skippedFiles.Count} file(s) skipped: {names}" +
                 (skippedFiles.Count > 5 ? "..." : string.Empty);
         }
 
-        MessageBox.Show(message, "Importação Concluída");
+        MessageBox.Show(message, "Import Complete");
         await LoadDataAsync();
         if (result.Imported > 0 || result.Updated > 0)
         {
@@ -497,7 +497,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_filteredApps.Count == 0)
         {
-            MessageBox.Show("Não há candidaturas para exportar.", "Nada para Exportar");
+            MessageBox.Show("There are no applications to export.", "Nothing to Export");
             return;
         }
 
@@ -516,11 +516,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var bytes = ApplicationFileExporter.Export(_filteredApps, Path.GetExtension(dialog.FileName));
             File.WriteAllBytes(dialog.FileName, bytes);
-            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
+            MessageBox.Show($"Exported to {dialog.FileName}", "Export Complete");
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Não foi possível exportar o ficheiro.\n\n{ex.Message}", "Falha na Exportação");
+            MessageBox.Show($"Could not export the file.\n\n{ex.Message}", "Export Failed");
         }
     }
 
@@ -559,7 +559,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (!int.TryParse(GhostDaysBox.Text.Trim(), out var days) || days <= 0)
         {
-            MessageBox.Show("Os dias sem resposta têm de ser um número positivo.", "Erro de Validação");
+            MessageBox.Show("The no-response days must be a positive number.", "Validation Error");
             return;
         }
 
@@ -572,19 +572,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         _settings.Save();
-        MessageBox.Show("Definições guardadas.", "Definições");
+        MessageBox.Show("Settings saved.", "Settings");
     }
 
     private void InitAlignmentBox()
     {
-        AlignmentBox.Items.Add("Esquerda");
-        AlignmentBox.Items.Add("Centro");
-        AlignmentBox.Items.Add("Direita");
+        AlignmentBox.Items.Add("Left");
+        AlignmentBox.Items.Add("Center");
+        AlignmentBox.Items.Add("Right");
         AlignmentBox.SelectedItem = _settings.GridTextAlignment switch
         {
-            "Center" => "Centro",
-            "Right" => "Direita",
-            _ => "Esquerda"
+            "Center" => "Center",
+            "Right" => "Right",
+            _ => "Left"
         };
     }
 
@@ -597,8 +597,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _settings.GridTextAlignment = label switch
         {
-            "Centro" => "Center",
-            "Direita" => "Right",
+            "Center" => "Center",
+            "Right" => "Right",
             _ => "Left"
         };
         _settings.Save();
@@ -631,19 +631,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void InitListBoxes()
     {
-        SortBox.Items.Add("Última Atualização");
-        SortBox.Items.Add("Empresa");
-        SortBox.Items.Add("Candidatura");
+        SortBox.Items.Add("Last Updated");
+        SortBox.Items.Add("Company");
+        SortBox.Items.Add("Applied");
         SortBox.SelectedItem = _settings.GridSort switch
         {
-            "CompanyName" => "Empresa",
-            "AppliedAt" => "Candidatura",
-            _ => "Última Atualização"
+            "CompanyName" => "Company",
+            "AppliedAt" => "Applied",
+            _ => "Last Updated"
         };
 
-        DensityBox.Items.Add("Confortável");
-        DensityBox.Items.Add("Compacto");
-        DensityBox.SelectedItem = _settings.GridDensity == "Compact" ? "Compacto" : "Confortável";
+        DensityBox.Items.Add("Comfortable");
+        DensityBox.Items.Add("Compact");
+        DensityBox.SelectedItem = _settings.GridDensity == "Compact" ? "Compact" : "Comfortable";
     }
 
     private void SortBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -655,8 +655,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _settings.GridSort = label switch
         {
-            "Empresa" => "CompanyName",
-            "Candidatura" => "AppliedAt",
+            "Company" => "CompanyName",
+            "Applied" => "AppliedAt",
             _ => "LastUpdatedAt"
         };
         _settings.Save();
@@ -670,7 +670,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        _settings.GridDensity = label == "Compacto" ? "Compact" : "Comfortable";
+        _settings.GridDensity = label == "Compact" ? "Compact" : "Comfortable";
         _settings.Save();
         ApplyDensity();
     }
@@ -718,8 +718,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private async void SeedExamples_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(
-            "Adicionar candidaturas de exemplo? Só é possível quando a lista está vazia.",
-            "Confirmar",
+            "Add sample applications? Only possible when the list is empty.",
+            "Confirm",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
@@ -731,15 +731,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (count == 0)
         {
             MessageBox.Show(
-                "A lista já tem candidaturas. Remove-as primeiro para carregar os exemplos.",
-                "Dados de Exemplo");
+                "The list already has applications. Remove them first to load the samples.",
+                "Sample Data");
             return;
         }
 
         await LoadDataAsync();
         await LoadDashboardAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
-        MessageBox.Show($"{count} candidaturas de exemplo adicionadas.", "Dados de Exemplo");
+        MessageBox.Show($"{count} sample applications added.", "Sample Data");
     }
 
     private Border? _activeNav;
@@ -758,8 +758,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void ResetColumns_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(
-            "Repor a ordem original das colunas?",
-            "Confirmar",
+            "Restore the original column order?",
+            "Confirm",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
@@ -838,8 +838,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DashGhostsList.Visibility = hasGhosts ? Visibility.Visible : Visibility.Collapsed;
         DashGhostEmpty.Visibility = hasGhosts ? Visibility.Collapsed : Visibility.Visible;
         DashGhostTitle.Text = hasGhosts
-            ? $"{_ghosts.Count} possível(is) ghost{(_ghosts.Count == 1 ? "" : "s")}"
-            : "Alertas de Ghosting";
+            ? $"{_ghosts.Count} possible ghost{(_ghosts.Count == 1 ? "" : "s")}"
+            : "Ghosting Alerts";
 
         _followUps = (await _service.GetDueFollowUpsAsync())
             .Select(f => new FollowUpItem(f))
@@ -850,8 +850,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DashFollowUpList.Visibility = hasFollowUps ? Visibility.Visible : Visibility.Collapsed;
         DashFollowUpEmpty.Visibility = hasFollowUps ? Visibility.Collapsed : Visibility.Visible;
         DashFollowUpTitle.Text = hasFollowUps
-            ? $"{_followUps.Count} follow-up{(_followUps.Count == 1 ? "" : "s")} em atraso"
-            : "Follow-ups em atraso";
+            ? $"{_followUps.Count} overdue follow-up{(_followUps.Count == 1 ? "" : "s")}"
+            : "Overdue Follow-ups";
 
         DashStatusList.ItemsSource = stats.StatusCounts
             .Select(s => new ReportRow
@@ -874,11 +874,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (DashGhostsList.SelectedItem is not GhostItem selected)
         {
-            MessageBox.Show("Seleciona primeiro uma candidatura na lista de ghosting.", "Sem Seleção");
+            MessageBox.Show("Select an application in the ghosting list first.", "No Selection");
             return;
         }
 
-        await _service.MarkAsGhostedAsync(selected.App.Id, "Marcada como ghosted no painel");
+        await _service.MarkAsGhostedAsync(selected.App.Id, "Marked as ghosted on the dashboard");
         await LoadDashboardAsync();
         await LoadDataAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
@@ -888,7 +888,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (DashFollowUpList.SelectedItem is not FollowUpItem selected)
         {
-            MessageBox.Show("Seleciona primeiro uma candidatura na lista de follow-ups.", "Sem Seleção");
+            MessageBox.Show("Select an application in the follow-ups list first.", "No Selection");
             return;
         }
 
@@ -950,20 +950,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         else
         {
-            ReportMatureResponseText.Text = "N/D";
-            ReportMatureInterviewText.Text = "N/D";
+            ReportMatureResponseText.Text = "N/A";
+            ReportMatureInterviewText.Text = "N/A";
         }
 
         ReportHiredText.Text = detail.HiredCount.ToString();
         ReportHiredCaption.Text = detail.TotalApplications > 0
             ? $"{detail.HireRate}% do total"
-            : "N/D";
+            : "N/A";
 
         var responseN = detail.ResponseTiming.Count;
         ReportMedianResponseCaption.Text = $"n={responseN}";
         ReportMedianResponseText.Text = responseN > 0
             ? detail.ResponseTiming.MedianDays.ToString("0.0")
-            : "N/D";
+            : "N/A";
 
         LoadDetailedReport(detail);
     }
@@ -983,11 +983,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var timings = new[]
         {
-            ("Resposta", detail.ResponseTiming),
-            ("Entrevista", detail.InterviewTiming),
-            ("Rejeição", detail.RejectionTiming),
-            ("Contratação", detail.HireTiming),
-            ("Entre rondas", detail.InterviewGapTiming)
+            ("Response", detail.ResponseTiming),
+            ("Interview", detail.InterviewTiming),
+            ("Rejection", detail.RejectionTiming),
+            ("Hire", detail.HireTiming),
+            ("Between rounds", detail.InterviewGapTiming)
         }
         .Where(t => t.Item2.Count > 0)
         .Select(t => new TimingRow
@@ -1011,13 +1011,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MaturityList.ItemsSource = mature > 0
             ? new[]
             {
-                $"{mature} candidaturas com 30 ou mais dias",
-                $"Resposta: {detail.MatureResponseRate}%",
-                $"Entrevista: {detail.MatureInterviewRate}%",
-                $"Ghosted (marcadas sem resposta): {detail.MatureGhostRate}%",
-                $"Contratação: {detail.MatureHireRate}%"
+                $"{mature} applications with 30 or more days",
+                $"Response: {detail.MatureResponseRate}%",
+                $"Interview: {detail.MatureInterviewRate}%",
+                $"Ghosted (marked as no response): {detail.MatureGhostRate}%",
+                $"Hire: {detail.MatureHireRate}%"
             }
-            : new[] { "Sem candidaturas com 30 ou mais dias. As taxas acima ficam indisponíveis até existirem." };
+            : new[] { "No applications with 30 or more days yet. The rates above stay unavailable until there are." };
 
         var maxAging = detail.PipelineAging.Count == 0 ? 0 : detail.PipelineAging.Max(b => b.Count);
         AgingReportList.ItemsSource = detail.PipelineAging
@@ -1058,16 +1058,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RoundReportList.ItemsSource = detail.InterviewRoundReach
             .Select(r => new ReportRow
             {
-                Label = $"Ronda {r.Round}",
+                Label = $"Round {r.Round}",
                 CountText = r.AppsReached.ToString(),
                 BarWidth = maxRoundReach == 0 ? 0 : 200.0 * r.AppsReached / maxRoundReach
             })
             .ToList();
         RoundsAvgText.Text = detail.InterviewedAppsWithRounds > 0
-            ? $"Média de {detail.AverageInterviewsPerAppWithRounds} entrevistas por candidatura com rondas registadas " +
-              $"({detail.InterviewedAppsWithRounds} de {detail.InterviewReachedCount} em entrevista têm rondas)."
+            ? $"Average of {detail.AverageInterviewsPerAppWithRounds} interviews per application with recorded rounds " +
+              $"({detail.InterviewedAppsWithRounds} of {detail.InterviewReachedCount} interview-stage applications have rounds)."
             : detail.InterviewReachedCount > 0
-                ? "Candidaturas em entrevista sem rondas de entrevista registadas."
+                ? "Interview-stage applications with no recorded interview rounds."
                 : string.Empty;
         var hasRounds = detail.InterviewRoundReach.Count > 0;
         RoundsPanel.Visibility = hasRounds ? Visibility.Visible : Visibility.Collapsed;
@@ -1079,17 +1079,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (salary.OfferedCoveredCount > 0)
         {
             SalarySummaryText.Text =
-                $"Faixa salarial anunciada preenchida em {salary.OfferedCoveredCount}/{total} candidaturas ({salary.OfferedCoverageRate}%)." +
+                $"Advertised salary range filled in {salary.OfferedCoveredCount}/{total} applications ({salary.OfferedCoverageRate}%)." +
                 (salary.MinOffered.HasValue
-                    ? $" Intervalo {salary.MinOffered}-{salary.MaxOffered}, mediana {salary.MedianOffered}."
+                    ? $" Range {salary.MinOffered}-{salary.MaxOffered}, median {salary.MedianOffered}."
                     : string.Empty) +
                 (salary.ComparedCount > 0
-                    ? $" Pretensão vs. anunciado ({salary.ComparedCount} comparadas): mediana pretensão - anunciado {salary.MedianAskedMinusOffered}."
+                    ? $" Asked vs. advertised ({salary.ComparedCount} compared): median asked-minus-advertised {salary.MedianAskedMinusOffered}."
                     : string.Empty);
         }
         else
         {
-            SalarySummaryText.Text = "Nenhuma candidatura com faixa salarial anunciada preenchida.";
+            SalarySummaryText.Text = "No applications with an advertised salary range filled in.";
         }
 
         SalaryBandReportList.ItemsSource = ToOutcomeRows(salary.SalaryBandBreakdown);
@@ -1111,9 +1111,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Label = labelFormatter?.Invoke(stat.Label) ?? stat.Label,
             TotalText = stat.Total.ToString(),
             MatureText = stat.MatureTotal.ToString(),
-            ResponseText = hasSample ? $"{stat.MatureResponseRate}%" : "N/D",
-            InterviewText = hasSample ? $"{stat.MatureInterviewRate}%" : "N/D",
-            HireText = hasSample ? $"{stat.MatureHireRate}%" : "N/D"
+            ResponseText = hasSample ? $"{stat.MatureResponseRate}%" : "N/A",
+            InterviewText = hasSample ? $"{stat.MatureInterviewRate}%" : "N/A",
+            HireText = hasSample ? $"{stat.MatureHireRate}%" : "N/A"
         };
     }
 
@@ -1126,10 +1126,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         return label switch
         {
-            "Applied" => "Candidaturas",
-            "Responded" => "Com Resposta",
-            "Interview" => "Com Entrevista",
-            "Hired" => "Contratadas",
+            "Applied" => "Applications",
+            "Responded" => "Responded",
+            "Interview" => "Interviewed",
+            "Hired" => "Hired",
             _ => label
         };
     }
@@ -1155,7 +1155,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return DateTime.TryParseExact(
             $"{yearMonth}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var date)
-            ? date.ToString("MMM yyyy", new CultureInfo("pt-PT"))
+            ? date.ToString("MMM yyyy", CultureInfo.InvariantCulture)
             : yearMonth;
     }
 
@@ -1262,7 +1262,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: includeBom);
             File.WriteAllText(dialog.FileName, content, encoding);
-            MessageBox.Show($"Exportado para {dialog.FileName}", "Exportação Concluída");
+            MessageBox.Show($"Exported to {dialog.FileName}", "Export Complete");
         }
     }
 
@@ -1270,13 +1270,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (ApplicationsGrid.SelectedItem is not JobApplication app)
         {
-            MessageBox.Show("Seleciona primeiro uma candidatura.", "Sem Seleção");
+            MessageBox.Show("Select an application first.", "No Selection");
             return;
         }
 
         var confirm = MessageBox.Show(
-            $"Eliminar {app.CompanyName} - {app.RoleTitle}?",
-            "Confirmar Eliminação",
+            $"Delete {app.CompanyName} - {app.RoleTitle}?",
+            "Confirm Deletion",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -1292,8 +1292,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private async void DeleteAllButton_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(
-            "Eliminar todas as candidaturas? Esta ação não pode ser anulada.",
-            "Confirmar Eliminação Total",
+            "Delete all applications? This action cannot be undone.",
+            "Confirm Full Deletion",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
@@ -1342,7 +1342,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         public string Display =>
-            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} dias sem atualização)";
+            $"{App.CompanyName} - {App.RoleTitle} ({(int)(DateTimeOffset.UtcNow - App.LastUpdatedAt).TotalDays} days without update)";
     }
 
     private class FollowUpItem
@@ -1355,6 +1355,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         public string Display =>
-            $"{App.CompanyName} - {App.RoleTitle} (follow-up em {App.FollowUpAt:dd/MM/yyyy})";
+            $"{App.CompanyName} - {App.RoleTitle} (follow-up on {App.FollowUpAt:dd/MM/yyyy})";
     }
 }

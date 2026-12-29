@@ -8,10 +8,10 @@ public static class UiText
     {
         return status switch
         {
-            ApplicationStatus.Applied => "Enviada",
-            ApplicationStatus.Interview => "Em Entrevistas",
-            ApplicationStatus.Rejected => "Rejeitado",
-            ApplicationStatus.Ghosted => "Sem Resposta",
+            ApplicationStatus.Applied => "Applied",
+            ApplicationStatus.Interview => "In Interview",
+            ApplicationStatus.Rejected => "Rejected",
+            ApplicationStatus.Ghosted => "No Response",
             _ => status.ToString()
         };
     }
@@ -20,9 +20,9 @@ public static class UiText
     {
         return model switch
         {
-            WorkModel.Remote => "Remoto",
-            WorkModel.Hybrid => "Híbrido",
-            WorkModel.OnSite => "Presencial",
+            WorkModel.Remote => "Remote",
+            WorkModel.Hybrid => "Hybrid",
+            WorkModel.OnSite => "On-site",
             _ => model.ToString()
         };
     }

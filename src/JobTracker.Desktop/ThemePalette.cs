@@ -14,11 +14,11 @@ public static class ThemePalette
 
     private static readonly Dictionary<string, string> DisplayNames = new()
     {
-        [Original] = "Original (claro)",
-        [Black] = "Escuro",
+        [Original] = "Original (light)",
+        [Black] = "Dark",
         [Discord] = "Discord",
-        [Warm] = "Quente (Luz Noturna - Amigável aos olhos)",
-        [Cool] = "Frio (Luz Diurna - Amigável aos olhos)"
+        [Warm] = "Warm (Night Light - eye-friendly)",
+        [Cool] = "Cool (Daylight - eye-friendly)"
     };
 
     public static string DisplayName(string name) =>

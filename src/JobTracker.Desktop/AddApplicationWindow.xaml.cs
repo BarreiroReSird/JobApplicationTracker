@@ -21,7 +21,7 @@ public partial class AddApplicationWindow : Window
     {
         if (string.IsNullOrWhiteSpace(CompanyBox.Text) || string.IsNullOrWhiteSpace(RoleBox.Text))
         {
-            MessageBox.Show("Empresa e Cargo são obrigatórios.", "Erro de Validação");
+            MessageBox.Show("Company and Role are required.", "Validation Error");
             return;
         }
 
@@ -30,7 +30,7 @@ public partial class AddApplicationWindow : Window
         {
             if (!int.TryParse(ContractMonthsBox.Text.Trim(), out var months) || months < 0)
             {
-                MessageBox.Show("Meses de Contrato tem de ser um número positivo.", "Erro de Validação");
+                MessageBox.Show("Contract Months must be a positive number.", "Validation Error");
                 return;
             }
             contractMonths = months;
@@ -38,7 +38,7 @@ public partial class AddApplicationWindow : Window
 
         if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
         {
-            MessageBox.Show("Seleciona um Tipo de Presença.", "Erro de Validação");
+            MessageBox.Show("Select a Work Model.", "Validation Error");
             return;
         }
 
@@ -48,8 +48,8 @@ public partial class AddApplicationWindow : Window
         if (duplicate != null)
         {
             var answer = MessageBox.Show(
-                $"Já existe uma candidatura para {duplicate.CompanyName} - {duplicate.RoleTitle} na mesma data.\n\nPode ser a mesma vaga ou uma oportunidade diferente. Queres adicionar mesmo assim?",
-                "Possível Duplicado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                $"An application for {duplicate.CompanyName} - {duplicate.RoleTitle} already exists on the same date.\n\nIt may be the same job posting or a different opportunity. Add it anyway?",
+                "Possible Duplicate", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes)
             {
                 return;
@@ -90,7 +90,7 @@ public partial class AddApplicationWindow : Window
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            MessageBox.Show(ex.Message, "Erro de Validação");
+            MessageBox.Show(ex.Message, "Validation Error");
         }
     }
 

@@ -15,8 +15,8 @@ public partial class DuplicateReviewWindow : Window
         InitializeComponent();
         WindowFit.FitToWorkArea(this);
         SummaryText.Text =
-            $"{duplicates.Count} candidatura(s) repetida(s) com diferenças encontradas. " +
-            "Seleciona as que queres atualizar. As restantes mantêm a versão atual.";
+            $"{duplicates.Count} duplicate application(s) with differences found. " +
+            "Select the ones you want to update. The rest keep the current version.";
 
         foreach (var duplicate in duplicates)
         {
@@ -79,7 +79,7 @@ public partial class DuplicateReviewWindow : Window
         public string Title =>
             $"{Duplicate.Item.CompanyName} - {Duplicate.Item.RoleTitle} ({Duplicate.Item.AppliedAt:dd/MM/yyyy})";
 
-        public string Origin => Duplicate.Existing != null ? "Já existe" : "Repetida no ficheiro";
+        public string Origin => Duplicate.Existing != null ? "Already exists" : "Duplicated in file";
 
         public int DifferenceCount => Duplicate.Differences.Count;
 

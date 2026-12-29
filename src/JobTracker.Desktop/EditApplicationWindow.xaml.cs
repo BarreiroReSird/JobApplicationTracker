@@ -52,19 +52,19 @@ public partial class EditApplicationWindow : Window
     {
         if (string.IsNullOrWhiteSpace(CompanyBox.Text) || string.IsNullOrWhiteSpace(RoleBox.Text))
         {
-            MessageBox.Show("Empresa e Cargo são obrigatórios.", "Erro de Validação");
+            MessageBox.Show("Company and Role are required.", "Validation Error");
             return;
         }
 
         if (WorkModelBox.SelectedItem is not WorkModel selectedModel)
         {
-            MessageBox.Show("Seleciona um Tipo de Presença.", "Erro de Validação");
+            MessageBox.Show("Select a Work Model.", "Validation Error");
             return;
         }
 
         if (AppliedAtPicker.SelectedDate is not DateTime appliedDate)
         {
-            MessageBox.Show("A Data de Candidatura é obrigatória.", "Erro de Validação");
+            MessageBox.Show("The Applied Date is required.", "Validation Error");
             return;
         }
 
@@ -73,7 +73,7 @@ public partial class EditApplicationWindow : Window
         {
             if (!int.TryParse(ContractMonthsBox.Text.Trim(), out var months) || months < 0)
             {
-                MessageBox.Show("Meses de Contrato tem de ser um número positivo.", "Erro de Validação");
+                MessageBox.Show("Contract Months must be a positive number.", "Validation Error");
                 return;
             }
             contractMonths = months;
@@ -85,8 +85,8 @@ public partial class EditApplicationWindow : Window
         if (duplicate != null)
         {
             var answer = MessageBox.Show(
-                $"Já existe outra candidatura para {duplicate.CompanyName} - {duplicate.RoleTitle} na mesma data.\n\nPode ser a mesma vaga ou uma oportunidade diferente. Queres guardar mesmo assim?",
-                "Possível Duplicado", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                $"Another application for {duplicate.CompanyName} - {duplicate.RoleTitle} already exists on the same date.\n\nIt may be the same job posting or a different opportunity. Save anyway?",
+                "Possible Duplicate", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes)
             {
                 return;
@@ -125,7 +125,7 @@ public partial class EditApplicationWindow : Window
 
             if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
             {
-                _app.UpdateStatus(newStatus, "Estado atualizado na janela de edição");
+                _app.UpdateStatus(newStatus, "Status updated in the edit window");
             }
 
             await _service.UpdateApplicationAsync(_app);
@@ -133,7 +133,7 @@ public partial class EditApplicationWindow : Window
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            MessageBox.Show(ex.Message, "Erro de Validação");
+            MessageBox.Show(ex.Message, "Validation Error");
         }
     }
 

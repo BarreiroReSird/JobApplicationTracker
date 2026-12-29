@@ -9,7 +9,7 @@ public partial class ImportPreviewWindow : Window
     {
         InitializeComponent();
         WindowFit.FitToWorkArea(this);
-        SummaryText.Text = $"{items.Count} candidatura(s) encontrada(s) em {fileName}.";
+        SummaryText.Text = $"{items.Count} application(s) found in {fileName}.";
         PreviewGrid.ItemsSource = items;
     }
 
