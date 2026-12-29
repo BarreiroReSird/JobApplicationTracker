@@ -16,6 +16,7 @@ var options = new DbContextOptionsBuilder<AppDbContext>()
     .Options;
 
 await using var context = new AppDbContext(options);
+DatabaseBackup.CopyFile(dbPath, Path.Combine(Path.GetDirectoryName(dbPath) ?? ".", "backups"));
 await context.Database.EnsureCreatedAsync();
 DatabaseSchema.EnsureCurrentColumns(context);
 DatabaseSchema.EnsureCompanies(context);
