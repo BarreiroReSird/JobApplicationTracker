@@ -10,7 +10,9 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - Duplicate review and duplicate updates now also match applications by normalized post link, so a row that only shares the link with an existing application can be reviewed and updated instead of being silently skipped.
 - Folder and archive imports now report files that cannot be read. `ApplicationFileImporter.ImportWithIssues` returns a `SkippedFiles` list, the desktop import shows the skipped file names, and the CLI `import` command prints a warning per skipped file.
 - Automatic database copy before schema upgrades run on startup, in both the desktop app and the CLI, so the database has a recent copy before any `ALTER TABLE` or column drop.
-- Unit tests for the new rules (180 tests in total).
+- New `Considering` status for jobs saved to review before applying. The add window can create applications directly in this state with a saved date, the edit window can move them to `Applied`, and the status filter, grid colors and dashboard status list show them. Existing databases get the new `SavedAt` column on startup, backfilled from `AppliedAt`.
+- Import maps "considering", "pondering", "saved", "shortlist", "watchlist" and "to apply" status values to `Considering`, and CSV/JSON/backup exports keep the status name.
+- Unit tests for the new rules (196 tests in total).
 
 ### Changed
 
@@ -22,6 +24,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 - `error.log` now appends errors with a timestamp and rotates to `error-<timestamp>.log` when it grows past 512 KB, instead of overwriting the previous error. WPF dispatcher and unobserved task exceptions are logged too.
 - Closing the window no longer fails if saving the column order cannot write the file.
 - The conversion funnel in the detailed report is now an outcome breakdown: Total, Responded, Rejected, No response, Interviewed, In progress and Hired. Each application lands in exactly one bucket, so rejected, silent and still-active applications are all visible, and hired applications that passed through Rejected are not counted twice. Interview records count as interview evidence even when the status history has no interview entry.
+- `Considering` applications are excluded from application totals, response/interview/ghost/hire rates, funnels, timing, aging and breakdowns until they are marked as `Applied`. They still appear in the applications list, filters, status counts and due follow-ups, and they are not candidates for ghosting alerts.
 - The funnel, pipeline aging and interview round report lists now show counts only, without the proportional bars they had before.
 
 ### Fixed
