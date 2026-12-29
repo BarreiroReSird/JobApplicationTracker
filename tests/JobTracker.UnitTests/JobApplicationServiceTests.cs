@@ -1018,6 +1018,92 @@ public class JobApplicationServiceTests
         Assert.Empty(app.StatusHistory);
     }
 
+    [Fact]
+    public async Task ImportApplicationsAsync_ConsideringStatus_IgnoresInterviewDates()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = savedAt,
+                Status = ApplicationStatus.Considering,
+                InterviewDates = new Dictionary<int, DateTimeOffset> { [1] = savedAt.AddDays(5) }
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items);
+
+        Assert.Equal(1, result.Imported);
+        var app = Assert.Single(await repository.GetAllAsync());
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Empty(app.Interviews);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_UpdateConsideringToApplied_KeepsInterviewDates()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            savedAt: appliedAt, status: ApplicationStatus.Considering);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = appliedAt,
+                Status = ApplicationStatus.Applied,
+                InterviewDates = new Dictionary<int, DateTimeOffset> { [1] = appliedAt.AddDays(3) }
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(ApplicationStatus.Applied, existing.CurrentStatus);
+        Assert.Equal(appliedAt, existing.AppliedAt);
+        Assert.Single(existing.Interviews);
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_UpdateConsideringStaysConsidering_DropsInterviewDates()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                AppliedAt = savedAt,
+                Status = ApplicationStatus.Considering,
+                InterviewDates = new Dictionary<int, DateTimeOffset> { [1] = savedAt.AddDays(5) }
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(ApplicationStatus.Considering, existing.CurrentStatus);
+        Assert.Empty(existing.Interviews);
+    }
+
     private static JobApplicationService CreateService(params JobApplication[] apps)
     {
         var repository = new FakeJobApplicationRepository();

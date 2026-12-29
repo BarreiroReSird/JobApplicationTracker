@@ -493,4 +493,46 @@ public class JobApplicationTests
         Assert.Throws<InvalidOperationException>(() =>
             app.UpdateStatus(ApplicationStatus.Considering));
     }
+
+    [Fact]
+    public void AddInterview_OnConsideringApplication_ThrowsInvalidOperationException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            app.AddInterview(1, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void Update_OnConsideringApplicationWithInterviewDates_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+        var appliedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.Update(
+                "Company", "Dev", WorkModel.Remote,
+                null, null, null, null, null, null, null, null,
+                appliedAt,
+                new List<DateTimeOffset?> { appliedAt.AddDays(5) }));
+    }
+
+    [Fact]
+    public void Update_OnConsideringApplicationWithoutInterviewDates_Succeeds()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+        var appliedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        app.Update(
+            "Company", "Dev", WorkModel.Remote,
+            null, null, null, null, null, null, null, null,
+            appliedAt,
+            new List<DateTimeOffset?> { null, null, null, null, null });
+
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Empty(app.Interviews);
+    }
 }
