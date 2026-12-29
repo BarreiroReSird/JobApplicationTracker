@@ -260,6 +260,11 @@ public class JobApplication
 
     public void AddInterview(int round, DateTimeOffset date)
     {
+        if (CurrentStatus == ApplicationStatus.Considering)
+        {
+            throw new InvalidOperationException("Considering applications cannot have interview dates.");
+        }
+
         if (_interviews.Any(i => i.Round == round))
         {
             throw new InvalidOperationException($"Interview round {round} already exists.");
@@ -402,6 +407,11 @@ public class JobApplication
             {
                 throw new ArgumentException("Interview dates cannot be before the applied date.", nameof(interviewDates));
             }
+        }
+
+        if (CurrentStatus == ApplicationStatus.Considering && interviewDates.Any(d => d.HasValue))
+        {
+            throw new ArgumentException("Considering applications cannot have interview dates.", nameof(interviewDates));
         }
 
         CompanyName = normalizedCompanyName;

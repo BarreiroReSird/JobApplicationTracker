@@ -304,9 +304,12 @@ public class JobApplicationService
                         ? ApplicationStatus.Considering
                         : ApplicationStatus.Applied);
 
-                foreach (var (round, date) in item.InterviewDates)
+                if (item.Status != ApplicationStatus.Considering)
                 {
-                    app.AddInterview(round, date);
+                    foreach (var (round, date) in item.InterviewDates)
+                    {
+                        app.AddInterview(round, date);
+                    }
                 }
 
                 if (item.Status != app.CurrentStatus)
@@ -567,11 +570,21 @@ public class JobApplicationService
 
     private static void ApplyImportedItem(JobApplication app, ImportedApplication item)
     {
-        var interviewDates = new List<DateTimeOffset?>();
-        for (var round = 1; round <= 5; round++)
+        if (app.CurrentStatus == ApplicationStatus.Considering &&
+            item.Status == ApplicationStatus.Applied)
         {
-            interviewDates.Add(item.InterviewDates.TryGetValue(round, out var date) ? date : null);
+            app.UpdateStatus(
+                ApplicationStatus.Applied,
+                "Imported from file",
+                item.StatusChangedAt ?? item.AppliedAt,
+                item.AppliedAt);
         }
+
+        var interviewDates = app.CurrentStatus == ApplicationStatus.Considering
+            ? new List<DateTimeOffset?>()
+            : Enumerable.Range(1, 5)
+                .Select(round => item.InterviewDates.TryGetValue(round, out var date) ? date : (DateTimeOffset?)null)
+                .ToList();
 
         app.Update(
             item.CompanyName,

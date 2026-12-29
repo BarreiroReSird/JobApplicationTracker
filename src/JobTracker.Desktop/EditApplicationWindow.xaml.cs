@@ -138,6 +138,16 @@ public partial class EditApplicationWindow : Window
 
         try
         {
+            var preApplied = _app.CurrentStatus == ApplicationStatus.Considering &&
+                             selectedStatus == ApplicationStatus.Applied;
+            if (preApplied)
+            {
+                _app.UpdateStatus(
+                    ApplicationStatus.Applied,
+                    "Status updated in the edit window",
+                    appliedAt: appliedAt);
+            }
+
             _app.Update(
                 CompanyBox.Text,
                 RoleBox.Text,
@@ -158,7 +168,9 @@ public partial class EditApplicationWindow : Window
                 ToUtcDate(FollowUpPicker.SelectedDate),
                 savedAt: isConsidering ? appliedAt : null);
 
-            if (StatusBox.SelectedItem is ApplicationStatus newStatus && newStatus != _app.CurrentStatus)
+            if (!preApplied &&
+                StatusBox.SelectedItem is ApplicationStatus newStatus &&
+                newStatus != _app.CurrentStatus)
             {
                 _app.UpdateStatus(
                     newStatus,
