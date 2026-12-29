@@ -395,9 +395,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         List<ImportedApplication> items;
+        List<SkippedFile> skippedFiles;
         try
         {
-            items = ApplicationFileImporter.Import(dialog.FileName);
+            (items, skippedFiles) = ApplicationFileImporter.ImportWithIssues(dialog.FileName);
         }
         catch (Exception ex)
         {
@@ -440,6 +441,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         message += $" {result.Duplicates} duplicada(s), {result.Invalid} inválida(s) ignorada(s).";
+        if (skippedFiles.Count > 0)
+        {
+            var names = string.Join(", ", skippedFiles.Select(f => f.FileName).Take(5));
+            message += $" {skippedFiles.Count} ficheiro(s) ignorado(s): {names}" +
+                (skippedFiles.Count > 5 ? "..." : string.Empty);
+        }
+
         MessageBox.Show(message, "Importação Concluída");
         await LoadDataAsync();
         if (result.Imported > 0 || result.Updated > 0)

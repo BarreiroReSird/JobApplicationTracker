@@ -172,6 +172,29 @@ public class MultiFormatTransferTests
     }
 
     [Fact]
+    public void Import_Directory_ReportsFilesThatCannotBeRead()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"jobtracker-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var bytes = ApplicationFileExporter.Export(new[] { CreateApp() }, ".parquet");
+            File.WriteAllBytes(Path.Combine(directory, "data.parquet"), bytes);
+            File.WriteAllBytes(Path.Combine(directory, "broken.parquet"), new byte[] { 1, 2, 3 });
+
+            var (items, skippedFiles) = ApplicationFileImporter.ImportWithIssues(directory);
+
+            Assert.Single(items);
+            var skipped = Assert.Single(skippedFiles);
+            Assert.Equal("broken.parquet", skipped.FileName);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Import_SqliteBackup_ReadsTablesAndInterviews()
     {
         var path = Path.Combine(Path.GetTempPath(), $"jobtracker-test-{Guid.NewGuid():N}.db");

@@ -133,15 +133,10 @@ static async Task ImportApplications(JobApplicationService service, string[] arg
         return;
     }
 
-    List<JobTracker.Application.Models.ImportedApplication> items;
-    try
+    var (items, skippedFiles) = ApplicationFileImporter.ImportWithIssues(args[0]);
+    foreach (var skipped in skippedFiles)
     {
-        items = ApplicationFileImporter.Import(args[0]);
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Error: {ex.Message}");
-        return;
+        Console.WriteLine($"Warning: skipped {skipped.FileName}: {skipped.Reason}");
     }
 
     if (items.Count == 0)

@@ -11,5 +11,6 @@ public interface IJobApplicationRepository
     Task AddAsync(JobApplication application);
     Task UpdateAsync(JobApplication application);
     Task DeleteAsync(JobApplication application);
+    Task DeleteCompaniesWithoutApplicationsAsync();
     Task SaveChangesAsync();
 }

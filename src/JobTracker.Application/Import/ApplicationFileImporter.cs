@@ -6,13 +6,28 @@ public static class ApplicationFileImporter
 {
     public static List<ImportedApplication> Import(string filePath)
     {
+        return ImportWithIssues(filePath).Items;
+    }
+
+    public static (List<ImportedApplication> Items, List<SkippedFile> SkippedFiles) ImportWithIssues(string filePath)
+    {
         if (Directory.Exists(filePath))
         {
             return ImportDirectory(filePath);
         }
 
-        using var stream = File.OpenRead(filePath);
-        return Import(stream, filePath);
+        try
+        {
+            using var stream = File.OpenRead(filePath);
+            return (Import(stream, fileName: filePath), new List<SkippedFile>());
+        }
+        catch (Exception ex)
+        {
+            return (new List<ImportedApplication>(), new List<SkippedFile>
+            {
+                new() { FileName = Path.GetFileName(filePath), Reason = ex.Message }
+            });
+        }
     }
 
     public static List<ImportedApplication> Import(Stream stream, string fileName)
@@ -40,9 +55,10 @@ public static class ApplicationFileImporter
         return best;
     }
 
-    private static List<ImportedApplication> ImportDirectory(string directory)
+    private static (List<ImportedApplication> Items, List<SkippedFile> SkippedFiles) ImportDirectory(string directory)
     {
         var items = new List<ImportedApplication>();
+        var skipped = new List<SkippedFile>();
         var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
             .Where(path => TabularFileReader.SupportedExtensions.Contains(
                 Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
@@ -52,14 +68,21 @@ public static class ApplicationFileImporter
         {
             try
             {
-                items.AddRange(Import(file));
+                var (fileItems, fileSkipped) = ImportWithIssues(file);
+                items.AddRange(fileItems);
+                skipped.AddRange(fileSkipped);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Skip files that cannot be read; keep the ones that work.
+                skipped.Add(new SkippedFile
+                {
+                    FileName = Path.GetFileName(file),
+                    Reason = ex.Message
+                });
             }
         }
 
-        return items;
+        return (items, skipped);
     }
 }

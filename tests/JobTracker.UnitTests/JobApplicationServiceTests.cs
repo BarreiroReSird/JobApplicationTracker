@@ -838,6 +838,100 @@ public class JobApplicationServiceTests
         Assert.Equal("Ação", stats.TopCompanies[0].Name);
     }
 
+    [Fact]
+    public async Task FindDuplicateImportsAsync_MatchesByPostLinkOnly()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            postLink: "https://example.com/jobs/9", appliedAt: appliedAt);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Other",
+                RoleTitle = "QA",
+                WorkModel = WorkModel.Hybrid,
+                PostLink = "https://example.com/jobs/9",
+                AppliedAt = new DateTimeOffset(2026, 11, 18, 0, 0, 0, TimeSpan.Zero),
+                Location = "Porto"
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var duplicates = await service.FindDuplicateImportsAsync(items);
+
+        var duplicate = Assert.Single(duplicates);
+        Assert.Same(existing, duplicate.Existing);
+        Assert.Contains(duplicate.Differences, d => d.Field == "Localização");
+    }
+
+    [Fact]
+    public async Task ImportApplicationsAsync_UpdateDuplicates_MatchesByPostLinkOnly()
+    {
+        var appliedAt = new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
+        var existing = new JobApplication("Acme", "Dev", WorkModel.Remote,
+            postLink: "https://example.com/jobs/9", appliedAt: appliedAt);
+        var items = new List<ImportedApplication>
+        {
+            new()
+            {
+                CompanyName = "Acme",
+                RoleTitle = "Dev",
+                WorkModel = WorkModel.Remote,
+                PostLink = "https://example.com/jobs/9",
+                Location = "Porto",
+                AppliedAt = appliedAt,
+                Status = ApplicationStatus.Applied
+            }
+        };
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { existing });
+        var service = new JobApplicationService(repository);
+
+        var result = await service.ImportApplicationsAsync(items, new[] { items[0] });
+
+        Assert.Equal(1, result.Updated);
+        Assert.Equal(0, result.Duplicates);
+        Assert.Equal("Porto", existing.Location);
+    }
+
+    [Fact]
+    public async Task DeleteAllApplicationsAsync_RemovesUnusedCompanies()
+    {
+        var usedCompany = new Company("Acme");
+        usedCompany.AssignId(1);
+        var unusedCompany = new Company("Beta");
+        unusedCompany.AssignId(2);
+        var app = new JobApplication("Acme", "Dev", WorkModel.Remote);
+        app.AssignCompany(usedCompany.Id);
+        var repository = new FakeJobApplicationRepository();
+        repository.Seed(new[] { app });
+        repository.SeedCompanies(new[] { usedCompany, unusedCompany });
+        var service = new JobApplicationService(repository);
+
+        await service.DeleteAllApplicationsAsync();
+
+        Assert.Empty(await repository.GetAllAsync());
+        Assert.Empty(await repository.GetCompaniesAsync());
+    }
+
+    [Fact]
+    public async Task SeedExampleApplicationsAsync_LinksCompanies()
+    {
+        var repository = new FakeJobApplicationRepository();
+        var service = new JobApplicationService(repository);
+
+        var count = await service.SeedExampleApplicationsAsync();
+
+        Assert.True(count > 0);
+        var apps = await repository.GetAllAsync();
+        var companies = await repository.GetCompaniesAsync();
+        Assert.All(apps, a => Assert.NotNull(a.CompanyId));
+        Assert.All(apps, a => Assert.Contains(companies, c => c.Id == a.CompanyId));
+    }
+
     private static JobApplicationService CreateService(params JobApplication[] apps)
     {
         var repository = new FakeJobApplicationRepository();
@@ -904,6 +998,16 @@ public class JobApplicationServiceTests
         public Task DeleteAsync(JobApplication application)
         {
             _apps.Remove(application);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteCompaniesWithoutApplicationsAsync()
+        {
+            var usedCompanyIds = _apps
+                .Where(a => a.CompanyId.HasValue)
+                .Select(a => a.CompanyId!.Value)
+                .ToHashSet();
+            _companies.RemoveAll(c => !usedCompanyIds.Contains(c.Id));
             return Task.CompletedTask;
         }
 

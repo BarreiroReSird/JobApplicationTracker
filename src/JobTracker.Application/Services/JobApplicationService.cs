@@ -139,6 +139,13 @@ public class JobApplicationService
         var samples = SampleApplications.Create();
         foreach (var app in samples)
         {
+            var company = await GetOrCreateCompanyAsync(app.CompanyName);
+            if (company.Id == 0)
+            {
+                await _repository.SaveChangesAsync();
+            }
+
+            app.AssignCompany(company.Id);
             await _repository.AddAsync(app);
         }
 
@@ -174,6 +181,8 @@ public class JobApplicationService
         }
 
         await _repository.SaveChangesAsync();
+        await _repository.DeleteCompaniesWithoutApplicationsAsync();
+        await _repository.SaveChangesAsync();
     }
 
     public async Task<ImportResult> ImportApplicationsAsync(
@@ -192,6 +201,11 @@ public class JobApplicationService
         var appsByKey = existing
             .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
             .ToDictionary(g => g.Key, g => g.First());
+        var appsByLink = existing
+            .Select(a => (Link: NormalizePostLink(a.PostLink), App: a))
+            .Where(x => x.Link.Length > 0)
+            .GroupBy(x => x.Link, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().App, StringComparer.Ordinal);
         var result = new ImportResult();
 
         var companies = (await _repository.GetCompaniesAsync())
@@ -227,8 +241,13 @@ public class JobApplicationService
                 (linkKey.Length > 0 && !seenLinks.Add(linkKey));
             if (isDuplicate)
             {
-                if (updateDuplicates?.Contains(item) == true &&
-                    appsByKey.TryGetValue(key, out var duplicate))
+                var duplicate = appsByKey.TryGetValue(key, out var byKey)
+                    ? byKey
+                    : linkKey.Length > 0 && appsByLink.TryGetValue(linkKey, out var byLink)
+                        ? byLink
+                        : null;
+
+                if (updateDuplicates?.Contains(item) == true && duplicate != null)
                 {
                     try
                     {
@@ -240,9 +259,14 @@ public class JobApplicationService
                             pendingUpdates.Add((duplicate, duplicateCompany));
                         }
                     }
-                    catch (ArgumentException)
+                    catch (ArgumentException ex)
                     {
                         result.Invalid++;
+                        result.Issues.Add(new ImportIssue
+                        {
+                            RowNumber = item.RowNumber,
+                            Reason = ex.Message
+                        });
                     }
                 }
                 else
@@ -338,13 +362,20 @@ public class JobApplicationService
         var appsByKey = existing
             .GroupBy(a => GetDedupKey(a.CompanyName, a.RoleTitle, a.AppliedAt))
             .ToDictionary(g => g.Key, g => g.First());
+        var appsByLink = existing
+            .Select(a => (Link: NormalizePostLink(a.PostLink), App: a))
+            .Where(x => x.Link.Length > 0)
+            .GroupBy(x => x.Link, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().App, StringComparer.Ordinal);
         var firstItems = new Dictionary<string, ImportedApplication>();
+        var firstLinks = new Dictionary<string, ImportedApplication>(StringComparer.Ordinal);
         var duplicates = new List<ImportDuplicate>();
 
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var key = GetDedupKey(item.CompanyName, item.RoleTitle, item.AppliedAt);
+            var linkKey = NormalizePostLink(item.PostLink);
 
             object? current = null;
             JobApplication? existingApp = null;
@@ -352,9 +383,18 @@ public class JobApplicationService
             {
                 current = first;
             }
+            else if (linkKey.Length > 0 && firstLinks.TryGetValue(linkKey, out var firstByLink))
+            {
+                current = firstByLink;
+            }
             else if (appsByKey.TryGetValue(key, out existingApp))
             {
                 current = existingApp;
+            }
+            else if (linkKey.Length > 0 && appsByLink.TryGetValue(linkKey, out var existingByLink))
+            {
+                existingApp = existingByLink;
+                current = existingByLink;
             }
 
             if (current != null)
@@ -375,6 +415,11 @@ public class JobApplicationService
             if (!firstItems.ContainsKey(key))
             {
                 firstItems[key] = item;
+            }
+
+            if (linkKey.Length > 0 && !firstLinks.ContainsKey(linkKey))
+            {
+                firstLinks[linkKey] = item;
             }
         }
 

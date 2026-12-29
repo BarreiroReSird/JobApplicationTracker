@@ -57,6 +57,21 @@ public class JobApplicationRepository : IJobApplicationRepository
         return Task.CompletedTask;
     }
 
+    public async Task DeleteCompaniesWithoutApplicationsAsync()
+    {
+        var usedCompanyIds = await _context.JobApplications
+            .Where(a => a.CompanyId != null)
+            .Select(a => a.CompanyId!.Value)
+            .Distinct()
+            .ToListAsync();
+
+        var orphanCompanies = await _context.Companies
+            .Where(c => !usedCompanyIds.Contains(c.Id))
+            .ToListAsync();
+
+        _context.Companies.RemoveRange(orphanCompanies);
+    }
+
     public async Task SaveChangesAsync()
     {
         await _context.SaveChangesAsync();
