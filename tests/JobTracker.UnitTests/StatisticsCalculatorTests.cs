@@ -356,7 +356,7 @@ public class StatisticsCalculatorTests
         var app = new JobApplication("HiredCo", "Dev", WorkModel.Remote, appliedAt: appliedAt);
         app.UpdateStatus(ApplicationStatus.Interview, changedAt: Now.AddDays(-interviewDaysAgo));
         app.Update(
-            app.CompanyName, app.JobTitle, app.RoleTitle, app.WorkModel, app.Location, app.Source,
+            app.CompanyName, app.RoleTitle, app.WorkModel, app.Location, app.Source,
             app.PostLink, app.CompanyWebsite, app.TechStack, app.SalaryRange, app.AskedSalaryRange,
             app.Notes, app.AppliedAt,
             new List<DateTimeOffset?>

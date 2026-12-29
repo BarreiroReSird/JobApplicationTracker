@@ -13,11 +13,10 @@ public class MultiFormatTransferTests
     {
         var app = new JobApplication(
             "Acme, Inc",
-            "Developer",
+            "Backend Developer",
             WorkModel.Remote,
             location: "Portugal",
             source: "LinkedIn",
-            jobTitle: "Backend Developer",
             postLink: "https://example.com/job/1",
             companyWebsite: "https://example.com",
             techStack: "C#;.NET",
@@ -130,7 +129,7 @@ public class MultiFormatTransferTests
 
         var item = Assert.Single(items);
         Assert.Equal("Acme, Inc", item.CompanyName);
-        Assert.Equal("Backend Developer", item.JobTitle);
+        Assert.Equal("Backend Developer", item.RoleTitle);
         Assert.Equal("Portugal", item.Location);
         Assert.Equal("LinkedIn", item.Source);
         Assert.Equal("C#;.NET", item.TechStack);
@@ -221,7 +220,6 @@ public class MultiFormatTransferTests
             var item = Assert.Single(items);
             Assert.Equal("Acme", item.CompanyName);
             Assert.Equal("Dev", item.RoleTitle);
-            Assert.Equal("Backend Dev", item.JobTitle);
             Assert.Equal("Test note", item.Notes);
             Assert.Equal(new DateTimeOffset(2026, 11, 25, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[1]);
         }

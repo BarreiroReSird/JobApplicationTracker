@@ -442,7 +442,6 @@ public class JobApplicationServiceTests
             new()
             {
                 CompanyName = "ACME",
-                JobTitle = "Senior Dev",
                 RoleTitle = "dev",
                 WorkModel = WorkModel.Hybrid,
                 Location = "Porto",
@@ -463,7 +462,7 @@ public class JobApplicationServiceTests
         Assert.Equal(0, result.Duplicates);
         var app = Assert.Single(await repository.GetAllAsync());
         Assert.Same(existing, app);
-        Assert.Equal("Senior Dev", app.JobTitle);
+        Assert.Equal("dev", app.RoleTitle);
         Assert.Equal("Porto", app.Location);
         Assert.Equal("LinkedIn", app.Source);
         Assert.Equal("3000-4000", app.SalaryRange);
@@ -769,7 +768,7 @@ public class JobApplicationServiceTests
         var originalCompanyId = app.CompanyId;
 
         app.Update(
-            "  GLOBEX ", app.JobTitle, app.RoleTitle, app.WorkModel, app.Location, app.Source,
+            "  GLOBEX ", app.RoleTitle, app.WorkModel, app.Location, app.Source,
             app.PostLink, app.CompanyWebsite, app.TechStack, app.SalaryRange, app.AskedSalaryRange,
             app.Notes, app.AppliedAt,
             new List<DateTimeOffset?> { app.InterviewDate1, app.InterviewDate2, app.InterviewDate3, app.InterviewDate4, app.InterviewDate5 },

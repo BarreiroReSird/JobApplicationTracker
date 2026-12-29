@@ -122,10 +122,9 @@ public class JobApplicationTests
     public void Constructor_WithJobDetails_SetsNewFields()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Hybrid,
-            jobTitle: "Backend Developer", postLink: "https://example.com/job",
+            postLink: "https://example.com/job",
             companyWebsite: "https://example.com");
 
-        Assert.Equal("Backend Developer", app.JobTitle);
         Assert.Equal("https://example.com/job", app.PostLink);
         Assert.Equal("https://example.com", app.CompanyWebsite);
     }
@@ -182,13 +181,12 @@ public class JobApplicationTests
         var interview2 = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
 
         app.Update(
-            "New Co", "Posting Title", "Senior Dev", WorkModel.OnSite,
+            "New Co", "Senior Dev", WorkModel.OnSite,
             "Porto", "LinkedIn", "https://example.com/job", "https://example.com",
             "C#, .NET", "2000€", "2500€", "Notes here", appliedAt,
             new DateTimeOffset?[] { null, interview2 });
 
         Assert.Equal("New Co", app.CompanyName);
-        Assert.Equal("Posting Title", app.JobTitle);
         Assert.Equal("Senior Dev", app.RoleTitle);
         Assert.Equal(WorkModel.OnSite, app.WorkModel);
         Assert.Equal("Porto", app.Location);
@@ -224,7 +222,7 @@ public class JobApplicationTests
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
         app.Update(
-            "Company", null, "Dev", WorkModel.Remote,
+            "Company", "Dev", WorkModel.Remote,
             null, null, null, null, null, null, null, null,
             new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset?[] { },
             hiredAt: new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero));
@@ -238,7 +236,7 @@ public class JobApplicationTests
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update(" ", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update(" ", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, DateTimeOffset.UtcNow, Array.Empty<DateTimeOffset?>()));
     }
 
@@ -305,7 +303,7 @@ public class JobApplicationTests
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, DateTimeOffset.UtcNow.AddDays(1), Array.Empty<DateTimeOffset?>()));
     }
 
@@ -316,7 +314,7 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt, Array.Empty<DateTimeOffset?>(),
                 rejectedAt: new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero)));
     }
@@ -328,7 +326,7 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt, Array.Empty<DateTimeOffset?>(),
                 hiredAt: new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero)));
     }
@@ -340,7 +338,7 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt,
                 new DateTimeOffset?[] { new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero) }));
     }

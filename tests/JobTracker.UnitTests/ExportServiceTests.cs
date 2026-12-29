@@ -15,7 +15,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,FollowUpAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
+        Assert.Equal("Company,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,FollowUpAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
         Assert.Contains("\"Acme, Inc\"", lines[1]);
         Assert.Contains("Applied", lines[1]);
     }
@@ -54,7 +54,7 @@ public class ExportServiceTests
 
         var md = ExportService.ApplicationsToMarkdown(new[] { app });
 
-        Assert.Contains("| Company | Job Title | Role |", md);
+        Assert.Contains("| Company | Role |", md);
         Assert.Contains("A \\| B", md);
         Assert.Contains("| Applied |", md);
     }
@@ -62,8 +62,8 @@ public class ExportServiceTests
     [Fact]
     public void ApplicationsToCsv_IncludesInterviewAndLinkFields()
     {
-        var app = new JobApplication("Acme", "Dev", WorkModel.Remote,
-            jobTitle: "Backend Developer", postLink: "https://example.com/job", companyWebsite: "https://example.com",
+        var app = new JobApplication("Acme", "Backend Developer", WorkModel.Remote,
+            postLink: "https://example.com/job", companyWebsite: "https://example.com",
             appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(2, new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero));
@@ -77,7 +77,7 @@ public class ExportServiceTests
         Assert.Contains("2026-11-15", row);
 
         var fields = row.TrimEnd().Split(',');
-        Assert.Equal("2", fields[22]);
+        Assert.Equal("2", fields[21]);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToExcelCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.StartsWith("Company;JobTitle;Role;WorkModel;", lines[0]);
+        Assert.StartsWith("Company;Role;WorkModel;", lines[0]);
         Assert.Contains("\"Acme; Inc\"", lines[1]);
         Assert.DoesNotContain("Company,", lines[0]);
     }

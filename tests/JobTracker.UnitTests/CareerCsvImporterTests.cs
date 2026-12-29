@@ -73,7 +73,7 @@ public class CareerCsvImporterTests
         Assert.Equal(ApplicationStatus.Interview, item.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
         Assert.Equal(WorkModel.OnSite, item.WorkModel);
-        Assert.Equal("Junior ERP Consultant", item.JobTitle);
+        Assert.Equal("Junior ERP Consultant", item.RoleTitle);
         Assert.Equal("https://example.com/jobs/y", item.PostLink);
         Assert.Equal("https://example.com", item.CompanyWebsite);
         Assert.Equal(2, item.InterviewDates.Count);
