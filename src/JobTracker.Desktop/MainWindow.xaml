@@ -81,18 +81,14 @@
         </Style>
 
         <!-- Shared row templates for the Reports view -->
-        <DataTemplate x:Key="ReportBarRowTemplate">
+        <DataTemplate x:Key="ReportCountRowTemplate">
             <Grid Margin="0,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="45"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <Border Grid.Column="1" Background="{DynamicResource BarTrack}" CornerRadius="3" Height="10" VerticalAlignment="Center" Margin="10,0">
-                    <Border Background="{DynamicResource Chart1}" CornerRadius="3" HorizontalAlignment="Left" Width="{Binding BarWidth}"/>
-                </Border>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </Grid>
         </DataTemplate>
 
@@ -664,7 +660,7 @@
                         <Border x:Name="FunnelPanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                             <StackPanel>
                                 <TextBlock Text="Application Funnel" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
-                                <ItemsControl x:Name="FunnelReportList" ItemTemplate="{StaticResource ReportBarRowTemplate}"/>
+                                <ItemsControl x:Name="FunnelReportList" ItemTemplate="{StaticResource ReportCountRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
@@ -708,7 +704,7 @@
                             <StackPanel>
                                 <TextBlock Text="Pipeline Inactivity" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Days since the last update: active applications (Applied/In Interview, not hired)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
-                                <ItemsControl x:Name="AgingReportList" ItemTemplate="{StaticResource ReportBarRowTemplate}"/>
+                                <ItemsControl x:Name="AgingReportList" ItemTemplate="{StaticResource ReportCountRowTemplate}"/>
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -829,7 +825,7 @@
                             <StackPanel>
                                 <TextBlock Text="Interview Rounds" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="RoundsAvgText" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
-                                <ItemsControl x:Name="RoundReportList" ItemTemplate="{StaticResource ReportBarRowTemplate}"/>
+                                <ItemsControl x:Name="RoundReportList" ItemTemplate="{StaticResource ReportCountRowTemplate}"/>
                             </StackPanel>
                         </Border>
 

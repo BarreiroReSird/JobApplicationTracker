@@ -975,9 +975,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FunnelReportList.ItemsSource = detail.Funnel
             .Select(f => new ReportRow
             {
-                Label = FormatFunnelLabel(f.Label),
-                CountText = $"{f.Count} ({f.PercentOfTotal}%)",
-                BarWidth = BarWidth(f.Count, total)
+                Label = f.Label,
+                CountText = $"{f.Count} ({f.PercentOfTotal}%)"
             })
             .ToList();
 
@@ -1019,13 +1018,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
             : new[] { "No applications with 30 or more days yet. The rates above stay unavailable until there are." };
 
-        var maxAging = detail.PipelineAging.Count == 0 ? 0 : detail.PipelineAging.Max(b => b.Count);
         AgingReportList.ItemsSource = detail.PipelineAging
             .Select(b => new ReportRow
             {
                 Label = b.Label,
-                CountText = b.Count.ToString(),
-                BarWidth = maxAging == 0 ? 0 : 200.0 * b.Count / maxAging
+                CountText = b.Count.ToString()
             })
             .ToList();
         AgingPanel.Visibility = detail.PipelineAging.Any(b => b.Count > 0)
@@ -1052,15 +1049,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         TechReportList.ItemsSource = BuildRows(detail.TopTechTags);
         TechPanel.Visibility = detail.TopTechTags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var maxRoundReach = detail.InterviewRoundReach.Count == 0
-            ? 0
-            : detail.InterviewRoundReach.Max(r => r.AppsReached);
         RoundReportList.ItemsSource = detail.InterviewRoundReach
             .Select(r => new ReportRow
             {
                 Label = $"Round {r.Round}",
-                CountText = r.AppsReached.ToString(),
-                BarWidth = maxRoundReach == 0 ? 0 : 200.0 * r.AppsReached / maxRoundReach
+                CountText = r.AppsReached.ToString()
             })
             .ToList();
         RoundsAvgText.Text = detail.InterviewedAppsWithRounds > 0
@@ -1120,18 +1113,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static string FormatWorkModelLabel(string label)
     {
         return Enum.TryParse<WorkModel>(label, out var model) ? UiText.WorkModelName(model) : label;
-    }
-
-    private static string FormatFunnelLabel(string label)
-    {
-        return label switch
-        {
-            "Applied" => "Applications",
-            "Responded" => "Responded",
-            "Interview" => "Interviewed",
-            "Hired" => "Hired",
-            _ => label
-        };
     }
 
     private static List<ReportRow> BuildRows(IEnumerable<NameCount> items)
