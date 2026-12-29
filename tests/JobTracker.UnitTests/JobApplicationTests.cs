@@ -205,7 +205,7 @@ public class JobApplicationTests
     }
 
     [Fact]
-    public void HiredDisplay_RejectedWithoutHired_ShowsCancelado()
+    public void HiredDisplay_RejectedWithoutHired_ShowsCancelled()
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote,
             appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
@@ -214,7 +214,7 @@ public class JobApplicationTests
 
         app.UpdateStatus(ApplicationStatus.Rejected, changedAt: new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
 
-        Assert.Equal("Cancelado", app.HiredDisplay);
+        Assert.Equal("Cancelled", app.HiredDisplay);
     }
 
     [Fact]

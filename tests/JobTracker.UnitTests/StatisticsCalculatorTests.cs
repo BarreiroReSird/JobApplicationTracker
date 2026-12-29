@@ -289,7 +289,7 @@ public class StatisticsCalculatorTests
         Assert.Equal("2000-2999", salary.SalaryBandBreakdown[1].Label);
         Assert.Equal(100, salary.SalaryBandBreakdown[1].InterviewRate);
         Assert.Equal("5000+", salary.SalaryBandBreakdown[2].Label);
-        Assert.Equal("(sem salário)", salary.SalaryBandBreakdown[3].Label);
+        Assert.Equal("(no salary)", salary.SalaryBandBreakdown[3].Label);
     }
 
     [Fact]
@@ -324,7 +324,7 @@ public class StatisticsCalculatorTests
         Assert.Equal("LinkedIn", linkedin.Label);
         Assert.Equal(2, linkedin.Total);
         Assert.Equal(1, linkedin.Responded);
-        Assert.Equal("(sem fonte)", stats.SourceBreakdown[1].Label);
+        Assert.Equal("(no source)", stats.SourceBreakdown[1].Label);
         Assert.Equal(1, stats.SourceBreakdown[1].Total);
     }
 
@@ -343,7 +343,7 @@ public class StatisticsCalculatorTests
 
         Assert.Equal(3, result.Count);
         var others = result[2];
-        Assert.Equal("Outros", others.Label);
+        Assert.Equal("Others", others.Label);
         Assert.Equal(6, others.Total);
         Assert.Equal(6, others.MatureTotal);
         Assert.Equal(1, others.MatureResponded);

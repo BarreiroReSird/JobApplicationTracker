@@ -577,7 +577,7 @@ public class JobApplicationServiceTests
         var acme = duplicates.Single(d => d.Item.CompanyName == "Acme");
         Assert.Same(existing, acme.Existing);
         var locationDiff = Assert.Single(acme.Differences);
-        Assert.Equal("Localização", locationDiff.Field);
+        Assert.Equal("Location", locationDiff.Field);
         Assert.Equal("Lisboa", locationDiff.CurrentValue);
         Assert.Equal("Porto", locationDiff.ImportedValue);
 
@@ -864,7 +864,7 @@ public class JobApplicationServiceTests
 
         var duplicate = Assert.Single(duplicates);
         Assert.Same(existing, duplicate.Existing);
-        Assert.Contains(duplicate.Differences, d => d.Field == "Localização");
+        Assert.Contains(duplicate.Differences, d => d.Field == "Location");
     }
 
     [Fact]
