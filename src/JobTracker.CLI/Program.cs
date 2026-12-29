@@ -271,7 +271,7 @@ static async Task ShowStats(JobApplicationService service)
         Console.WriteLine("Funnel:");
         foreach (var step in stats.Funnel)
         {
-            Console.WriteLine($"  {step.Label,-10} {step.Count,4}  ({step.PercentOfTotal}% of total, {step.PercentOfPrevious}% of previous)");
+            Console.WriteLine($"  {step.Label,-12} {step.Count,4}  ({step.PercentOfTotal}% of total)");
         }
         Console.WriteLine();
     }

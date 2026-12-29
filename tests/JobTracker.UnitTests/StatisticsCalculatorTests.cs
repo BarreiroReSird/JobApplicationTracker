@@ -23,13 +23,20 @@ public class StatisticsCalculatorTests
         Assert.Equal(1, stats.RespondedCount);
         Assert.Equal(50, stats.ResponseRate);
         Assert.Equal(1, stats.GhostedCount);
-        Assert.Equal(2, stats.Funnel[0].Count);
-        Assert.Equal(1, stats.Funnel[1].Count);
-        Assert.Equal(50, stats.Funnel[1].PercentOfPrevious);
+
+        var funnel = stats.Funnel.ToDictionary(f => f.Label, f => f.Count);
+        Assert.Equal(2, funnel["Total"]);
+        Assert.Equal(1, funnel["Responded"]);
+        Assert.Equal(0, funnel["Rejected"]);
+        Assert.Equal(1, funnel["No response"]);
+        Assert.Equal(1, funnel["Interviewed"]);
+        Assert.Equal(1, funnel["In progress"]);
+        Assert.Equal(0, funnel["Hired"]);
+        Assert.Equal(50, stats.Funnel[1].PercentOfTotal);
     }
 
     [Fact]
-    public void Calculate_Funnel_ReportsConversionBetweenSteps()
+    public void Calculate_Funnel_BreaksDownOutcomesWithoutDuplicates()
     {
         var appliedAt = Now.AddDays(-60);
         var silent = new JobApplication("A", "Dev", WorkModel.Remote, appliedAt: appliedAt);
@@ -41,18 +48,64 @@ public class StatisticsCalculatorTests
 
         var stats = StatisticsCalculator.Calculate(new[] { silent, rejected, interviewed, hired }, Now);
 
-        Assert.Equal(new[] { "Applied", "Responded", "Interview", "Hired" },
+        Assert.Equal(new[] { "Total", "Responded", "Rejected", "No response", "Interviewed", "In progress", "Hired" },
             stats.Funnel.Select(f => f.Label));
-        Assert.Equal(4, stats.Funnel[0].Count);
-        Assert.Equal(3, stats.Funnel[1].Count);
+
+        var funnel = stats.Funnel.ToDictionary(f => f.Label, f => f.Count);
+        Assert.Equal(4, funnel["Total"]);
+        Assert.Equal(3, funnel["Responded"]);
+        Assert.Equal(1, funnel["Rejected"]);
+        Assert.Equal(1, funnel["No response"]);
+        Assert.Equal(2, funnel["Interviewed"]);
+        Assert.Equal(1, funnel["In progress"]);
+        Assert.Equal(1, funnel["Hired"]);
         Assert.Equal(75, stats.Funnel[1].PercentOfTotal);
-        Assert.Equal(75, stats.Funnel[1].PercentOfPrevious);
-        Assert.Equal(2, stats.Funnel[2].Count);
-        Assert.Equal(66.7, stats.Funnel[2].PercentOfPrevious);
-        Assert.Equal(1, stats.Funnel[3].Count);
-        Assert.Equal(50, stats.Funnel[3].PercentOfPrevious);
         Assert.Equal(1, stats.HiredCount);
         Assert.Equal(25, stats.HireRate);
+    }
+
+    [Fact]
+    public void Calculate_Funnel_CountsInterviewRecordsAsInterviewEvidence()
+    {
+        var appliedAt = Now.AddDays(-60);
+        var app = new JobApplication("A", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        app.AddInterview(1, appliedAt.AddDays(50));
+
+        var stats = StatisticsCalculator.Calculate(new[] { app }, Now);
+        var funnel = stats.Funnel.ToDictionary(f => f.Label, f => f.Count);
+
+        Assert.Equal(1, funnel["Total"]);
+        Assert.Equal(1, funnel["Responded"]);
+        Assert.Equal(0, funnel["Rejected"]);
+        Assert.Equal(0, funnel["No response"]);
+        Assert.Equal(1, funnel["Interviewed"]);
+        Assert.Equal(1, funnel["In progress"]);
+        Assert.Equal(0, funnel["Hired"]);
+    }
+
+    [Fact]
+    public void Calculate_Funnel_DoesNotDuplicateHiredApplicationThatWasRejected()
+    {
+        var appliedAt = Now.AddDays(-60);
+        var app = new JobApplication("A", "Dev", WorkModel.Remote, appliedAt: appliedAt);
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: appliedAt.AddDays(10));
+        app.UpdateStatus(ApplicationStatus.Rejected, changedAt: appliedAt.AddDays(20));
+        app.Update(
+            app.CompanyName, app.RoleTitle, app.WorkModel, app.Location, app.Source,
+            app.PostLink, app.CompanyWebsite, app.TechStack, app.SalaryRange, app.AskedSalaryRange,
+            app.Notes, app.AppliedAt, Array.Empty<DateTimeOffset?>(),
+            rejectedAt: app.RejectedAt, hiredAt: appliedAt.AddDays(30));
+
+        var stats = StatisticsCalculator.Calculate(new[] { app }, Now);
+        var funnel = stats.Funnel.ToDictionary(f => f.Label, f => f.Count);
+
+        Assert.Equal(1, funnel["Total"]);
+        Assert.Equal(1, funnel["Responded"]);
+        Assert.Equal(0, funnel["Rejected"]);
+        Assert.Equal(0, funnel["In progress"]);
+        Assert.Equal(1, funnel["Interviewed"]);
+        Assert.Equal(1, funnel["Hired"]);
+        Assert.Equal(0, funnel["No response"]);
     }
 
     [Fact]

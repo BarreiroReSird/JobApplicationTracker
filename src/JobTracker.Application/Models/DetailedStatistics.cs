@@ -42,7 +42,6 @@ public class FunnelStep
     public string Label { get; set; } = string.Empty;
     public int Count { get; set; }
     public double PercentOfTotal { get; set; }
-    public double PercentOfPrevious { get; set; }
 }
 
 public class TimingStats

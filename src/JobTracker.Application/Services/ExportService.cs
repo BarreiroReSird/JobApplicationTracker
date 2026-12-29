@@ -243,11 +243,11 @@ public static class ExportService
         {
             builder.AppendLine("## Conversion funnel");
             builder.AppendLine();
-            builder.AppendLine("| Step | Count | % of total | % of previous |");
-            builder.AppendLine("| --- | --- | --- | --- |");
+            builder.AppendLine("| Step | Count | % of total |");
+            builder.AppendLine("| --- | --- | --- |");
             foreach (var step in stats.Funnel)
             {
-                builder.AppendLine($"| {step.Label} | {step.Count} | {FormatNumber(step.PercentOfTotal)}% | {FormatNumber(step.PercentOfPrevious)}% |");
+                builder.AppendLine($"| {step.Label} | {step.Count} | {FormatNumber(step.PercentOfTotal)}% |");
             }
             builder.AppendLine();
         }

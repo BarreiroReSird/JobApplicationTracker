@@ -151,8 +151,8 @@ public class ExportServiceTests
             MatureInterviewRate = 33.3,
             Funnel =
             {
-                new FunnelStep { Label = "Applied", Count = 4, PercentOfTotal = 100, PercentOfPrevious = 100 },
-                new FunnelStep { Label = "Responded", Count = 3, PercentOfTotal = 75, PercentOfPrevious = 75 }
+                new FunnelStep { Label = "Total", Count = 4, PercentOfTotal = 100 },
+                new FunnelStep { Label = "Responded", Count = 3, PercentOfTotal = 75 }
             },
             ResponseTiming = new TimingStats { Count = 3, MeanDays = 5.5, MedianDays = 4, P25Days = 2, P75Days = 9 },
             PipelineAging =
@@ -176,7 +176,7 @@ public class ExportServiceTests
 
         Assert.Contains("# JobTracker Detailed Report", md);
         Assert.Contains("## Conversion funnel", md);
-        Assert.Contains("| Responded | 3 | 75% | 75% |", md);
+        Assert.Contains("| Responded | 3 | 75% |", md);
         Assert.Contains("## Timing (days)", md);
         Assert.Contains("| Response | 3 | 5.5 | 4 | 2 | 9 |", md);
         Assert.Contains("## Pipeline aging", md);

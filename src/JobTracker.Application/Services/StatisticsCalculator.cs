@@ -55,7 +55,7 @@ public static class StatisticsCalculator
         stats.MatureGhostRate = Rate(matureGhosted, mature.Count);
         stats.MatureHireRate = Rate(matureHired, mature.Count);
 
-        stats.Funnel = BuildFunnel(apps.Count, responded.Count, interviewed.Count, hired.Count);
+        stats.Funnel = BuildFunnel(apps);
         stats.ResponseTiming = BuildTiming(responded.Select(ResponseDays));
         stats.InterviewTiming = BuildTiming(interviewed.Select(a => DaysToFirstStatus(a, ApplicationStatus.Interview)));
         stats.RejectionTiming = BuildTiming(
@@ -120,6 +120,23 @@ public static class StatisticsCalculator
                app.StatusHistory.Any(h => h.ToStatus == ApplicationStatus.Interview);
     }
 
+    private static bool HasInterviewEvidence(JobApplication app)
+    {
+        return HasReachedInterview(app) || app.Interviews.Count > 0;
+    }
+
+    private static bool IsHired(JobApplication app)
+    {
+        return app.HiredAt.HasValue;
+    }
+
+    private static bool IsRejected(JobApplication app)
+    {
+        return app.RejectedAt.HasValue ||
+               app.CurrentStatus == ApplicationStatus.Rejected ||
+               HasReachedStatus(app, ApplicationStatus.Rejected);
+    }
+
     private static bool HasReachedStatus(JobApplication app, ApplicationStatus status)
     {
         return app.StatusHistory.Any(h => h.ToStatus == status);
@@ -150,22 +167,30 @@ public static class StatisticsCalculator
         return first.HasValue ? (first.Value - app.AppliedAt).TotalDays : 0;
     }
 
-    private static List<FunnelStep> BuildFunnel(int total, int responded, int interviewed, int hired)
+    private static List<FunnelStep> BuildFunnel(IReadOnlyList<JobApplication> apps)
     {
+        var total = apps.Count;
+        var hired = apps.Count(IsHired);
+        var rejected = apps.Count(a => !IsHired(a) && IsRejected(a));
+        var inProgress = apps.Count(a => !IsHired(a) && !IsRejected(a) && HasInterviewEvidence(a));
+        var responded = hired + rejected + inProgress;
+        var noResponse = total - responded;
+        var interviewed = apps.Count(HasInterviewEvidence);
+
         var steps = new[]
         {
-            new FunnelStep { Label = "Applied", Count = total },
+            new FunnelStep { Label = "Total", Count = total },
             new FunnelStep { Label = "Responded", Count = responded },
-            new FunnelStep { Label = "Interview", Count = interviewed },
+            new FunnelStep { Label = "Rejected", Count = rejected },
+            new FunnelStep { Label = "No response", Count = noResponse },
+            new FunnelStep { Label = "Interviewed", Count = interviewed },
+            new FunnelStep { Label = "In progress", Count = inProgress },
             new FunnelStep { Label = "Hired", Count = hired }
         };
 
-        var previous = total;
         foreach (var step in steps)
         {
             step.PercentOfTotal = Rate(step.Count, total);
-            step.PercentOfPrevious = Rate(step.Count, previous);
-            previous = step.Count;
         }
 
         return steps.ToList();
