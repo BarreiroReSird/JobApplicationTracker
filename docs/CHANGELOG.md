@@ -2,6 +2,17 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
+## 2026-12-29
+
+### Changed
+
+- Merged the job posting title into the role field. `JobApplication` and `ImportedApplication` now keep a single `RoleTitle` ("Cargo"). Existing databases copy `JobTitle` into `RoleTitle` when the role is empty and drop the old column on startup.
+- Import files that still have "Vaga", "JobTitle" or "Cargo" columns keep working. The value is used for the role, and "Cargo" wins when both columns have values.
+
+### Removed
+
+- The "Vaga (anúncio)" field from the add and edit windows, the "Vaga" column from the applications grid and the import preview, the `JobTitle` property from the domain and import models, and the `JobTitle` column from CSV, TSV, JSON, NDJSON, XML, SQL, Excel, Parquet, Avro and BSON exports.
+
 ## 2026-12-28
 
 ### Added

@@ -115,3 +115,11 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 - **Decision:** Add `SearchNormalizer` for search. It removes accents and all whitespace and lowercases text. `TextNormalizer` stays separate for company names because it collapses spaces into one and keeps words separated.
 - **Trade-offs and difficulties:** Two normalizers look similar but solve different problems, so sharing one would make company names wrong or search too narrow. Every searchable field must use the same search path.
 - **Consequences:** Search is accent and whitespace insensitive across text fields, while company names keep a readable normalized value with spaces.
+
+## D-015: Job title and role title are the same field
+
+- **Date:** 2026-12-29
+- **Context:** The model stored two similar fields: `JobTitle` (the posting title, `Vaga`) and `RoleTitle` (the role, `Cargo`). In practice they held the same value and confused users in forms, the grid and exports.
+- **Decision:** Keep only `RoleTitle` as the single title. `JobTitle` was removed from the entity, import model, service signatures, UI and export fields. On startup, `DatabaseSchema.EnsureMergedTitle` copies `JobTitle` into `RoleTitle` when the role is empty and drops the old column. Import column aliases for `vaga`/`jobtitle` still feed the role as a fallback when `cargo` is empty.
+- **Trade-offs and difficulties:** Old export files lose the separate `JobTitle` column, and databases with different values in the two fields keep only `RoleTitle`. The import fallback keeps old CSV files working without a separate field.
+- **Consequences:** One title field everywhere: forms, grid, dedup key, statistics and all export formats. The database schema stays simpler with no dual title columns.
