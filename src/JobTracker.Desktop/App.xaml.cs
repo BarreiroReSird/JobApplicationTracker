@@ -60,6 +60,8 @@ public partial class App : System.Windows.Application
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 dbContext.Database.EnsureCreated();
                 DatabaseSchema.EnsureCurrentColumns(dbContext);
+                DatabaseSchema.EnsureCompanies(dbContext);
+                CompanyBackfill.Backfill(dbContext);
             }
 
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();

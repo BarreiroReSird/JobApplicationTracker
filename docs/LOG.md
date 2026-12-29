@@ -6,6 +6,60 @@
 - **Files touched:** src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Application/Models/ImportIssue.cs, src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, tests/JobTracker.UnitTests/JobApplicationTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/CareerCsvImporterTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
 - **Next step:** Pick the next item from TASKS-V2.
 
+## [2026-12-22] - refactor: remove source performance and clean up reports
+
+- **Done:** Removed the source performance statistic from the Reports page, detailed Markdown report and CLI `stats` output, keeping top source counts in the summary. Removed the old "Funil de Contratação" panel that listed Rejected and Ghosted as steps, renamed the detailed funnel to "Funil de Candidaturas" and mapped its step labels to pt-PT. Dropped `SourceStats`, `SourceStat` and `SourceBreakdown` along with their calculator, service and test code.
+- **Files touched:** src/JobTracker.Application/Models/ApplicationStatistics.cs, src/JobTracker.Application/Models/DetailedStatistics.cs, src/JobTracker.Application/Services/StatisticsCalculator.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs, README.md, docs/CHANGELOG.md, docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Check the Reports page layout with real data and pick the next improvement from the backlog.
+
+## [2026-12-22] - docs: verify decisions log against full git history
+
+- **Done:** Reviewed every commit from the initial commit and compared it with `docs/DECISIONS.md`. Expanded the status flow decision to cover the simplified four-status model and the removed early statuses, updated the export decision date for CSV formula protection, and added the search normalizer decision.
+- **Files touched:** docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Keep the decision log updated when a non-obvious technical choice changes.
+
+## [2026-12-22] - docs: add public technical decisions log
+
+- **Done:** Added `docs/DECISIONS.md` with the main technical choices, alternatives, trade-offs and difficulties. It covers layering, SQLite upgrades, data paths, domain rules, ghosting settings, import and export pipelines, duplicate review, shared companies, detailed reports, backups, scope and CI. Linked it from the README and added it to the project documentation workflow.
+- **Files touched:** docs/DECISIONS.md, README.md, docs/LOG.md
+- **Next step:** Keep the decision log updated when a non-obvious technical choice changes.
+
+## [2026-12-22] - docs: sync README, changelog and log with company and detailed report work
+
+- **Done:** Updated the README feature list, project layout, data model, architecture notes and limits for shared companies, detailed reports, startup upgrades and the 160 test count. Added the missing changelog and work log entries for company linking, detailed statistics and the duplicate review flow, and removed completed items from the backlog.
+- **Files touched:** README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-22] - feat: add duplicate review and update flow for imports
+
+- **Done:** Replaced the skip-only duplicate handling with a review step. `FindDuplicateImportsAsync` compares every field of each repeated row (against the existing application or an earlier row in the file) and returns only the duplicates that differ. The new `DuplicateReviewWindow` lists them with field-by-field current vs imported values and a per-item keep/update checkbox, plus keep-all and update-all buttons. `ImportApplicationsAsync` now accepts the set of duplicate items to update; chosen duplicates are overwritten through `JobApplication.Update` and their status is applied when the transition is allowed. `ImportResult` gained an `Updated` counter and the result message reports it.
+- **Files touched:** src/JobTracker.Application/Models/ImportResult.cs, src/JobTracker.Application/Models/ImportDuplicate.cs, src/JobTracker.Application/Models/ImportFieldDifference.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Desktop/DuplicateReviewWindow.xaml, src/JobTracker.Desktop/DuplicateReviewWindow.xaml.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, README.md, docs/CHANGELOG.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-22] - feat: add detailed application statistics and reports
+
+- **Done:** Added `DetailedStatistics`, `StatisticsCalculator` and `SalaryRangeParser`. The Reports page now shows a conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by source, work model, company and month, interview round reach, a status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference and salary bands). The CLI `stats` command and Markdown report export use the same detailed data. Added unit tests for the calculator, salary parser and detailed Markdown export.
+- **Files touched:** src/JobTracker.Application/Models/DetailedStatistics.cs, src/JobTracker.Application/Services/StatisticsCalculator.cs, src/JobTracker.Application/Services/SalaryRangeParser.cs, src/JobTracker.Application/Services/ExportService.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, tests/JobTracker.UnitTests/SalaryRangeParserTests.cs, tests/JobTracker.UnitTests/ExportServiceTests.cs
+- **Next step:** Add duplicate review and update flow for imports.
+
+## [2026-12-16] - test: cover company linking, normalization and dedup grouping
+
+- **Done:** Added unit tests for company name normalization and validation, company reuse on add, edit and import, normalized dedup keys, and grouping of top companies by normalized name.
+- **Files touched:** tests/JobTracker.UnitTests/CompanyTests.cs, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs
+- **Next step:** Add detailed application statistics and reports.
+
+## [2026-12-16] - feat(applications): link applications to shared normalized companies
+
+- **Done:** Applications now link to a shared `Company` through `CompanyId`. Add, edit and import reuse the company that matches the normalized name, and updates re-link the application when the company name changes. Added the repository company methods, EF mapping, startup creation of the `Companies` table and `CompanyId` column, and the company backfill for existing databases in both the desktop app and the CLI.
+- **Files touched:** src/JobTracker.Application/Interfaces/IJobApplicationRepository.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.CLI/Program.cs, src/JobTracker.Desktop/App.xaml.cs, src/JobTracker.Infrastructure/Data/AppDbContext.cs, src/JobTracker.Infrastructure/Data/CompanyBackfill.cs, src/JobTracker.Infrastructure/Data/DatabaseSchema.cs, src/JobTracker.Infrastructure/Repositories/JobApplicationRepository.cs
+- **Next step:** Cover company linking, normalization and dedup grouping with tests.
+
+## [2026-12-16] - feat(domain): add Company entity and normalized-name text helper
+
+- **Done:** Added the `Company` entity with a unique normalized name and optional website, `TextNormalizer` for case, accent and whitespace insensitive names, and the optional `CompanyId` link on `JobApplication`.
+- **Files touched:** src/JobTracker.Domain/Entities/Company.cs, src/JobTracker.Domain/Entities/JobApplication.cs, src/JobTracker.Domain/TextNormalizer.cs
+- **Next step:** Link applications to shared normalized companies.
+
 ## [2026-12-15] - docs: sync README, changelog and log with the multi-format release
 
 - **Done:** Updated the README import and export feature lists, the CLI notes and the test count (114 xUnit tests), added a 2026-12-15 changelog section for the multi-format import/export work, and logged the feature entry that was missing from the work log.

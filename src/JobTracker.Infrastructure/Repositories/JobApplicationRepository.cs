@@ -30,6 +30,16 @@ public class JobApplicationRepository : IJobApplicationRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
+    public async Task<List<Company>> GetCompaniesAsync()
+    {
+        return await _context.Companies.ToListAsync();
+    }
+
+    public async Task AddCompanyAsync(Company company)
+    {
+        await _context.Companies.AddAsync(company);
+    }
+
     public async Task AddAsync(JobApplication application)
     {
         await _context.JobApplications.AddAsync(application);
