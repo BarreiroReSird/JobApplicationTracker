@@ -29,7 +29,7 @@ Or open `JobTracker.sln` in Visual Studio Community or VS Code, set `JobTracker.
 
 The SQLite database (`jobtracker.db`) is created automatically in `local/private-data` on first run. No setup or config file is needed.
 
-The desktop interface is in European Portuguese (pt-PT). The code, README and tests are in English.
+The desktop interface, code, README and tests are in English. The importer still accepts Portuguese and English file headers.
 
 ## Screenshots
 
