@@ -678,11 +678,12 @@ public class JobApplicationServiceTests
         var count = await service.SeedExampleApplicationsAsync();
 
         var apps = await repository.GetAllAsync();
-        Assert.Equal(5, count);
-        Assert.Equal(5, apps.Count);
+        Assert.True(count >= 20);
+        Assert.Equal(count, apps.Count);
         Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Interview);
         Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Ghosted);
         Assert.Contains(apps, a => a.CurrentStatus == ApplicationStatus.Rejected);
+        Assert.Contains(apps, a => a.HiredAt.HasValue);
     }
 
     [Fact]
