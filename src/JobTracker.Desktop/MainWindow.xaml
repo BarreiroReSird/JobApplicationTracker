@@ -96,18 +96,16 @@
             <Grid Margin="0,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="50"/>
                     <ColumnDefinition Width="45"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="50"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="60"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="1" Text="{Binding TotalText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="2" Text="{Binding MatureText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="3" Text="{Binding ResponseText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="4" Text="{Binding InterviewText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="5" Text="{Binding HireText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding MatureText}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding ResponseText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="{Binding InterviewText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="4" Text="{Binding HireText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
             </Grid>
         </DataTemplate>
 
@@ -405,31 +403,31 @@
 
                     <!-- KPI Cards -->
                     <WrapPanel Margin="0,0,0,20">
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="160">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="160">
                             <StackPanel>
                                 <TextBlock Text="Total Applications" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="DashTotalText" Text="0" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="160">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="160">
                             <StackPanel>
                                 <TextBlock Text="Response Rate" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="DashResponseRateText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="160">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="160">
                             <StackPanel>
                                 <TextBlock Text="Interview Rate" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="DashInterviewRateText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="160">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="160">
                             <StackPanel>
                                 <TextBlock Text="No-Response Rate" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="DashGhostRateText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="160">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="160">
                             <StackPanel>
                                 <TextBlock Text="Avg Response (days)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="DashAvgResponseText" Text="0.0" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -618,35 +616,35 @@
 
                     <!-- KPI Cards (maturity-aware, single source: DetailedStatistics) -->
                     <WrapPanel Margin="0,0,0,20">
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="170">
                             <StackPanel>
                                 <TextBlock Text="Total Applications" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportTotalText" Text="0" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock Text="applied records" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="170">
                             <StackPanel>
                                 <TextBlock Text="Response Rate (≥30 days)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportMatureResponseText" Text="N/D" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock x:Name="ReportMatureResponseCaption" Text="n=0" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="170">
                             <StackPanel>
                                 <TextBlock Text="Interview Rate (≥30 days)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportMatureInterviewText" Text="N/D" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock x:Name="ReportMatureInterviewCaption" Text="n=0" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="170">
                             <StackPanel>
                                 <TextBlock Text="Hired" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportHiredText" Text="0" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock x:Name="ReportHiredCaption" Text="N/D" FontSize="11" Foreground="{DynamicResource TextHint}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" Width="170">
+                        <Border Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="18,12" Margin="0,0,12,12" MinWidth="170">
                             <StackPanel>
                                 <TextBlock Text="Median to 1st response (days)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="ReportMedianResponseText" Text="N/D" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -655,8 +653,16 @@
                         </Border>
                     </WrapPanel>
 
-                    <!-- Conversion funnel + timings -->
-                    <Grid Margin="0,0,0,20" x:Name="FunnelTimingGrid">
+                    <!-- Report cards -->
+                    <Grid x:Name="ReportsCardsGrid" Margin="0,0,0,20">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -676,16 +682,8 @@
                                 <ItemsControl x:Name="TimingReportList" ItemTemplate="{StaticResource ReportTimingRowTemplate}"/>
                             </StackPanel>
                         </Border>
-                    </Grid>
 
-                    <!-- Maturity + pipeline aging -->
-                    <Grid x:Name="MaturityAgingGrid" Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border x:Name="MaturityPanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
+                        <Border x:Name="MaturityPanel" Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                             <StackPanel>
                                 <TextBlock Text="Results after 30 days" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Only applications old enough to have a fair outcome" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
@@ -693,136 +691,113 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="AgingPanel" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
+                        <Border x:Name="AgingPanel" Grid.Row="1" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="No recent updates" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Active applications, grouped by days since the last update" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
                                 <ItemsControl x:Name="AgingReportList" ItemTemplate="{StaticResource ReportTimingRowTemplate}"/>
                             </StackPanel>
                         </Border>
-                    </Grid>
 
-                    <!-- Outcome breakdowns: source / work model / company / month -->
-                    <TextBlock Text="Segment performance: rates over applications with ≥30 days ('N/A' when n&lt;5)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
-                    <Grid x:Name="BreakdownsGrid" Margin="0,0,0,20">
-                        <Grid.RowDefinitions>
-                            <RowDefinition/>
-                            <RowDefinition/>
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border x:Name="SourceOutcomePanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
+                        <Border x:Name="SourceOutcomePanel" Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                             <StackPanel>
-                                <TextBlock Text="Performance by Source" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
+                                <TextBlock Text="By source" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Rates use applications 30+ days old ('—' when fewer than 5)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="50"/>
                                         <ColumnDefinition Width="45"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Name" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="1" Text="Total" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="2" Text="≥30d" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="3" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="4" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="5" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="2" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="3" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="4" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
                                 </Grid>
                                 <ItemsControl x:Name="SourceOutcomeList" ItemTemplate="{StaticResource ReportOutcomeRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="WorkModelOutcomePanel" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
+                        <Border x:Name="WorkModelOutcomePanel" Grid.Row="2" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="Performance by Work Model" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
+                                <TextBlock Text="By work model" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Rates use applications 30+ days old ('—' when fewer than 5)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="50"/>
                                         <ColumnDefinition Width="45"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Name" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="1" Text="Total" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="2" Text="≥30d" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="3" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="4" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="5" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="2" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="3" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="4" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
                                 </Grid>
                                 <ItemsControl x:Name="WorkModelOutcomeList" ItemTemplate="{StaticResource ReportOutcomeRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="CompanyOutcomePanel" Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,15,15,0">
+                        <Border x:Name="CompanyOutcomePanel" Grid.Row="3" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,15,15,0">
                             <StackPanel>
-                                <TextBlock Text="Performance by Company" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
+                                <TextBlock Text="By company" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Rates use applications 30+ days old ('—' when fewer than 5)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="50"/>
                                         <ColumnDefinition Width="45"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Name" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="1" Text="Total" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="2" Text="≥30d" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="3" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="4" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="5" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="2" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="3" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="4" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
                                 </Grid>
                                 <ItemsControl x:Name="CompanyOutcomeList" ItemTemplate="{StaticResource ReportOutcomeRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="MonthOutcomePanel" Grid.Row="1" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,15,0,0">
+                        <Border x:Name="MonthOutcomePanel" Grid.Row="3" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,15,0,0">
                             <StackPanel>
-                                <TextBlock Text="Monthly Cohorts" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
+                                <TextBlock Text="By month applied" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Rates use applications 30+ days old ('—' when fewer than 5)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="50"/>
                                         <ColumnDefinition Width="45"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
-                                        <ColumnDefinition Width="50"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Name" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="1" Text="Total" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="2" Text="≥30d" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="3" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="4" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="5" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="2" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="3" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                    <TextBlock Grid.Column="4" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
                                 </Grid>
                                 <ItemsControl x:Name="MonthOutcomeList" ItemTemplate="{StaticResource ReportOutcomeRowTemplate}"/>
                             </StackPanel>
                         </Border>
-                    </Grid>
 
-                    <!-- Interview rounds + top tech tags -->
-                    <Grid x:Name="RoundsTechGrid" Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border x:Name="RoundsPanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
+                        <Border x:Name="RoundsPanel" Grid.Row="4" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                             <StackPanel>
                                 <TextBlock Text="Interview Rounds" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
-                                <TextBlock x:Name="RoundsAvgText" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                                <TextBlock Text="How interview stages progress across your applications" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+                                <ItemsControl x:Name="RoundsSummaryList" ItemTemplate="{StaticResource ReportTimingRowTemplate}" Margin="0,0,0,10"/>
+                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,0,0,10"/>
                                 <ItemsControl x:Name="RoundReportList" ItemTemplate="{StaticResource ReportCountRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="TechPanel" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
+                        <Border x:Name="TechPanel" Grid.Row="4" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="Top Technologies" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Number of applications mentioning each technology" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
@@ -842,33 +817,33 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
-                    </Grid>
 
-                    <!-- Salary (advertised range) -->
-                    <Border x:Name="SalaryPanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="0,0,0,20">
+                        <!-- Salary (advertised range) -->
+                        <Border x:Name="SalaryPanel" Grid.Row="5" Grid.ColumnSpan="2" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                         <StackPanel>
-                            <TextBlock Text="Advertised Salary Range" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
-                            <TextBlock Text="Salary advertised in the job posting (not an offer received)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
-                            <TextBlock x:Name="SalarySummaryText" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                            <TextBlock Text="Advertised salary" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Salary ranges advertised in the job postings" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+                            <ItemsControl x:Name="SalarySummaryList" ItemTemplate="{StaticResource ReportTimingRowTemplate}" Margin="0,0,0,10"/>
+                            <Border Height="1" Background="{DynamicResource Border}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Band rates use applications 30+ days old ('—' when fewer than 5)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="50"/>
                                     <ColumnDefinition Width="45"/>
-                                    <ColumnDefinition Width="50"/>
-                                    <ColumnDefinition Width="50"/>
-                                    <ColumnDefinition Width="50"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="60"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="Band" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                <TextBlock Grid.Column="1" Text="Total" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                <TextBlock Grid.Column="2" Text="≥30d" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                <TextBlock Grid.Column="3" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                <TextBlock Grid.Column="4" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                <TextBlock Grid.Column="5" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                <TextBlock Grid.Column="2" Text="Resp%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                <TextBlock Grid.Column="3" Text="Int%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
+                                <TextBlock Grid.Column="4" Text="Hire%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
                             </Grid>
                             <ItemsControl x:Name="SalaryBandReportList" ItemTemplate="{StaticResource ReportOutcomeRowTemplate}"/>
                         </StackPanel>
-                    </Border>
+                        </Border>
+                    </Grid>
 
                     <!-- Actions -->
                     <StackPanel Orientation="Horizontal">

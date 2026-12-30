@@ -95,15 +95,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var narrow = ReportsView.ActualWidth < 1100;
-        ApplyReportGridLayout(FunnelTimingGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(MaturityAgingGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(BreakdownsGrid, narrow ? 1 : 2);
-        ApplyReportGridLayout(RoundsTechGrid, narrow ? 1 : 2);
+        ApplyReportGridLayout(ReportsCardsGrid, narrow ? 1 : 2);
     }
 
     private static void ApplyReportGridLayout(Grid grid, int columns)
     {
-        var children = grid.Children.OfType<FrameworkElement>().ToList();
+        var children = grid.Children.OfType<FrameworkElement>()
+            .Where(c => c.Visibility != Visibility.Collapsed)
+            .ToList();
         if (children.Count == 0)
         {
             return;
@@ -131,6 +130,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var col = i % columns;
             Grid.SetRow(child, row);
             Grid.SetColumn(child, col);
+            var lastRowHasSpace = i == children.Count - 1 && children.Count % columns != 0;
+            Grid.SetColumnSpan(child, columns > 1 && lastRowHasSpace ? columns - col : 1);
             child.Margin = columns == 1
                 ? new Thickness(0, row == 0 ? 0 : 15, 0, 0)
                 : new Thickness(col == 0 ? 0 : 15, row == 0 ? 0 : 15, 0, 0);
@@ -391,7 +392,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         editWindow.Owner = this;
         if (editWindow.ShowDialog() == true)
         {
-            await LoadDataAsync();
+            await RefreshActiveViewAsync();
             await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
@@ -402,7 +403,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         addWindow.Owner = this;
         if (addWindow.ShowDialog() == true)
         {
-            await LoadDataAsync();
+            await RefreshActiveViewAsync();
             await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
@@ -486,6 +487,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         MessageBox.Show(message, "Import Complete");
+        await RefreshActiveViewAsync();
+
+        if (result.Imported > 0 || result.Updated > 0)
+        {
+            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
+        }
+    }
+
+    private async Task RefreshActiveViewAsync()
+    {
         await LoadDataAsync();
         if (_activeNav == NavDashboard)
         {
@@ -494,11 +505,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else if (_activeNav == NavReports)
         {
             await LoadReportsAsync();
-        }
-
-        if (result.Imported > 0 || result.Updated > 0)
-        {
-            await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
 
@@ -889,8 +895,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         await _service.MarkAsGhostedAsync(selected.App.Id, "Marked as ghosted on the dashboard");
-        await LoadDashboardAsync();
-        await LoadDataAsync();
+        await RefreshActiveViewAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
@@ -905,8 +910,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var editWindow = new EditApplicationWindow(_service, selected.App) { Owner = this };
         if (editWindow.ShowDialog() == true)
         {
-            await LoadDashboardAsync();
-            await LoadDataAsync();
+            await RefreshActiveViewAsync();
             await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
         }
     }
@@ -1010,7 +1014,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var hasTimings = timings.Count > 0;
         TimingPanel.Visibility = hasTimings ? Visibility.Visible : Visibility.Collapsed;
 
-        FunnelTimingGrid.Visibility = detail.Funnel.Count > 0 || hasTimings
+        FunnelPanel.Visibility = detail.Funnel.Count > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -1061,43 +1065,85 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         TechReportList.ItemsSource = BuildRows(detail.TopTechTags);
         TechPanel.Visibility = detail.TopTechTags.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        RoundReportList.ItemsSource = detail.InterviewRoundReach
+        var roundSummary = new List<TimingRow>
+        {
+            new() { Label = "Reached interview", ValueText = detail.InterviewEvidenceCount.ToString() },
+            new() { Label = "With recorded rounds", ValueText = detail.InterviewedAppsWithRounds.ToString() }
+        };
+        if (detail.InterviewedAppsWithRounds > 0)
+        {
+            roundSummary.Add(new TimingRow
+            {
+                Label = "Avg interviews per app",
+                ValueText = detail.AverageInterviewsPerAppWithRounds.ToString("0.#")
+            });
+        }
+        if (detail.InterviewGapTiming.Count > 0)
+        {
+            roundSummary.Add(new TimingRow
+            {
+                Label = "Median gap between rounds",
+                ValueText = $"{detail.InterviewGapTiming.MedianDays:0.0} days"
+            });
+        }
+        RoundsSummaryList.ItemsSource = roundSummary;
+
+        var roundRows = detail.InterviewRoundReach.Where(r => r.AppsReached > 0).ToList();
+        RoundReportList.ItemsSource = roundRows
             .Select(r => new ReportRow
             {
-                Label = $"Round {r.Round}",
+                Label = $"Reached round {r.Round}",
                 CountText = r.AppsReached.ToString()
             })
             .ToList();
-        RoundsAvgText.Text = detail.InterviewedAppsWithRounds > 0
-            ? $"Average of {detail.AverageInterviewsPerAppWithRounds} interviews per application with recorded rounds " +
-              $"({detail.InterviewedAppsWithRounds} of {detail.InterviewReachedCount} interview-stage applications have rounds)."
-            : detail.InterviewReachedCount > 0
-                ? "Interview-stage applications with no recorded interview rounds."
-                : string.Empty;
-        var hasRounds = detail.InterviewRoundReach.Count > 0;
-        RoundsPanel.Visibility = hasRounds ? Visibility.Visible : Visibility.Collapsed;
+        RoundsPanel.Visibility = detail.InterviewEvidenceCount > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         var salary = detail.Salary;
         SalaryPanel.Visibility = salary.OfferedCoveredCount > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+        var salaryRows = new List<TimingRow>();
         if (salary.OfferedCoveredCount > 0)
         {
-            SalarySummaryText.Text =
-                $"Advertised salary range filled in {salary.OfferedCoveredCount}/{total} applications ({salary.OfferedCoverageRate}%)." +
-                (salary.MinOffered.HasValue
-                    ? $" Range {salary.MinOffered}-{salary.MaxOffered}, median {salary.MedianOffered}."
-                    : string.Empty) +
-                (salary.ComparedCount > 0
-                    ? $" Asked vs. advertised ({salary.ComparedCount} compared): median asked-minus-advertised {salary.MedianAskedMinusOffered}."
-                    : string.Empty);
+            salaryRows.Add(new TimingRow
+            {
+                Label = "Applications with salary info",
+                ValueText = $"{salary.OfferedCoveredCount} of {total} ({salary.OfferedCoverageRate:0.#}%)"
+            });
+            if (salary.MinOffered.HasValue)
+            {
+                salaryRows.Add(new TimingRow
+                {
+                    Label = "Advertised range",
+                    ValueText = $"{FormatSalary(salary.MinOffered)} – {FormatSalary(salary.MaxOffered)}"
+                });
+                salaryRows.Add(new TimingRow
+                {
+                    Label = "Typical salary",
+                    ValueText = FormatSalary(salary.MedianOffered)
+                });
+            }
+            if (salary.ComparedCount > 0)
+            {
+                var diff = salary.MedianAskedMinusOffered ?? 0m;
+                var sign = diff > 0 ? "+" : string.Empty;
+                salaryRows.Add(new TimingRow
+                {
+                    Label = "Asked minus advertised",
+                    ValueText = $"{sign}{FormatSalary(diff)} (median, n={salary.ComparedCount})"
+                });
+            }
         }
-        else
-        {
-            SalarySummaryText.Text = "No applications with an advertised salary range filled in.";
-        }
+        SalarySummaryList.ItemsSource = salaryRows.Count > 0
+            ? salaryRows
+            : new[] { new TimingRow { Label = "No salary info recorded yet", ValueText = "—" } };
 
         SalaryBandReportList.ItemsSource = ToOutcomeRows(salary.SalaryBandBreakdown);
+
+        UpdateReportsLayout();
     }
 
     private static List<OutcomeRow> ToOutcomeRows(
@@ -1114,11 +1160,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return new OutcomeRow
         {
             Label = labelFormatter?.Invoke(stat.Label) ?? stat.Label,
-            TotalText = stat.Total.ToString(),
             MatureText = stat.MatureTotal.ToString(),
-            ResponseText = hasSample ? $"{stat.MatureResponseRate}%" : "N/A",
-            InterviewText = hasSample ? $"{stat.MatureInterviewRate}%" : "N/A",
-            HireText = hasSample ? $"{stat.MatureHireRate}%" : "N/A"
+            ResponseText = hasSample ? $"{stat.MatureResponseRate:0.#}%" : "—",
+            InterviewText = hasSample ? $"{stat.MatureInterviewRate:0.#}%" : "—",
+            HireText = hasSample ? $"{stat.MatureHireRate:0.#}%" : "—"
         };
     }
 
@@ -1154,6 +1199,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ">60" => "Over 60 days ago",
             _ => label
         };
+    }
+
+    private static string FormatSalary(decimal? value)
+    {
+        return value.HasValue ? value.Value.ToString("0.#") : "—";
     }
 
     private static string FormatMonth(string yearMonth)
@@ -1291,7 +1341,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         await _service.DeleteApplicationAsync(app.Id);
-        await LoadDataAsync();
+        await RefreshActiveViewAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
@@ -1308,7 +1358,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         await _service.DeleteAllApplicationsAsync();
-        await LoadDataAsync();
+        await RefreshActiveViewAsync();
         await BackupService.CreateBackupAsync(_service, _settings.BackupMaxCount);
     }
 
@@ -1323,7 +1373,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private class OutcomeRow
     {
         public string Label { get; set; } = string.Empty;
-        public string TotalText { get; set; } = string.Empty;
         public string MatureText { get; set; } = string.Empty;
         public string ResponseText { get; set; } = string.Empty;
         public string InterviewText { get; set; } = string.Empty;
