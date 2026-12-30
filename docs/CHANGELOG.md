@@ -2,6 +2,32 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
+## 2026-12-30
+
+### Added
+
+- Simplified Reports page: the Timings panel shows one median-based row per stage, Maturity and Pipeline aging use the same label-value rows with friendlier bucket labels, and outcome breakdowns (source, work model, company, month, salary bands) show name, mature count and response/interview/hire rates. Each breakdown card carries its own subtitle explaining the 30-day maturity rule.
+- Salary panel rewritten as label-value rows (coverage, advertised range, typical salary, asked minus advertised) with a separator before the band table.
+- Interview Rounds summary section: reached interview, recorded rounds, average interviews per application and median gap between rounds. Empty rounds are hidden.
+- `InterviewEvidenceCount` in detailed statistics, counting applications with Interview status or recorded interviews.
+- Hired date support in file import: the hired column is parsed into `ImportedApplication`, validated by the new `JobApplication.MarkAsHired` and applied on new imports and duplicate updates. Previously the column was read but silently dropped.
+- Salary ranges whose maximum is above 10,000 are treated as yearly values and divided by 14, so annual postings compare correctly with monthly asks. Salary bands are now 100-wide (`0-899` up to `5000+`, plus a no-salary bucket).
+- Sample data now seeds 25 applications covering Considering, Applied, Interview (with and without recorded rounds), Rejected, Ghosted and Hired, with every field filled. Both CSV samples were rewritten with the same 25 scenarios in pt-PT and English, a new Source/Origem column and correct interview counts.
+- KPI boxes on the Dashboard and Reports auto-size to their text instead of clipping long labels.
+
+### Changed
+
+- All report cards now live in a single two-column grid that skips collapsed panels, so visible cards always pack into full columns; the last card spans the full width when the last row is partial.
+- Interview round reach, recorded-round counts, average interviews per application and the between-rounds timing now use interview evidence (Interview status or recorded interviews) instead of status only.
+- Add, edit, delete, ghost and import actions now refresh the Dashboard or Reports when that view is the active one, instead of only reloading the applications grid.
+- 204 unit tests.
+
+### Fixed
+
+- Dashboard and Reports showed stale data after add, edit, delete, ghost and import actions until the user navigated away and back.
+- Round statistics missed applications that had recorded interviews but no Interview status in their history.
+- KPI labels such as "Median to 1st response (days)" were clipped at a fixed width.
+
 ## 2026-12-29
 
 ### Added

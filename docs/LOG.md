@@ -1,5 +1,35 @@
 # LOG.md
 
+## [2026-12-30] - docs: sync documentation after the reports and import work
+
+- **Done:** Reviewed the public docs and the private planning files after the reports UI rework, the salary normalization, the hired-date import fix and the sample data expansion. Updated the README reports and import notes, added a changelog entry, fixed the decisions log (the source breakdown still exists, the UI language is English, new salary normalization decision), refreshed the private backlog (the source-rate and round-validation items are done, the screenshot note now also covers the reports redesign) and added a status note to the V1 review. No code changed.
+- **Files touched:** README.md, docs/CHANGELOG.md, docs/DECISIONS.md, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-30] - feat: expand sample data and rewrite the CSV samples
+
+- **Done:** `SampleApplications` now seeds 25 applications covering Considering, Applied, Interview (with and without recorded rounds), Rejected, Ghosted and Hired, with every field filled and consistent status history. Both CSV samples were rewritten with the same 25 scenarios in pt-PT and English, a new Source/Origem column, correct Interview Count values and coherent dates.
+- **Files touched:** src/JobTracker.Application/Services/SampleApplications.cs, csv-files/JAT-Importer-Sample-en.csv, csv-files/JAT-Importer-Sample-pt.csv, tests/JobTracker.UnitTests/JobApplicationServiceTests.cs, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-30] - feat: normalize large salary ranges and import hired dates
+
+- **Done:** `SalaryRangeParser` now treats ranges whose maximum is above 10,000 as yearly values and divides them by 14, so annual postings compare correctly with monthly asks. Salary bands are now 100-wide from `0-899` to `5000+` plus a no-salary bucket. The importer now keeps the hired date end to end: `ImportedApplication.HiredAt`, the new `JobApplication.MarkAsHired`, new imports and duplicate updates, and the duplicate snapshots.
+- **Files touched:** src/JobTracker.Application/Services/SalaryRangeParser.cs, src/JobTracker.Application/Services/StatisticsCalculator.cs, src/JobTracker.Application/Models/ImportedApplication.cs, src/JobTracker.Application/Import/ApplicationTableImporter.cs, src/JobTracker.Application/Services/JobApplicationService.cs, src/JobTracker.Domain/Entities/JobApplication.cs, tests/JobTracker.UnitTests/SalaryRangeParserTests.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-30] - fix: count interview evidence in round stats and refresh the active view
+
+- **Done:** Interview round reach, recorded-round counts, average interviews per application and the between-rounds timing now use interview evidence (Interview status or recorded interview dates) instead of status only, so applications with logged interviews but no Interview status are counted. Added `InterviewEvidenceCount` to `DetailedStatistics` and used it for the reports round panel. All mutation handlers (add, edit, delete, ghost, import) now call `RefreshActiveViewAsync` so the Dashboard and Reports reload when they are the visible view. 204 tests pass.
+- **Files touched:** src/JobTracker.Application/Services/StatisticsCalculator.cs, src/JobTracker.Application/Models/DetailedStatistics.cs, src/JobTracker.Desktop/MainWindow.xaml.cs, tests/JobTracker.UnitTests/StatisticsCalculatorTests.cs, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
+## [2026-12-30] - feat: simplify reports cards and unify the layout
+
+- **Done:** Reworked the Reports page for readability. The Timings panel shows one median-based row per stage instead of a metric/n/mean/median table, Maturity and Pipeline aging use the same label-value rows with friendlier bucket labels, outcome breakdowns show name, mature count and response/interview/hire rates, and the Salary panel became label-value rows with a separator before the band table. Interview Rounds gained a summary section and hides empty rounds. All report cards live in a single two-column grid that skips collapsed panels and lets the last card span the row when needed. KPI boxes auto-size to their text via MinWidth, and every breakdown card carries its own subtitle explaining the 30-day maturity rule.
+- **Files touched:** src/JobTracker.Desktop/MainWindow.xaml, src/JobTracker.Desktop/MainWindow.xaml.cs, docs/LOG.md
+- **Next step:** Pick the next improvement from the backlog.
+
 ## [2026-12-29] - fix: enforce no interview dates while status is Considering
 
 - **Done:** Closed a gap where the rule "Considering applications cannot have interview dates" was only enforced by the windows. `AddInterview` and `Update` now reject interview dates while the status is `Considering`, the import skips interview dates for saved rows and for duplicates that stay `Considering`, and the edit window applies the `Considering` to `Applied` transition before saving details so legitimate interview dates are kept. Added unit tests for the domain guards and the import paths. 202 tests pass.

@@ -80,7 +80,7 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 
 - **Date:** 2026-12-22
 - **Context:** The dashboard and first report view needed small summary numbers. Deeper analysis needed timing distributions, maturity, cohorts, interview rounds, transition counts and salary data. Mixing both in one large model made each view carry unrelated fields.
-- **Decision:** Keep `ApplicationStatistics` for the summary: totals, rates, averages, status counts and top lists. `Considering` rows are counted separately and excluded from totals and rates until they become real applications. Add `DetailedStatistics` and `StatisticsCalculator` for reports: conversion funnel as an outcome breakdown (see D-020), timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by work model, company and month, interview round reach, status transition matrix and salary analysis. `SalaryRangeParser` parses free-text salary ranges. CLI `stats` and Markdown report export use the detailed data. Top source counts stay in the summary; per-source performance was removed as low value.
+- **Decision:** Keep `ApplicationStatistics` for the summary: totals, rates, averages, status counts and top lists. `Considering` rows are counted separately and excluded from totals and rates until they become real applications. Add `DetailedStatistics` and `StatisticsCalculator` for reports: conversion funnel as an outcome breakdown (see D-020), timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by work model, company and month, interview round reach, status transition matrix and salary analysis. `SalaryRangeParser` parses free-text salary ranges. CLI `stats` and Markdown report export use the detailed data. Top source counts stay in the summary, and per-source outcome rates live in the detailed breakdowns (`SourceBreakdown`).
 - **Trade-offs and difficulties:** Small samples and young applications make rates misleading, so the report separates mature applications at 30 days. A "real response" is based on status history reaching interview or rejection, not just any history row. Salary ranges are free text, so parsing is best-effort and coverage is reported next to medians. The Reports page needs conditional panels and a responsive grid layout.
 - **Consequences:** The dashboard stays fast and simple while reports can grow without changing the summary model. Both models still share the same application data and normalization rules.
 
@@ -94,9 +94,9 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 
 ## D-012: Local single-user scope and language split
 
-- **Date:** 2026-11-20
+- **Date:** 2026-11-20, updated 2026-12-30
 - **Context:** The project is a personal job tracking tool, not a web service. The UI audience is Portuguese, while code and docs stay in simple English for readability and interviews.
-- **Decision:** No login, roles, cloud sync or scraping. Import is manual via files. The desktop UI is in European Portuguese, while code, tests, README and public docs are in English.
+- **Decision:** No login, roles, cloud sync or scraping. Import is manual via files. Code, tests, README and public docs are in English, and the desktop UI labels are English too (`UiText` and XAML). The importer still accepts Portuguese and English headers, so files from either language keep working.
 - **Trade-offs and difficulties:** UI labels live in `UiText` and XAML, so new features need UI text in pt-PT and code names in English. Manual import means formats must be handled honestly instead of assuming a live API.
 - **Consequences:** The scope stays small and safe. Out-of-scope items remain listed in the README.
 
@@ -171,3 +171,11 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 - **Decision:** `Considering` is a real status in the same state machine, but it is a separate bucket: it has its own `SavedAt` date, cannot have interview dates, only transitions to `Applied`, and is excluded from totals, rates, funnels, timing, aging and breakdowns in `ApplicationStatistics` and `StatisticsCalculator`. It still appears in the list, filters, status counts and due follow-ups, and it is not a ghosting candidate. The dedup key uses `SavedAt` instead of `AppliedAt` for these rows.
 - **Trade-offs and difficulties:** Two date concepts now exist on the same entity, so add/edit windows and imports must pick the right one, and `AppliedAt` is only set for real when the row becomes `Applied`. Status counts and application totals no longer add up to the same number, which the UI labels as "applied records" to stay honest.
 - **Consequences:** Saved postings are tracked without polluting the metrics, and the statistics models keep one meaning for "application". Adding a new pre-application state would follow the same pattern: visible everywhere, counted nowhere.
+
+## D-022: Salary ranges are normalized to monthly values before statistics
+
+- **Date:** 2026-12-30
+- **Context:** Salary fields are free text and mix monthly and yearly values (`2800-3600`, `35k - 45k`, `25000€ to 32000€ per year`). Comparing them directly mixes units, and yearly values looked like absurd monthly salaries.
+- **Decision:** `SalaryRangeParser` extracts the numbers, and when the maximum of a range is above 10,000 the whole range is treated as yearly and divided by 14 (average weeks per month). The rule applies to both offered and asked ranges, so the asked-minus-offered difference stays consistent. Salary bands are fixed 100-wide buckets from `0-899` to `5000+`, plus a no-salary bucket, classified by the range midpoint.
+- **Trade-offs and difficulties:** The 10,000 threshold is a heuristic: a genuine monthly salary above 10,000 would be divided by mistake, which is rare in the target market. Dividing the whole range keeps mixed units from producing inverted ranges.
+- **Consequences:** All salary statistics (coverage, range, median, bands, asked vs offered) work in monthly units across the desktop app, CLI and Markdown export.
