@@ -248,6 +248,21 @@ public class JobApplication
         }
     }
 
+    public void MarkAsHired(DateTimeOffset hiredAt)
+    {
+        if (hiredAt == default)
+        {
+            throw new ArgumentException("Hired at must be a valid timestamp.", nameof(hiredAt));
+        }
+
+        if (hiredAt.Date < AppliedAt.Date)
+        {
+            throw new ArgumentException("Hired at cannot be before the applied date.", nameof(hiredAt));
+        }
+
+        HiredAt = hiredAt.ToUniversalTime();
+    }
+
     public void AssignCompany(int companyId)
     {
         if (companyId <= 0)

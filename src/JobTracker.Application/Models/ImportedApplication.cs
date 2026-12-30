@@ -18,6 +18,7 @@ public class ImportedApplication
     public DateTimeOffset? FollowUpAt { get; set; }
     public string Notes { get; set; } = string.Empty;
     public DateTimeOffset AppliedAt { get; set; }
+    public DateTimeOffset? HiredAt { get; set; }
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Applied;
     public DateTimeOffset? StatusChangedAt { get; set; }
     public Dictionary<int, DateTimeOffset> InterviewDates { get; set; } = new();

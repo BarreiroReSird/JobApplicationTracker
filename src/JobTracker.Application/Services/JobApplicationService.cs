@@ -321,6 +321,11 @@ public class JobApplicationService
                         item.Status == ApplicationStatus.Applied ? item.AppliedAt : null);
                 }
 
+                if (item.HiredAt.HasValue)
+                {
+                    app.MarkAsHired(item.HiredAt.Value);
+                }
+
                 company = await ResolveCompanyAsync(item);
             }
             catch (ArgumentException ex)
@@ -479,6 +484,8 @@ public class JobApplicationService
             snapshot[$"Interview {round}"] = FormatDate(GetInterviewDate(app, round));
         }
 
+        snapshot["Hired"] = FormatDate(app.HiredAt);
+
         return snapshot;
     }
 
@@ -496,6 +503,8 @@ public class JobApplicationService
             snapshot[$"Interview {round}"] = FormatDate(
                 item.InterviewDates.TryGetValue(round, out var date) ? date : null);
         }
+
+        snapshot["Hired"] = FormatDate(item.HiredAt);
 
         return snapshot;
     }
@@ -602,7 +611,7 @@ public class JobApplicationService
             interviewDates,
             item.ContractMonths,
             app.RejectedAt,
-            app.HiredAt,
+            item.HiredAt ?? app.HiredAt,
             item.FollowUpAt,
             savedAt: item.Status == ApplicationStatus.Considering ? item.AppliedAt : null);
 

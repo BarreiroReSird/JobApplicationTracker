@@ -163,6 +163,7 @@ public static class ApplicationTableImporter
             FollowUpAt = followUpAt,
             Notes = CleanValue(Get("notes")),
             AppliedAt = appliedAtValue,
+            HiredAt = hiredDate,
             Status = status,
             StatusChangedAt = status switch
             {
