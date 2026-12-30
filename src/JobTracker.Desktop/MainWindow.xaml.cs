@@ -992,19 +992,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var timings = new[]
         {
-            ("Response", detail.ResponseTiming),
-            ("Interview", detail.InterviewTiming),
-            ("Rejection", detail.RejectionTiming),
-            ("Hire", detail.HireTiming),
-            ("Between rounds", detail.InterviewGapTiming)
+            ("First response", detail.ResponseTiming),
+            ("To interview", detail.InterviewTiming),
+            ("To rejection", detail.RejectionTiming),
+            ("To hire", detail.HireTiming),
+            ("Between interviews", detail.InterviewGapTiming)
         }
         .Where(t => t.Item2.Count > 0)
         .Select(t => new TimingRow
         {
             Label = t.Item1,
-            CountText = t.Item2.Count.ToString(),
-            MeanText = t.Item2.MeanDays.ToString("0.0"),
-            MedianText = t.Item2.MedianDays.ToString("0.0")
+            ValueText = $"{t.Item2.MedianDays:0.0} days (n={t.Item2.Count})"
         })
         .ToList();
         TimingReportList.ItemsSource = timings;
@@ -1020,19 +1018,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MaturityList.ItemsSource = mature > 0
             ? new[]
             {
-                $"{mature} applications with 30 or more days",
-                $"Response: {detail.MatureResponseRate}%",
-                $"Interview: {detail.MatureInterviewRate}%",
-                $"Ghosted (marked as no response): {detail.MatureGhostRate}%",
-                $"Hire: {detail.MatureHireRate}%"
+                new TimingRow { Label = "Applications counted", ValueText = mature.ToString() },
+                new TimingRow { Label = "Got a response", ValueText = $"{detail.MatureResponseRate:0.#}%" },
+                new TimingRow { Label = "Reached interview", ValueText = $"{detail.MatureInterviewRate:0.#}%" },
+                new TimingRow { Label = "No response (ghosted)", ValueText = $"{detail.MatureGhostRate:0.#}%" },
+                new TimingRow { Label = "Hired", ValueText = $"{detail.MatureHireRate:0.#}%" }
             }
-            : new[] { "No applications with 30 or more days yet. The rates above stay unavailable until there are." };
+            : new[]
+            {
+                new TimingRow { Label = "No applications are 30+ days old yet", ValueText = "—" }
+            };
 
         AgingReportList.ItemsSource = detail.PipelineAging
-            .Select(b => new ReportRow
+            .Where(b => b.Count > 0)
+            .Select(b => new TimingRow
             {
-                Label = b.Label,
-                CountText = b.Count.ToString()
+                Label = FormatAgingLabel(b.Label),
+                ValueText = b.Count.ToString()
             })
             .ToList();
         AgingPanel.Visibility = detail.PipelineAging.Any(b => b.Count > 0)
@@ -1139,6 +1141,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static double BarWidth(int count, int total)
     {
         return total == 0 ? 0 : 200.0 * count / total;
+    }
+
+    private static string FormatAgingLabel(string label)
+    {
+        return label switch
+        {
+            "0-7" => "Last 7 days",
+            "8-14" => "8–14 days ago",
+            "15-30" => "15–30 days ago",
+            "31-60" => "31–60 days ago",
+            ">60" => "Over 60 days ago",
+            _ => label
+        };
     }
 
     private static string FormatMonth(string yearMonth)
@@ -1318,9 +1333,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private class TimingRow
     {
         public string Label { get; set; } = string.Empty;
-        public string CountText { get; set; } = string.Empty;
-        public string MeanText { get; set; } = string.Empty;
-        public string MedianText { get; set; } = string.Empty;
+        public string ValueText { get; set; } = string.Empty;
     }
 
     private class GhostItem

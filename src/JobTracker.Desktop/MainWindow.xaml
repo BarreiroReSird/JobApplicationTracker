@@ -112,17 +112,13 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ReportTimingRowTemplate">
-            <Grid Margin="0,4">
+            <Grid Margin="0,6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="45"/>
-                    <ColumnDefinition Width="65"/>
-                    <ColumnDefinition Width="65"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="2" Text="{Binding MeanText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="3" Text="{Binding MedianText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
             </Grid>
         </DataTemplate>
     </Window.Resources>
@@ -675,20 +671,8 @@
 
                         <Border x:Name="TimingPanel" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="Timings (days)" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
-                                <TextBlock Text="n = number of applications; median is less sensitive to outliers" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="45"/>
-                                        <ColumnDefinition Width="65"/>
-                                        <ColumnDefinition Width="65"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Metric" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="1" Text="n" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="2" Text="Mean" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                    <TextBlock Grid.Column="3" Text="Median" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextHint}"/>
-                                </Grid>
+                                <TextBlock Text="How long each stage takes" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Typical wait in days, based on your history (n = number of applications counted)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
                                 <ItemsControl x:Name="TimingReportList" ItemTemplate="{StaticResource ReportTimingRowTemplate}"/>
                             </StackPanel>
                         </Border>
@@ -703,17 +687,17 @@
 
                         <Border x:Name="MaturityPanel" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20">
                             <StackPanel>
-                                <TextBlock Text="Maturity (≥ 30 days)" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
-                                <TextBlock Text="Rates computed only over applications with 30+ days (more honest denominator)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
-                                <ItemsControl x:Name="MaturityList"/>
+                                <TextBlock Text="Results after 30 days" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Only applications old enough to have a fair outcome" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+                                <ItemsControl x:Name="MaturityList" ItemTemplate="{StaticResource ReportTimingRowTemplate}"/>
                             </StackPanel>
                         </Border>
 
                         <Border x:Name="AgingPanel" Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="20" Margin="15,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="Pipeline Inactivity" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
-                                <TextBlock Text="Days since the last update: active applications (Applied/In Interview, not hired)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
-                                <ItemsControl x:Name="AgingReportList" ItemTemplate="{StaticResource ReportCountRowTemplate}"/>
+                                <TextBlock Text="No recent updates" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Active applications, grouped by days since the last update" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                                <ItemsControl x:Name="AgingReportList" ItemTemplate="{StaticResource ReportTimingRowTemplate}"/>
                             </StackPanel>
                         </Border>
                     </Grid>
