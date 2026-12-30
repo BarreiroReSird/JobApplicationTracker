@@ -27,6 +27,7 @@ public class DetailedStatistics
     public List<AgingBucket> PipelineAging { get; set; } = new();
     public List<RoundReachStat> InterviewRoundReach { get; set; } = new();
     public int InterviewedAppsWithRounds { get; set; }
+    public int InterviewEvidenceCount { get; set; }
     public double AverageInterviewsPerAppWithRounds { get; set; }
     public TimingStats InterviewGapTiming { get; set; } = new();
     public List<TransitionStat> Transitions { get; set; } = new();

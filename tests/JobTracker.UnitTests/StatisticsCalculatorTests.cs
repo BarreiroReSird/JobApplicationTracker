@@ -332,16 +332,16 @@ public class StatisticsCalculatorTests
         Assert.Equal(75, salary.OfferedCoverageRate);
         Assert.Equal(1, salary.AskedCoveredCount);
         Assert.Equal(1800m, salary.MinOffered!.Value);
-        Assert.Equal(45000m, salary.MaxOffered!.Value);
+        Assert.Equal(45000m / 14m, salary.MaxOffered!.Value);
         Assert.Equal(2500m, salary.MedianOffered!.Value);
         Assert.Equal(1, salary.ComparedCount);
         Assert.Equal(200m, salary.MedianAskedMinusOffered!.Value);
 
         Assert.Equal(4, salary.SalaryBandBreakdown.Count);
-        Assert.Equal("<2000", salary.SalaryBandBreakdown[0].Label);
-        Assert.Equal("2000-2999", salary.SalaryBandBreakdown[1].Label);
+        Assert.Equal("1800-1899", salary.SalaryBandBreakdown[0].Label);
+        Assert.Equal("2500-2599", salary.SalaryBandBreakdown[1].Label);
         Assert.Equal(100, salary.SalaryBandBreakdown[1].InterviewRate);
-        Assert.Equal("5000+", salary.SalaryBandBreakdown[2].Label);
+        Assert.Equal("2800-2899", salary.SalaryBandBreakdown[2].Label);
         Assert.Equal("(no salary)", salary.SalaryBandBreakdown[3].Label);
     }
 

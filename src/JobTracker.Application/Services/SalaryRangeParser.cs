@@ -37,7 +37,17 @@ public static class SalaryRangeParser
             return null;
         }
 
-        return new ParsedSalary(values.Min(), values.Max());
+        var min = values.Min();
+        var max = values.Max();
+
+        // Ranges above 10k are treated as annual figures and normalized by 14.
+        if (max > 10000m)
+        {
+            min /= 14m;
+            max /= 14m;
+        }
+
+        return new ParsedSalary(min, max);
     }
 
     private static bool TryParseNumber(string raw, out decimal value)

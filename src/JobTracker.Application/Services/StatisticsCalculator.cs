@@ -38,6 +38,7 @@ public static class StatisticsCalculator
 
         var responded = apps.Where(HasRealResponse).ToList();
         var interviewed = apps.Where(HasReachedInterview).ToList();
+        var interviewData = apps.Where(HasInterviewEvidence).ToList();
         var hired = apps.Where(a => a.HiredAt.HasValue).ToList();
         var ghosted = apps.Where(a => a.CurrentStatus == ApplicationStatus.Ghosted).ToList();
         var mature = apps.Where(a => a.AppliedAt <= matureCutoff).ToList();
@@ -69,13 +70,14 @@ public static class StatisticsCalculator
                 .Select(a => DaysToFirstStatus(a, ApplicationStatus.Rejected)));
         stats.HireTiming = BuildTiming(hired.Select(a => (a.HiredAt!.Value - a.AppliedAt).TotalDays));
         stats.PipelineAging = BuildPipelineAging(apps, nowValue);
-        stats.InterviewRoundReach = BuildRoundReach(interviewed);
-        var withRounds = interviewed.Where(a => a.Interviews.Count > 0).ToList();
+        stats.InterviewRoundReach = BuildRoundReach(interviewData);
+        var withRounds = interviewData.Where(a => a.Interviews.Count > 0).ToList();
+        stats.InterviewEvidenceCount = interviewData.Count;
         stats.InterviewedAppsWithRounds = withRounds.Count;
         stats.AverageInterviewsPerAppWithRounds = withRounds.Count == 0
             ? 0
             : Math.Round(withRounds.Average(a => a.Interviews.Count), 1);
-        stats.InterviewGapTiming = BuildTiming(InterviewGaps(interviewed));
+        stats.InterviewGapTiming = BuildTiming(InterviewGaps(interviewData));
         stats.Transitions = BuildTransitions(apps);
         stats.Salary = BuildSalaryStats(apps, matureCutoff);
 
@@ -302,10 +304,19 @@ public static class StatisticsCalculator
             .ToList();
     }
 
-    private static readonly string[] SalaryBandOrder =
+    private static readonly string[] SalaryBandOrder = BuildSalaryBandOrder();
+
+    private static string[] BuildSalaryBandOrder()
     {
-        "<2000", "2000-2999", "3000-3999", "4000-4999", "5000+", "(no salary)"
-    };
+        var bands = new List<string> { "0-899", "900-999" };
+        for (var low = 1000; low < 5000; low += 100)
+        {
+            bands.Add($"{low}-{low + 99}");
+        }
+        bands.Add("5000+");
+        bands.Add("(no salary)");
+        return bands.ToArray();
+    }
 
     private static SalaryStatistics BuildSalaryStats(IReadOnlyList<JobApplication> apps, DateTimeOffset matureCutoff)
     {
@@ -369,10 +380,12 @@ public static class StatisticsCalculator
         }
 
         var mid = salary.Value.Midpoint;
-        if (mid < 2000m) return "<2000";
-        if (mid < 3000m) return "2000-2999";
-        if (mid < 4000m) return "3000-3999";
-        if (mid < 5000m) return "4000-4999";
+        if (mid < 900m) return "0-899";
+        if (mid < 5000m)
+        {
+            var low = (int)(mid / 100m) * 100;
+            return $"{low}-{low + 99}";
+        }
         return "5000+";
     }
 
