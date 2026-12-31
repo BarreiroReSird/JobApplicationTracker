@@ -1,5 +1,11 @@
 # LOG.md
 
+## [2026-12-31] - docs: sync README reports and grid notes with current UI
+
+- **Done:** Reviewed the README against the current code. Rewrote the stale Reports page bullet to describe the maturity-aware KPIs and report cards that actually ship, added the funnel's total bucket and the Markdown/CLI export note to the detailed reports bullet, renamed the dashboard ghost rate to its no-response label, documented column reordering with persisted order in the grid extras, and added `.sqlite3` to the import extension list. Refreshed the four README screenshots from the current Release build. No code changed.
+- **Files touched:** README.md, docs/screenshots/, docs/LOG.md
+- **Next step:** Pick the next improvement.
+
 ## [2026-12-31] - docs: sync documentation with current app state
 
 - **Done:** Reviewed README, CHANGELOG, DECISIONS and LOG against the current code. Clarified the app data path fallback and the `Considering` dedup date, backfilled the missing English UI changelog entry, removed internal planning references from the public log, and recorded the remaining data path fallback issue. No code changed. 204 tests pass.
