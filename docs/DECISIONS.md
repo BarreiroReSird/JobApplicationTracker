@@ -20,13 +20,13 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 - **Trade-offs and difficulties:** `EnsureCreated` does not migrate an existing database. New columns and tables need explicit SQL upgrade code, and `CompanyId` needs a second save so generated company ids exist before applications are linked. Other model changes still require deleting the database and re-importing data. The upgrade steps are not wrapped in a transaction, so a file copy is taken before they run (see D-019).
 - **Consequences:** The app stays easy to run, but every model change needs a clear upgrade decision and the limits must stay documented in the README.
 
-## D-003: App data lives outside the build output
+## D-003: App data prefers a private folder outside the build output
 
-- **Date:** 2026-12-09, updated 2026-12-11
+- **Date:** 2026-12-09, updated 2026-12-31
 - **Context:** Republishing or rebuilding should not erase the database, settings, backups or error log. Private data must also stay out of git.
-- **Decision:** `DataPaths` walks up from the executable until it finds a `local` folder and uses `local/private-data`. If the app runs outside the project tree, it falls back to files next to the executable. The CLI resolves the same path and honors `JOBTRACKER_DB` as an override.
+- **Decision:** `DataPaths` walks up from the executable until it finds a `local` folder and uses `local/private-data`. If no `local` folder is found, it falls back to files next to the executable. The CLI resolves the same path and honors `JOBTRACKER_DB` as an override.
 - **Trade-offs and difficulties:** The desktop app and CLI must resolve the same location, otherwise they would see different databases. The path search is simple and depends on the `local` folder existing in the project tree.
-- **Consequences:** Data survives republishing and stays ignored by git. Tests or scripts can point at a temporary database without touching the real one.
+- **Consequences:** When `local` exists, data survives republishing and stays ignored by git. Without `local`, the fallback keeps the app runnable but stores data next to the exe. Tests or scripts can point at a temporary database without touching the real one.
 
 ## D-004: The domain entity owns status transitions and date rules
 
@@ -102,10 +102,10 @@ Add an entry only for a choice that is hard to reverse, has real trade-offs, or 
 
 ## D-013: Tests and CI focus on rules and the format matrix
 
-- **Date:** 2026-12-11, updated 2026-12-15
+- **Date:** 2026-12-11, updated 2026-12-15 and 2026-12-31
 - **Context:** Business rules and many file formats need repeatable checks, but the WPF desktop app cannot run in headless CI.
 - **Decision:** Use xUnit tests for domain rules, services with a fake repository, text decoding, export safety, company normalization, statistics and multi-format round trips. The Tests workflow builds and runs the full suite on Windows. The Formats workflow runs the format tests and a CLI export then re-import matrix for every format. The Publish workflow builds the desktop app and creates a release on version tags.
-- **Trade-offs and difficulties:** The Windows runner is required by the WPF project. A NuGet cache option was removed because the repo has no `packages.lock.json`, and CodeQL was removed until code scanning is enabled in the repository settings. Markdown is export-only, so the CLI matrix checks its content instead of re-importing it.
+- **Trade-offs and difficulties:** The Windows runner is required by the WPF project. A NuGet cache option was removed because the repo has no `packages.lock.json`, and CodeQL was removed until code scanning is enabled in the repository settings. Markdown is export-only, so the CLI matrix checks that the export produces a non-empty file instead of re-importing it.
 - **Consequences:** Rule changes and format breaks are caught before merge. Manual UI checks still cover visual behavior that unit tests cannot see.
 
 ## D-014: Search has its own text normalizer

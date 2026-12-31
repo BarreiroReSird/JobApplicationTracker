@@ -42,6 +42,7 @@ All notable changes to JobApplicationTracker are documented in this file. Dates 
 
 ### Changed
 
+- Desktop interface and user-facing strings translated to English; the importer still accepts Portuguese and English headers.
 - Merged the job posting title into the role field. `JobApplication` and `ImportedApplication` now keep a single `RoleTitle` ("Cargo"). Existing databases copy `JobTitle` into `RoleTitle` when the role is empty and drop the old column on startup.
 - Import files that still have "Vaga", "JobTitle" or "Cargo" columns keep working. The value is used for the role, and "Cargo" wins when both columns have values.
 - Duplicate updates that fail validation now add an entry to `ImportResult.Issues` with the row number and reason, like other invalid rows.
