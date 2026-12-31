@@ -2,7 +2,115 @@
 
 All notable changes to JobApplicationTracker are documented in this file. Dates use YYYY-MM-DD.
 
-## 2026-12-15
+## 2026-12-30
+
+### Added
+
+- Simplified Reports page: the Timings panel shows one median-based row per stage, Maturity and Pipeline aging use the same label-value rows with friendlier bucket labels, and outcome breakdowns (source, work model, company, month, salary bands) show name, mature count and response/interview/hire rates. Each breakdown card carries its own subtitle explaining the 30-day maturity rule.
+- Salary panel rewritten as label-value rows (coverage, advertised range, typical salary, asked minus advertised) with a separator before the band table.
+- Interview Rounds summary section: reached interview, recorded rounds, average interviews per application and median gap between rounds. Empty rounds are hidden.
+- `InterviewEvidenceCount` in detailed statistics, counting applications with Interview status or recorded interviews.
+- Hired date support in file import: the hired column is parsed into `ImportedApplication`, validated by the new `JobApplication.MarkAsHired` and applied on new imports and duplicate updates. Previously the column was read but silently dropped.
+- Salary ranges whose maximum is above 10,000 are treated as yearly values and divided by 14, so annual postings compare correctly with monthly asks. Salary bands are now 100-wide (`0-899` up to `5000+`, plus a no-salary bucket).
+- Sample data now seeds 25 applications covering Considering, Applied, Interview (with and without recorded rounds), Rejected, Ghosted and Hired, with every field filled. Both CSV samples were rewritten with the same 25 scenarios in pt-PT and English, a new Source/Origem column and correct interview counts.
+- KPI boxes on the Dashboard and Reports auto-size to their text instead of clipping long labels.
+
+### Changed
+
+- All report cards now live in a single two-column grid that skips collapsed panels, so visible cards always pack into full columns; the last card spans the full width when the last row is partial.
+- Interview round reach, recorded-round counts, average interviews per application and the between-rounds timing now use interview evidence (Interview status or recorded interviews) instead of status only.
+- Add, edit, delete, ghost and import actions now refresh the Dashboard or Reports when that view is the active one, instead of only reloading the applications grid.
+- 204 unit tests.
+
+### Fixed
+
+- Dashboard and Reports showed stale data after add, edit, delete, ghost and import actions until the user navigated away and back.
+- Round statistics missed applications that had recorded interviews but no Interview status in their history.
+- KPI labels such as "Median to 1st response (days)" were clipped at a fixed width.
+
+## 2026-12-29
+
+### Added
+
+- Timestamp validation in the domain: `UpdateStatus` and `UpdateDetails` now reject dates in the future, so status history and `LastUpdatedAt` cannot be set ahead of the current time.
+- Duplicate review and duplicate updates now also match applications by normalized post link, so a row that only shares the link with an existing application can be reviewed and updated instead of being silently skipped.
+- Folder and archive imports now report files that cannot be read. `ApplicationFileImporter.ImportWithIssues` returns a `SkippedFiles` list, the desktop import shows the skipped file names, and the CLI `import` command prints a warning per skipped file.
+- Automatic database copy before schema upgrades run on startup, in both the desktop app and the CLI, so the database has a recent copy before any `ALTER TABLE` or column drop.
+- New `Considering` status for jobs saved to review before applying. The add window can create applications directly in this state with a saved date, the edit window can move them to `Applied`, and the status filter, grid colors and dashboard status list show them. Existing databases get the new `SavedAt` column on startup, backfilled from `AppliedAt`.
+- Import maps "considering", "pondering", "saved", "shortlist", "watchlist" and "to apply" status values to `Considering`, and CSV/JSON/backup exports keep the status name.
+- Unit tests for the new rules (196 tests in total).
+
+### Changed
+
+- Desktop interface and user-facing strings translated to English; the importer still accepts Portuguese and English headers.
+- Merged the job posting title into the role field. `JobApplication` and `ImportedApplication` now keep a single `RoleTitle` ("Cargo"). Existing databases copy `JobTitle` into `RoleTitle` when the role is empty and drop the old column on startup.
+- Import files that still have "Vaga", "JobTitle" or "Cargo" columns keep working. The value is used for the role, and "Cargo" wins when both columns have values.
+- Duplicate updates that fail validation now add an entry to `ImportResult.Issues` with the row number and reason, like other invalid rows.
+- `DeleteAllApplicationsAsync` also removes companies that no application uses anymore.
+- Sample data is linked to shared companies when it is seeded, so it does not depend on the startup backfill.
+- `error.log` now appends errors with a timestamp and rotates to `error-<timestamp>.log` when it grows past 512 KB, instead of overwriting the previous error. WPF dispatcher and unobserved task exceptions are logged too.
+- Closing the window no longer fails if saving the column order cannot write the file.
+- The conversion funnel in the detailed report is now an outcome breakdown: Total, Responded, Rejected, No response, Interviewed, In progress and Hired. Each application lands in exactly one bucket, so rejected, silent and still-active applications are all visible, and hired applications that passed through Rejected are not counted twice. Interview records count as interview evidence even when the status history has no interview entry.
+- `Considering` applications are excluded from application totals, response/interview/ghost/hire rates, funnels, timing, aging and breakdowns until they are marked as `Applied`. They still appear in the applications list, filters, status counts and due follow-ups, and they are not candidates for ghosting alerts.
+- The funnel, pipeline aging and interview round report lists now show counts only, without the proportional bars they had before.
+
+### Fixed
+
+- The changelog entry for 2026-12-22 wrongly said that source performance statistics were removed. They are still in the Reports page, the detailed Markdown report and the CLI `stats` output; only the old "Funil de Contratação" panel was removed.
+- The old `csv-files/JAT-Importer-Sample.csv` file was removed. The pt-PT and English samples are the supported ones.
+- The desktop assembly version now matches the release tags (`0.2.0`).
+
+### Removed
+
+- The `PercentOfPrevious` field on funnel steps and the percent-of-previous column from the desktop funnel, the Markdown export and the CLI `stats` output.
+- The proportional bars in the funnel, pipeline aging and interview round report lists.
+- The "Vaga (anúncio)" field from the add and edit windows, the "Vaga" column from the applications grid and the import preview, the `JobTitle` property from the domain and import models, and the `JobTitle` column from CSV, TSV, JSON, NDJSON, XML, SQL, Excel, Parquet, Avro and BSON exports.
+
+## 2026-12-28
+
+### Added
+
+- `ReplyReceivedAt` on applications, set automatically on the first transition to `Interview` so the first positive reply does not depend only on status history. Existing databases get the new column on startup.
+- Import issue details: invalid rows now report the file row number and the reason in `ImportResult.Issues`.
+- Import deduplication also checks the normalized post link, catching duplicates inside the same file and against existing entries.
+
+### Changed
+
+- `PostLink` and `CompanyWebsite` must be valid `http`/`https` URLs. A missing scheme defaults to `https`, the scheme and host are normalized to lowercase, and invalid values are rejected on save and counted as invalid rows on import.
+
+## 2026-12-22
+
+### Added
+
+- Duplicate review window on import: when imported rows repeat an existing application (same company, role and applied date) or an earlier row in the file, the app compares every field and lists only the duplicates that differ. Each row shows the field-by-field differences between the current and imported values, with a per-item checkbox to keep the current version or update it, plus "keep all" and "update all" shortcuts.
+- Detailed statistics and reports: conversion funnel with step rates, timing distributions (mean, median, P25, P75) for response, interview, rejection, hire and gaps between interview rounds, 30-day maturity rates, pipeline aging buckets, outcome breakdowns by work model, company and month, interview round reach, status transition matrix, and salary analysis (coverage, offered range and median, asked vs offered difference, and salary bands).
+- Detailed statistics Markdown export for the applications list and summary export, and the same detailed report in the CLI `stats` command.
+- Salary range parsing with unit tests, plus tests for the statistics calculator and detailed Markdown export.
+
+### Changed
+
+- `ImportApplicationsAsync` now takes the set of duplicate items to update instead of a global skip/update flag; the CLI keeps the previous skip behavior.
+- Import results report a new `Updated` count for duplicates overwritten by the file.
+- The detailed report section for the conversion funnel is now titled "Funil de Candidaturas" and its steps use pt-PT labels in the desktop app.
+
+### Removed
+
+- The duplicate "Funil de Contratação" panel that listed Rejected and Ghosted as funnel steps. The source outcome breakdown panel ("Desempenho por Fonte") stays in the Reports page.
+
+## 2026-12-16
+
+### Added
+
+- `Company` entity with a unique normalized name and optional website. Applications link to a shared company through `CompanyId`, and add, edit and import reuse the matching company by normalized name (case, accents and extra spaces ignored).
+- Startup upgrade for existing databases: the `Companies` table and `CompanyId` column are created and existing applications are backfilled and linked to their companies.
+- Unit tests for company normalization, company linking on add, edit and import, and normalized company grouping in top company statistics.
+
+### Changed
+
+- Application deduplication and group comparisons use normalized company and role names, so accent, case and whitespace variants match each other.
+- Top companies and report breakdowns group by normalized company name.
+
+## 2026-12-15 - v0.2.0
 
 ### Added
 

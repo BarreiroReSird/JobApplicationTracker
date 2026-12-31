@@ -84,7 +84,7 @@ public static class TabularFileReader
         var text = ReadText(stream);
         if (text.StartsWith("PGDMP", StringComparison.Ordinal))
         {
-            throw new NotSupportedException("Formato de dump PostgreSQL binário não suportado. Use um dump em texto (.sql).");
+            throw new NotSupportedException("Binary PostgreSQL dump format is not supported. Use a text dump (.sql).");
         }
 
         return SqlDumpReader.ReadAll(text);
@@ -126,7 +126,7 @@ public static class TabularFileReader
             }
         }
 
-        throw new NotSupportedException($"Formato de ficheiro não suportado.");
+        throw new NotSupportedException($"Unsupported file format.");
     }
 
     private static byte[] Peek(Stream stream, int count)

@@ -8,7 +8,8 @@ public partial class ImportPreviewWindow : Window
     public ImportPreviewWindow(List<ImportedApplication> items, string fileName)
     {
         InitializeComponent();
-        SummaryText.Text = $"{items.Count} candidatura(s) encontrada(s) em {fileName}.";
+        WindowFit.FitToWorkArea(this);
+        SummaryText.Text = $"{items.Count} application(s) found in {fileName}.";
         PreviewGrid.ItemsSource = items;
     }
 

@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using JobTracker.Application.Import;
 
 namespace JobTracker.UnitTests;
@@ -9,38 +9,38 @@ public class TextFileDecoderTests
     public void Decode_Utf8Bom_RemovesByteOrderMark()
     {
         var bytes = new byte[] { 0xEF, 0xBB, 0xBF }
-            .Concat(Encoding.UTF8.GetBytes("Empresa"))
+            .Concat(Encoding.UTF8.GetBytes("Company"))
             .ToArray();
 
-        Assert.Equal("Empresa", TextFileDecoder.Decode(bytes));
+        Assert.Equal("Company", TextFileDecoder.Decode(bytes));
     }
 
     [Fact]
     public void Decode_Utf16LittleEndianWithBom_ReadsText()
     {
         var bytes = Encoding.Unicode.GetPreamble()
-            .Concat(Encoding.Unicode.GetBytes("Empresa"))
+            .Concat(Encoding.Unicode.GetBytes("Company"))
             .ToArray();
 
-        Assert.Equal("Empresa", TextFileDecoder.Decode(bytes));
+        Assert.Equal("Company", TextFileDecoder.Decode(bytes));
     }
 
     [Fact]
     public void Decode_Utf16BigEndianWithBom_ReadsText()
     {
         var bytes = Encoding.BigEndianUnicode.GetPreamble()
-            .Concat(Encoding.BigEndianUnicode.GetBytes("Empresa"))
+            .Concat(Encoding.BigEndianUnicode.GetBytes("Company"))
             .ToArray();
 
-        Assert.Equal("Empresa", TextFileDecoder.Decode(bytes));
+        Assert.Equal("Company", TextFileDecoder.Decode(bytes));
     }
 
     [Fact]
     public void Decode_Utf16WithoutBom_GuessesLittleEndian()
     {
-        var bytes = Encoding.Unicode.GetBytes("Empresa");
+        var bytes = Encoding.Unicode.GetBytes("Company");
 
-        Assert.Equal("Empresa", TextFileDecoder.Decode(bytes));
+        Assert.Equal("Company", TextFileDecoder.Decode(bytes));
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace JobTracker.Desktop;
 
 public static class BackupService
 {
-    public static async Task CreateBackupAsync(JobApplicationService service, int maxBackups)
+    public static async Task CreateBackupAsync(JobApplicationService service, int maxBackups, Action<string>? onError = null)
     {
         try
         {
@@ -43,9 +43,11 @@ public static class BackupService
             PruneOldBackups(dir, "backup-*.db", Math.Max(1, maxBackups));
             PruneOldBackups(dir, "backup-*.csv", Math.Max(1, maxBackups));
         }
-        catch
+        catch (Exception ex)
         {
             // Backups must never break the app.
+            ErrorLog.Write($"Backup failed: {ex}");
+            onError?.Invoke(ex.Message);
         }
     }
 

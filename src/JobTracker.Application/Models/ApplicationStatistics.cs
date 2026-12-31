@@ -11,6 +11,7 @@ public class ApplicationStatistics
     public int InterviewReachedCount { get; set; }
     public int GhostedCount { get; set; }
     public int HiredCount { get; set; }
+    public int ConsideringCount { get; set; }
     public double AverageResponseDays { get; set; }
     public double AverageInterviewDays { get; set; }
     public double AverageRejectionDays { get; set; }
@@ -23,7 +24,6 @@ public class ApplicationStatistics
     public List<NameCount> TopCompanies { get; set; } = new();
     public List<NameCount> MonthlyCounts { get; set; } = new();
     public List<NameCount> WorkModelCounts { get; set; } = new();
-    public List<SourceStat> SourceStats { get; set; } = new();
 }
 
 public class StatusCount
@@ -38,10 +38,3 @@ public class NameCount
     public int Count { get; set; }
 }
 
-public class SourceStat
-{
-    public string Name { get; set; } = string.Empty;
-    public int Total { get; set; }
-    public double ResponseRate { get; set; }
-    public double InterviewRate { get; set; }
-}

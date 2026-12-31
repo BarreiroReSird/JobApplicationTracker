@@ -29,13 +29,13 @@ public static class ApplicationFileExporter
             ".parquet" => ParquetApplicationWriter.Write(items),
             ".avro" => AvroApplicationWriter.Write(items),
             ".bson" => BsonApplicationWriter.Write(items),
-            _ => throw new NotSupportedException($"Formato de exportação não suportado: {extension}")
+            _ => throw new NotSupportedException($"Unsupported export format: {extension}")
         };
     }
 
     public static string GetFilter()
     {
-        return "Todos os formatos suportados|" + string.Join(";", SupportedExtensions.Select(e => "*" + e)) + "|" +
+        return "All supported formats|" + string.Join(";", SupportedExtensions.Select(e => "*" + e)) + "|" +
                "CSV (*.csv)|*.csv|TSV (*.tsv)|*.tsv|JSON (*.json)|*.json|NDJSON (*.ndjson)|*.ndjson|" +
                "XML (*.xml)|*.xml|SQL (*.sql)|*.sql|Excel (*.xlsx)|*.xlsx|Parquet (*.parquet)|*.parquet|" +
                "Avro (*.avro)|*.avro|BSON (*.bson)|*.bson|Markdown (*.md)|*.md";

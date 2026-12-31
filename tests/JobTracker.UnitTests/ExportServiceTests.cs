@@ -15,9 +15,23 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Company,JobTitle,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,FollowUpAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
+        Assert.Equal("Company,Role,WorkModel,Location,Source,PostLink,CompanyWebsite,TechStack,SalaryRange,AskedSalaryRange,ContractMonths,Status,AppliedAt,RejectedAt,Interview1At,Interview2At,Interview3At,Interview4At,Interview5At,HiredAt,FollowUpAt,InterviewCount,LastUpdatedAt", lines[0].TrimEnd());
         Assert.Contains("\"Acme, Inc\"", lines[1]);
         Assert.Contains("Applied", lines[1]);
+    }
+
+    [Fact]
+    public void ApplicationsToCsv_ConsideringApplication_WritesConsideringStatus()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Acme", "Developer", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        var csv = ExportService.ApplicationsToCsv(new[] { app });
+        var row = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1];
+
+        Assert.Contains("Considering", row);
+        Assert.Contains("2026-11-01", row);
     }
 
     [Fact]
@@ -54,7 +68,7 @@ public class ExportServiceTests
 
         var md = ExportService.ApplicationsToMarkdown(new[] { app });
 
-        Assert.Contains("| Company | Job Title | Role |", md);
+        Assert.Contains("| Company | Role |", md);
         Assert.Contains("A \\| B", md);
         Assert.Contains("| Applied |", md);
     }
@@ -62,8 +76,8 @@ public class ExportServiceTests
     [Fact]
     public void ApplicationsToCsv_IncludesInterviewAndLinkFields()
     {
-        var app = new JobApplication("Acme", "Dev", WorkModel.Remote,
-            jobTitle: "Backend Developer", postLink: "https://example.com/job", companyWebsite: "https://example.com",
+        var app = new JobApplication("Acme", "Backend Developer", WorkModel.Remote,
+            postLink: "https://example.com/job", companyWebsite: "https://example.com",
             appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(1, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
         app.AddInterview(2, new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero));
@@ -77,7 +91,7 @@ public class ExportServiceTests
         Assert.Contains("2026-11-15", row);
 
         var fields = row.TrimEnd().Split(',');
-        Assert.Equal("2", fields[22]);
+        Assert.Equal("2", fields[21]);
     }
 
     [Fact]
@@ -88,7 +102,7 @@ public class ExportServiceTests
         var csv = ExportService.ApplicationsToExcelCsv(new[] { app });
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.StartsWith("Company;JobTitle;Role;WorkModel;", lines[0]);
+        Assert.StartsWith("Company;Role;WorkModel;", lines[0]);
         Assert.Contains("\"Acme; Inc\"", lines[1]);
         Assert.DoesNotContain("Company,", lines[0]);
     }
@@ -135,5 +149,71 @@ public class ExportServiceTests
         Assert.Contains("## Status counts", md);
         Assert.Contains("| LinkedIn | 2 |", md);
         Assert.Contains("| .NET | 2 |", md);
+    }
+
+    [Fact]
+    public void DetailedStatisticsToMarkdown_ContainsNewSections()
+    {
+        var stats = new DetailedStatistics
+        {
+            TotalApplications = 4,
+            ResponseRate = 75,
+            InterviewRate = 50,
+            HireRate = 25,
+            MatureApplicationCount = 3,
+            MatureResponseRate = 66.7,
+            MatureInterviewRate = 33.3,
+            Funnel =
+            {
+                new FunnelStep { Label = "Total", Count = 4, PercentOfTotal = 100 },
+                new FunnelStep { Label = "Responded", Count = 3, PercentOfTotal = 75 }
+            },
+            ResponseTiming = new TimingStats { Count = 3, MeanDays = 5.5, MedianDays = 4, P25Days = 2, P75Days = 9 },
+            PipelineAging =
+            {
+                new AgingBucket { Label = "0-7", Count = 1 },
+                new AgingBucket { Label = "15-30", Count = 2 }
+            },
+            Transitions =
+            {
+                new TransitionStat { FromStatus = ApplicationStatus.Applied, ToStatus = ApplicationStatus.Interview, Count = 2 }
+            }
+        };
+        stats.Salary.OfferedCoveredCount = 2;
+        stats.Salary.OfferedCoverageRate = 50;
+        stats.Salary.MinOffered = 2000m;
+        stats.Salary.MaxOffered = 4000m;
+        stats.Salary.MedianOffered = 3000m;
+        stats.Salary.SalaryBandBreakdown.Add(new OutcomeStat { Label = "2000-2999", Total = 2, InterviewRate = 50, HireRate = 0 });
+
+        var md = ExportService.DetailedStatisticsToMarkdown(stats);
+
+        Assert.Contains("# JobTracker Detailed Report", md);
+        Assert.Contains("## Conversion funnel", md);
+        Assert.Contains("| Responded | 3 | 75% |", md);
+        Assert.Contains("## Timing (days)", md);
+        Assert.Contains("| Response | 3 | 5.5 | 4 | 2 | 9 |", md);
+        Assert.Contains("## Pipeline aging", md);
+        Assert.Contains("| 15-30 | 2 |", md);
+        Assert.Contains("## Status transitions", md);
+        Assert.Contains("| Applied | Interview | 2 |", md);
+        Assert.Contains("## Salary", md);
+        Assert.Contains("2000-2999", md);
+        Assert.Contains("Mature applications", md);
+    }
+
+    [Fact]
+    public void DetailedStatisticsToMarkdown_OmitsEmptySections()
+    {
+        var stats = new DetailedStatistics { TotalApplications = 1 };
+
+        var md = ExportService.DetailedStatisticsToMarkdown(stats);
+
+        Assert.DoesNotContain("## Conversion funnel", md);
+        Assert.DoesNotContain("## Timing", md);
+        Assert.DoesNotContain("## Salary", md);
+        Assert.DoesNotContain("## Status transitions", md);
+        Assert.DoesNotContain("## Work model breakdown", md);
+        Assert.DoesNotContain("Mature applications", md);
     }
 }

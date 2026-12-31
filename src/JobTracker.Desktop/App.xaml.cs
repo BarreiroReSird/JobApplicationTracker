@@ -1,10 +1,9 @@
-﻿using JobTracker.Application.Interfaces;
+using JobTracker.Application.Interfaces;
 using JobTracker.Application.Services;
 using JobTracker.Infrastructure.Data;
 using JobTracker.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using System.IO;
 using System.Windows;
 
 namespace JobTracker.Desktop;
@@ -15,20 +14,20 @@ public partial class App : System.Windows.Application
 
     public App()
     {
-        AppDomain.CurrentDomain.UnhandledException += (s, e) =>
-            WriteErrorLog(e.ExceptionObject?.ToString() ?? "Unknown error");
-    }
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            ErrorLog.Write(e.ExceptionObject?.ToString() ?? "Unknown error");
 
-    private static void WriteErrorLog(string content)
-    {
-        try
+        DispatcherUnhandledException += (_, e) =>
         {
-            File.WriteAllText(AppPaths.DataFile("error.log"), content);
-        }
-        catch
+            ErrorLog.Write(e.Exception.ToString());
+            e.Handled = true;
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, e) =>
         {
-            // Logging must never crash the app.
-        }
+            ErrorLog.Write(e.Exception.ToString());
+            e.SetObserved();
+        };
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -54,12 +53,20 @@ public partial class App : System.Windows.Application
             splash = new SplashWindow();
             splash.Show();
 
+            // Keep a copy of the database before any schema upgrade runs.
+            DatabaseBackup.CopyFile(
+                AppPaths.DataFile("jobtracker.db"),
+                AppPaths.DataFile("backups"));
+
             // Ensure database is created and upgraded for existing files.
             using (var scope = ServiceProvider.CreateScope())
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 dbContext.Database.EnsureCreated();
                 DatabaseSchema.EnsureCurrentColumns(dbContext);
+                DatabaseSchema.EnsureCompanies(dbContext);
+                DatabaseSchema.EnsureMergedTitle(dbContext);
+                CompanyBackfill.Backfill(dbContext);
             }
 
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
@@ -71,9 +78,15 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             splash?.Close();
-            WriteErrorLog(ex.ToString());
-            MessageBox.Show($"Erro ao iniciar: {ex.Message}\nVer error.log para detalhes.", "Erro");
+            ErrorLog.Write(ex.ToString());
+            MessageBox.Show($"Failed to start: {ex.Message}\nSee error.log for details.", "Error");
             Shutdown();
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        (ServiceProvider as IDisposable)?.Dispose();
+        base.OnExit(e);
     }
 }

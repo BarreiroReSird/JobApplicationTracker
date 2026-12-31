@@ -13,11 +13,10 @@ public class MultiFormatTransferTests
     {
         var app = new JobApplication(
             "Acme, Inc",
-            "Developer",
+            "Backend Developer",
             WorkModel.Remote,
             location: "Portugal",
             source: "LinkedIn",
-            jobTitle: "Backend Developer",
             postLink: "https://example.com/job/1",
             companyWebsite: "https://example.com",
             techStack: "C#;.NET",
@@ -130,7 +129,7 @@ public class MultiFormatTransferTests
 
         var item = Assert.Single(items);
         Assert.Equal("Acme, Inc", item.CompanyName);
-        Assert.Equal("Backend Developer", item.JobTitle);
+        Assert.Equal("Backend Developer", item.RoleTitle);
         Assert.Equal("Portugal", item.Location);
         Assert.Equal("LinkedIn", item.Source);
         Assert.Equal("C#;.NET", item.TechStack);
@@ -165,6 +164,29 @@ public class MultiFormatTransferTests
 
             var item = Assert.Single(items);
             Assert.Equal("Acme, Inc", item.CompanyName);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Import_Directory_ReportsFilesThatCannotBeRead()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"jobtracker-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var bytes = ApplicationFileExporter.Export(new[] { CreateApp() }, ".parquet");
+            File.WriteAllBytes(Path.Combine(directory, "data.parquet"), bytes);
+            File.WriteAllBytes(Path.Combine(directory, "broken.parquet"), new byte[] { 1, 2, 3 });
+
+            var (items, skippedFiles) = ApplicationFileImporter.ImportWithIssues(directory);
+
+            Assert.Single(items);
+            var skipped = Assert.Single(skippedFiles);
+            Assert.Equal("broken.parquet", skipped.FileName);
         }
         finally
         {
@@ -221,7 +243,6 @@ public class MultiFormatTransferTests
             var item = Assert.Single(items);
             Assert.Equal("Acme", item.CompanyName);
             Assert.Equal("Dev", item.RoleTitle);
-            Assert.Equal("Backend Dev", item.JobTitle);
             Assert.Equal("Test note", item.Notes);
             Assert.Equal(new DateTimeOffset(2026, 11, 25, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[1]);
         }

@@ -1,4 +1,4 @@
-﻿using JobTracker.Domain.Entities;
+using JobTracker.Domain.Entities;
 using JobTracker.Domain.Enums;
 
 namespace JobTracker.UnitTests;
@@ -122,10 +122,9 @@ public class JobApplicationTests
     public void Constructor_WithJobDetails_SetsNewFields()
     {
         var app = new JobApplication("Company", "Developer", WorkModel.Hybrid,
-            jobTitle: "Backend Developer", postLink: "https://example.com/job",
+            postLink: "https://example.com/job",
             companyWebsite: "https://example.com");
 
-        Assert.Equal("Backend Developer", app.JobTitle);
         Assert.Equal("https://example.com/job", app.PostLink);
         Assert.Equal("https://example.com", app.CompanyWebsite);
     }
@@ -182,13 +181,12 @@ public class JobApplicationTests
         var interview2 = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
 
         app.Update(
-            "New Co", "Posting Title", "Senior Dev", WorkModel.OnSite,
+            "New Co", "Senior Dev", WorkModel.OnSite,
             "Porto", "LinkedIn", "https://example.com/job", "https://example.com",
             "C#, .NET", "2000€", "2500€", "Notes here", appliedAt,
             new DateTimeOffset?[] { null, interview2 });
 
         Assert.Equal("New Co", app.CompanyName);
-        Assert.Equal("Posting Title", app.JobTitle);
         Assert.Equal("Senior Dev", app.RoleTitle);
         Assert.Equal(WorkModel.OnSite, app.WorkModel);
         Assert.Equal("Porto", app.Location);
@@ -207,7 +205,7 @@ public class JobApplicationTests
     }
 
     [Fact]
-    public void HiredDisplay_RejectedWithoutHired_ShowsCancelado()
+    public void HiredDisplay_RejectedWithoutHired_ShowsCancelled()
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote,
             appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
@@ -216,7 +214,7 @@ public class JobApplicationTests
 
         app.UpdateStatus(ApplicationStatus.Rejected, changedAt: new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
 
-        Assert.Equal("Cancelado", app.HiredDisplay);
+        Assert.Equal("Cancelled", app.HiredDisplay);
     }
 
     [Fact]
@@ -224,7 +222,7 @@ public class JobApplicationTests
     {
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
         app.Update(
-            "Company", null, "Dev", WorkModel.Remote,
+            "Company", "Dev", WorkModel.Remote,
             null, null, null, null, null, null, null, null,
             new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset?[] { },
             hiredAt: new DateTimeOffset(2026, 11, 20, 0, 0, 0, TimeSpan.Zero));
@@ -238,7 +236,7 @@ public class JobApplicationTests
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update(" ", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update(" ", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, DateTimeOffset.UtcNow, Array.Empty<DateTimeOffset?>()));
     }
 
@@ -305,7 +303,7 @@ public class JobApplicationTests
         var app = new JobApplication("Company", "Dev", WorkModel.Remote);
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, DateTimeOffset.UtcNow.AddDays(1), Array.Empty<DateTimeOffset?>()));
     }
 
@@ -316,7 +314,7 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt, Array.Empty<DateTimeOffset?>(),
                 rejectedAt: new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero)));
     }
@@ -328,7 +326,7 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt, Array.Empty<DateTimeOffset?>(),
                 hiredAt: new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero)));
     }
@@ -340,8 +338,201 @@ public class JobApplicationTests
             appliedAt: new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
 
         Assert.Throws<ArgumentException>(() =>
-            app.Update("Company", null, "Dev", WorkModel.Remote, null, null, null, null,
+            app.Update("Company", "Dev", WorkModel.Remote, null, null, null, null,
                 null, null, null, null, app.AppliedAt,
                 new DateTimeOffset?[] { new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero) }));
+    }
+
+    [Fact]
+    public void Constructor_NormalizesLinks_AddsHttpsAndLowercaseHost()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            postLink: "LinkedIn.com/Jobs/123", companyWebsite: "HTTP://Example.com");
+
+        Assert.Equal("https://linkedin.com/Jobs/123", app.PostLink);
+        Assert.Equal("http://example.com", app.CompanyWebsite);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidPostLink_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, postLink: "not a url"));
+
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, postLink: "ftp://example.com/file"));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithInvalidCompanyWebsite_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateDetails(null, null, null, null, companyWebsite: "not a url"));
+    }
+
+    [Fact]
+    public void UpdateStatus_ToInterview_SetsReplyReceivedAt()
+    {
+        var replyAt = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: replyAt);
+
+        Assert.Equal(replyAt, app.ReplyReceivedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToRejected_DoesNotSetReplyReceivedAt()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Rejected);
+
+        Assert.Null(app.ReplyReceivedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_InterviewAgain_KeepsFirstReplyReceivedAt()
+    {
+        var firstReply = new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            appliedAt: new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: firstReply);
+        app.UpdateStatus(ApplicationStatus.Ghosted, changedAt: firstReply.AddDays(10));
+        app.UpdateStatus(ApplicationStatus.Interview, changedAt: firstReply.AddDays(20));
+
+        Assert.Equal(firstReply, app.ReplyReceivedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_WithFutureChangedAt_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateStatus(ApplicationStatus.Interview, changedAt: DateTimeOffset.UtcNow.AddDays(1)));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithFutureUpdatedAt_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.UpdateDetails(null, null, null, null, updatedAt: DateTimeOffset.UtcNow.AddDays(1)));
+    }
+
+    [Fact]
+    public void Constructor_WithConsideringStatus_SetsSavedAndAppliedDates()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Equal(savedAt, app.SavedAt);
+        Assert.Equal(savedAt, app.AppliedAt);
+        Assert.Empty(app.StatusHistory);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidInitialStatus_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote, status: ApplicationStatus.Interview));
+    }
+
+    [Fact]
+    public void Constructor_WithFutureSavedAt_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new JobApplication("Company", "Dev", WorkModel.Remote,
+                savedAt: DateTimeOffset.UtcNow.AddDays(1), status: ApplicationStatus.Considering));
+    }
+
+    [Fact]
+    public void GetAllowedNextStatuses_FromConsidering_ReturnsOnlyApplied()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+
+        var allowed = app.GetAllowedNextStatuses();
+
+        Assert.Equal(new[] { ApplicationStatus.Applied }, allowed);
+    }
+
+    [Fact]
+    public void UpdateStatus_ConsideringToApplied_SetsAppliedAtAndKeepsSavedAt()
+    {
+        var savedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var appliedAt = new DateTimeOffset(2026, 11, 5, 0, 0, 0, TimeSpan.Zero);
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            savedAt: savedAt, status: ApplicationStatus.Considering);
+
+        app.UpdateStatus(ApplicationStatus.Applied, changedAt: appliedAt, appliedAt: appliedAt);
+
+        Assert.Equal(ApplicationStatus.Applied, app.CurrentStatus);
+        Assert.Equal(appliedAt, app.AppliedAt);
+        Assert.Equal(savedAt, app.SavedAt);
+        var history = Assert.Single(app.StatusHistory);
+        Assert.Equal(ApplicationStatus.Considering, history.FromStatus);
+        Assert.Equal(ApplicationStatus.Applied, history.ToStatus);
+    }
+
+    [Fact]
+    public void UpdateStatus_AppliedToConsidering_IsNotAllowed()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            app.UpdateStatus(ApplicationStatus.Considering));
+    }
+
+    [Fact]
+    public void AddInterview_OnConsideringApplication_ThrowsInvalidOperationException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            app.AddInterview(1, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void Update_OnConsideringApplicationWithInterviewDates_ThrowsArgumentException()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+        var appliedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        Assert.Throws<ArgumentException>(() =>
+            app.Update(
+                "Company", "Dev", WorkModel.Remote,
+                null, null, null, null, null, null, null, null,
+                appliedAt,
+                new List<DateTimeOffset?> { appliedAt.AddDays(5) }));
+    }
+
+    [Fact]
+    public void Update_OnConsideringApplicationWithoutInterviewDates_Succeeds()
+    {
+        var app = new JobApplication("Company", "Dev", WorkModel.Remote,
+            status: ApplicationStatus.Considering);
+        var appliedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+        app.Update(
+            "Company", "Dev", WorkModel.Remote,
+            null, null, null, null, null, null, null, null,
+            appliedAt,
+            new List<DateTimeOffset?> { null, null, null, null, null });
+
+        Assert.Equal(ApplicationStatus.Considering, app.CurrentStatus);
+        Assert.Empty(app.Interviews);
     }
 }

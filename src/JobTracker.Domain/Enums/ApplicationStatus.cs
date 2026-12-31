@@ -4,6 +4,7 @@ namespace JobTracker.Domain.Enums;
 public enum ApplicationStatus
 {
     Applied = 0,
+    Considering = 1,
     Interview = 3,
     Rejected = 5,
     Ghosted = 6

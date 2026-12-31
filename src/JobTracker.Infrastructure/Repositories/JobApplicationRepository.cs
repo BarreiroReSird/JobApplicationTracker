@@ -30,6 +30,16 @@ public class JobApplicationRepository : IJobApplicationRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
+    public async Task<List<Company>> GetCompaniesAsync()
+    {
+        return await _context.Companies.ToListAsync();
+    }
+
+    public async Task AddCompanyAsync(Company company)
+    {
+        await _context.Companies.AddAsync(company);
+    }
+
     public async Task AddAsync(JobApplication application)
     {
         await _context.JobApplications.AddAsync(application);
@@ -45,6 +55,21 @@ public class JobApplicationRepository : IJobApplicationRepository
     {
         _context.JobApplications.Remove(application);
         return Task.CompletedTask;
+    }
+
+    public async Task DeleteCompaniesWithoutApplicationsAsync()
+    {
+        var usedCompanyIds = await _context.JobApplications
+            .Where(a => a.CompanyId != null)
+            .Select(a => a.CompanyId!.Value)
+            .Distinct()
+            .ToListAsync();
+
+        var orphanCompanies = await _context.Companies
+            .Where(c => !usedCompanyIds.Contains(c.Id))
+            .ToListAsync();
+
+        _context.Companies.RemoveRange(orphanCompanies);
     }
 
     public async Task SaveChangesAsync()

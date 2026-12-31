@@ -73,12 +73,24 @@ public class CareerCsvImporterTests
         Assert.Equal(ApplicationStatus.Interview, item.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.StatusChangedAt);
         Assert.Equal(WorkModel.OnSite, item.WorkModel);
-        Assert.Equal("Junior ERP Consultant", item.JobTitle);
+        Assert.Equal("Junior ERP Consultant", item.RoleTitle);
         Assert.Equal("https://example.com/jobs/y", item.PostLink);
         Assert.Equal("https://example.com", item.CompanyWebsite);
         Assert.Equal(2, item.InterviewDates.Count);
         Assert.Equal(new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[1]);
         Assert.Equal(new DateTimeOffset(2026, 11, 19, 0, 0, 0, TimeSpan.Zero), item.InterviewDates[2]);
+    }
+
+    [Fact]
+    public void Parse_ConsideringRow_MapsStatus()
+    {
+        var csv = Header + "\n" + DataRow("Acme", "Dev", "17/11/2026", "A considerar") + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        var item = Assert.Single(items);
+        Assert.Equal(ApplicationStatus.Considering, item.Status);
+        Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), item.AppliedAt);
     }
 
     [Fact]
@@ -114,6 +126,19 @@ public class CareerCsvImporterTests
     public void Parse_MissingHeader_ReturnsEmpty()
     {
         Assert.Empty(CareerCsvImporter.Parse("a,b,c\n1,2,3\n"));
+    }
+
+    [Fact]
+    public void Parse_SetsRowNumberMatchingFileLine()
+    {
+        var csv = Header + "\n" +
+                  DataRow("Acme", "Dev", "17/11/2026", "No Vácuo") + "\n" +
+                  DataRow("Beta", "QA", "18/11/2026", "No Vácuo") + "\n";
+
+        var items = CareerCsvImporter.Parse(csv);
+
+        Assert.Equal(2, items[0].RowNumber);
+        Assert.Equal(3, items[1].RowNumber);
     }
 
     private static string DataRow(string company, string role, string date, string state)

@@ -29,7 +29,7 @@ public static class ApplicationTableImporter
                         continue;
                     }
 
-                    var item = MapRow(rows[r], columns);
+                    var item = MapRow(rows[r], columns, r + 1);
                     if (item != null)
                     {
                         items.Add(item);
@@ -63,7 +63,7 @@ public static class ApplicationTableImporter
         return columns;
     }
 
-    private static ImportedApplication? MapRow(List<string> fields, Dictionary<string, int> columns)
+    private static ImportedApplication? MapRow(List<string> fields, Dictionary<string, int> columns, int rowNumber)
     {
         string Get(string field)
         {
@@ -150,7 +150,6 @@ public static class ApplicationTableImporter
         return new ImportedApplication
         {
             CompanyName = company,
-            JobTitle = jobTitle,
             RoleTitle = role,
             WorkModel = MapWorkModel(Get("workmodel")),
             Location = CleanValue(Get("location")),
@@ -164,6 +163,7 @@ public static class ApplicationTableImporter
             FollowUpAt = followUpAt,
             Notes = CleanValue(Get("notes")),
             AppliedAt = appliedAtValue,
+            HiredAt = hiredDate,
             Status = status,
             StatusChangedAt = status switch
             {
@@ -171,7 +171,8 @@ public static class ApplicationTableImporter
                 ApplicationStatus.Interview => firstInterviewDate ?? appliedAtValue,
                 _ => null
             },
-            InterviewDates = interviewDates
+            InterviewDates = interviewDates,
+            RowNumber = rowNumber
         };
     }
 
@@ -277,6 +278,16 @@ public static class ApplicationTableImporter
             state.Contains("Sem Resposta", StringComparison.OrdinalIgnoreCase))
         {
             return ApplicationStatus.Ghosted;
+        }
+
+        if (state.Contains("consider", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("ponder", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("saved", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("shortlist", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("watchlist", StringComparison.OrdinalIgnoreCase) ||
+            state.Contains("to apply", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApplicationStatus.Considering;
         }
 
         return ApplicationStatus.Applied;

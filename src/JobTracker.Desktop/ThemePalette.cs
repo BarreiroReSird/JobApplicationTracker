@@ -14,11 +14,11 @@ public static class ThemePalette
 
     private static readonly Dictionary<string, string> DisplayNames = new()
     {
-        [Original] = "Original (claro)",
-        [Black] = "Escuro",
+        [Original] = "Original (light)",
+        [Black] = "Dark",
         [Discord] = "Discord",
-        [Warm] = "Quente (Luz Noturna - Amigável aos olhos)",
-        [Cool] = "Frio (Luz Diurna - Amigável aos olhos)"
+        [Warm] = "Warm (Night Light - eye-friendly)",
+        [Cool] = "Cool (Daylight - eye-friendly)"
     };
 
     public static string DisplayName(string name) =>
@@ -52,6 +52,7 @@ public static class ThemePalette
             ["BarTrack"] = "#F3F4F6",
             ["RowSelectedForeground"] = "#111827",
             ["RowApplied"] = "#EFF6FF",
+            ["RowConsidering"] = "#F5F3FF",
             ["RowInterview"] = "#FFFBEB",
             ["RowRejected"] = "#FEF2F2",
             ["RowGhosted"] = "#F3F4F6",
@@ -79,6 +80,7 @@ public static class ThemePalette
             ["BarTrack"] = "#1C1C1C",
             ["RowSelectedForeground"] = "#F5F5F5",
             ["RowApplied"] = "#0F1B2D",
+            ["RowConsidering"] = "#1E1B2E",
             ["RowInterview"] = "#241E0B",
             ["RowRejected"] = "#2A1111",
             ["RowGhosted"] = "#1F1F1F",
@@ -106,6 +108,7 @@ public static class ThemePalette
             ["BarTrack"] = "#1E1F22",
             ["RowSelectedForeground"] = "#DBDEE1",
             ["RowApplied"] = "#1E2A3A",
+            ["RowConsidering"] = "#241E33",
             ["RowInterview"] = "#2B2413",
             ["RowRejected"] = "#2C1719",
             ["RowGhosted"] = "#26272B",
@@ -133,6 +136,7 @@ public static class ThemePalette
             ["BarTrack"] = "#EADFB9",
             ["RowSelectedForeground"] = "#3A2C0C",
             ["RowApplied"] = "#F2E7C9",
+            ["RowConsidering"] = "#F3EBD2",
             ["RowInterview"] = "#F7E6BB",
             ["RowRejected"] = "#F3D9C8",
             ["RowGhosted"] = "#EADFB9",
@@ -160,6 +164,7 @@ public static class ThemePalette
             ["BarTrack"] = "#D3E5F4",
             ["RowSelectedForeground"] = "#0B2540",
             ["RowApplied"] = "#DCEBF8",
+            ["RowConsidering"] = "#E2EBF7",
             ["RowInterview"] = "#E4EEFA",
             ["RowRejected"] = "#E0E9F5",
             ["RowGhosted"] = "#D8E7F4",
